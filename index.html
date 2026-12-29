@@ -30,7 +30,7 @@
       position: sticky;
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
       gap: 0.5rem;
       top: 0;
       z-index: 1;
@@ -39,19 +39,20 @@
       background: #f6f3eb;
     }
 
-    .passage-picker { position: relative; min-width: 0; }
-
-    .selector-group {
-      display: inline-flex;
-      min-width: 0;
+    .passage-picker {
       --navigator-border: #ddd9ce;
-      align-items: stretch;
-      max-width: 100%;
+      min-width: 0;
+      margin-top: 0.25rem;
       border: 1px solid var(--navigator-border);
       border-radius: 0.75rem;
-      padding: 0 0.125rem;
       background: #faf8f1;
       font-size: 0.9375rem;
+    }
+
+    .selector-group {
+      display: flex;
+      align-items: stretch;
+      padding: 0 0.125rem;
     }
 
     .selector-field {
@@ -114,21 +115,29 @@
     }
 
     .verse-menu {
-      position: absolute;
-      inset-block-start: calc(100% + 0.25rem);
-      inset-inline-start: 0;
-      display: flex;
-      align-items: center;
-      gap: 0.45rem;
-      padding: 0.25rem 0.5rem;
-      border: 1px solid #ddd9ce;
-      border-radius: 0.65rem;
-      background: #faf8f1;
-      color: #46554b;
-      font-size: 0.9375rem;
+      display: grid;
+      grid-template-rows: 1fr;
+      transition: grid-template-rows 160ms ease-out;
     }
 
-    .verse-menu[hidden] { display: none; }
+    .verse-menu[inert] { grid-template-rows: 0fr; }
+
+    .verse-menu-clip {
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .verse-row {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.25rem 0.45rem 0.45rem;
+      color: #46554b;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .verse-menu { transition: none; }
+    }
 
     .verse-menu select {
       -webkit-appearance: none;
@@ -220,9 +229,13 @@
           </div>
           <button class="verse-toggle" id="verse-toggle" type="button" aria-label="Jump to verse" aria-expanded="false" aria-controls="verse-menu" disabled></button>
         </div>
-        <div class="verse-menu" id="verse-menu" hidden>
-          <label for="verse">Verse</label>
-          <select id="verse" disabled></select>
+        <div class="verse-menu" id="verse-menu" inert>
+          <div class="verse-menu-clip">
+            <div class="verse-row">
+              <label for="verse">Verse</label>
+              <select id="verse" disabled></select>
+            </div>
+          </div>
         </div>
       </div>
       <div class="chapter-buttons" role="group" aria-label="Chapter navigation">
@@ -297,14 +310,18 @@
     }
 
     function setVerseMenu(open) {
-      verseMenu.hidden = !open;
+      verseMenu.inert = !open;
       verseToggle.setAttribute('aria-expanded', String(open));
     }
 
-    function jumpToVerse() {
+    async function jumpToVerse() {
+      const target = document.getElementById('verse-' + verse.value);
       setVerseMenu(false);
       verseToggle.focus({ preventScroll: true });
-      document.getElementById('verse-' + verse.value)?.scrollIntoView({ block: 'start' });
+      await Promise.allSettled(verseMenu.getAnimations().map(animation => animation.finished));
+      if (verseMenu.inert && target?.isConnected) {
+        target.scrollIntoView({ block: 'start' });
+      }
     }
 
     function updateChapterButtons() {
@@ -409,17 +426,17 @@
     book.addEventListener('change', () => loadSelection());
     chapter.addEventListener('change', renderChapter);
     verseToggle.addEventListener('click', () => {
-      if (verseMenu.hidden) verse.value = '';
-      setVerseMenu(verseMenu.hidden);
+      if (verseMenu.inert) verse.value = '';
+      setVerseMenu(verseMenu.inert);
     });
     verse.addEventListener('change', jumpToVerse);
     document.addEventListener('pointerdown', event => {
-      if (!verseMenu.hidden && !verseMenu.contains(event.target) && !verseToggle.contains(event.target)) {
+      if (!verseMenu.inert && !verseMenu.contains(event.target) && !verseToggle.contains(event.target)) {
         setVerseMenu(false);
       }
     });
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && !verseMenu.hidden) {
+      if (event.key === 'Escape' && !verseMenu.inert) {
         setVerseMenu(false);
         verseToggle.focus({ preventScroll: true });
       }

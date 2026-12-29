@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#18231d" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Bible Memory">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="manifest" href="/app.webmanifest">
+  <title>Bible Memory Preview</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font: 100%/1.55 system-ui, sans-serif;
+      color: #232b25;
+      background: #f7f4ed;
+    }
+    body {
+      box-sizing: border-box;
+      display: grid;
+      align-items: center;
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0;
+      padding: max(1.5rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right))
+               max(1.5rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
+    }
+    main { width: min(100%, 29rem); margin-inline: auto; }
+    h1 { margin: 0 0 .75rem; font: 500 clamp(2.75rem, 10vw, 4rem)/1.05 Georgia, serif; }
+    p { max-width: 36ch; margin: 0 0 .75rem; }
+    #mode { font-size: .875rem; color: #4a6353; }
+    @media (prefers-color-scheme: dark) {
+      :root { color: #f7f4ed; background: #18231d; }
+      #mode { color: #b5cab9; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Bible Memory</h1>
+    <p>iPhone test preview</p>
+    <p id="mode" hidden></p>
+  </main>
+  <script type="module">
+    const standalone = window.matchMedia("(display-mode: standalone)").matches ||
+      navigator.standalone === true;
+    const mode = document.querySelector("#mode");
+    mode.textContent = standalone
+      ? "Opened as a Home Screen app."
+      : "On iPhone, use Safari’s Share menu to add this page to your Home Screen.";
+    mode.hidden = false;
+
+    const build = "__PREVIEW_BUILD__";
+    let checking = false;
+
+    async function checkForUpdate() {
+      if (document.visibilityState !== "visible" || checking) return;
+      checking = true;
+      try {
+        const response = await fetch("/version.json", { cache: "no-store" });
+        if (!response.ok) return;
+        const { version } = await response.json();
+        if (typeof version === "string" && version !== build) {
+          window.location.reload();
+        }
+      } catch {
+        // Continue on the current build if the preview or its sign-in is unavailable.
+      } finally {
+        checking = false;
+      }
+    }
+
+    document.addEventListener("visibilitychange", checkForUpdate);
+    window.addEventListener("pageshow", ({ persisted }) => {
+      if (persisted) checkForUpdate();
+    });
+  </script>
+</body>
+</html>

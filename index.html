@@ -342,6 +342,14 @@
       await Promise.allSettled(verseMenu.getAnimations().map(animation => animation.finished));
       if (verseMenu.inert && target?.isConnected) {
         target.scrollIntoView({ block: 'start' });
+
+        const highlight = '#e5eacb';
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        target.animate([
+          { backgroundColor: highlight },
+          { backgroundColor: highlight, offset: 0.6 },
+          { backgroundColor: reducedMotion ? highlight : 'transparent' }
+        ], { duration: 1100, easing: 'ease-out' });
       }
     }
 

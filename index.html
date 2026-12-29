@@ -189,7 +189,7 @@
 
     .chapter-buttons button:disabled { color: #a1a59b; }
 
-    #passage { font: 1.25rem/1.65 Georgia, serif; }
+    #passage { position: relative; font: 1.25rem/1.65 Georgia, serif; }
     #passage p { margin: 0 0 1em; }
 
     #passage sup {
@@ -198,6 +198,58 @@
       line-height: 0;
       margin-inline-end: 0.22em;
     }
+
+
+    .selectable-verse { cursor: pointer; }
+
+    .selectable-verse[aria-pressed="true"] {
+      background: #ceddbf;
+      border-radius: 0.12em;
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
+    }
+
+    .verse-handle {
+      position: absolute;
+      z-index: 1;
+      width: 30px;
+      height: 32px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: #305442;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .verse-handle::before {
+      content: "";
+      position: absolute;
+      inset-inline-start: 50%;
+      width: 2px;
+      height: 13px;
+      background: currentColor;
+      transform: translateX(-50%);
+    }
+
+    .verse-handle::after {
+      content: "";
+      position: absolute;
+      inset-inline-start: 50%;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: currentColor;
+      transform: translateX(-50%);
+    }
+
+    #selection-start { transform: translate(-50%, -76%); }
+    #selection-start::before { bottom: 0; }
+    #selection-start::after { bottom: 11px; }
+    #selection-end { transform: translate(-50%, -24%); }
+    #selection-end::before { top: 0; }
+    #selection-end::after { top: 11px; }
 
     .tabs {
       position: fixed;
@@ -262,7 +314,10 @@
         <button id="next-chapter" type="button" aria-label="Next chapter" disabled><span aria-hidden="true">›</span></button>
       </div>
     </div>
-    <article id="passage" aria-label="Passage"></article>
+    <article id="passage" aria-label="Passage">
+      <button class="verse-handle" id="selection-start" type="button" aria-label="Adjust start of verse selection" hidden></button>
+      <button class="verse-handle" id="selection-end" type="button" aria-label="Adjust end of verse selection" hidden></button>
+    </article>
     <button id="retry" type="button" hidden>Retry</button>
   </main>
 
@@ -289,6 +344,8 @@
     const verseToggle = document.querySelector('#verse-toggle');
     const verseMenu = document.querySelector('#verse-menu');
     const passage = document.querySelector('#passage');
+    const selectionStart = document.querySelector('#selection-start');
+    const selectionEnd = document.querySelector('#selection-end');
     const retry = document.querySelector('#retry');
     const previousChapter = document.querySelector('#previous-chapter');
     const nextChapter = document.querySelector('#next-chapter');
@@ -297,6 +354,9 @@
     let chapters;
     let requestId = 0;
     let requestedChapter = 1;
+    let renderedVerses = [];
+    let selectedVerses = new Set();
+    let handleDrag = null;
 
     async function readJson(path) {
       const response = await fetch(path);
@@ -361,14 +421,159 @@
       if (verseMenu.inert && target?.isConnected) {
         centerVerseStart(target);
 
+        for (const animation of target.getAnimations()) animation.cancel();
         const highlight = '#dce3c0';
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         target.animate([
           { backgroundColor: highlight },
           { backgroundColor: highlight, offset: 0.6 },
-          { backgroundColor: reducedMotion ? highlight : 'transparent' }
+          { backgroundColor: reducedMotion ? highlight : getComputedStyle(target).backgroundColor }
         ], { duration: 3500, easing: 'ease-out' });
       }
+    }
+
+
+    function positionSelectionHandles() {
+      selectionStart.hidden = selectionEnd.hidden = selectedVerses.size === 0;
+      if (selectionStart.hidden) return;
+
+      const first = renderedVerses[Math.min(...selectedVerses) - 1].getClientRects()[0];
+      const last = Array.from(renderedVerses[Math.max(...selectedVerses) - 1].getClientRects()).at(-1);
+      const bounds = passage.getBoundingClientRect();
+      selectionStart.style.left = (first.left - bounds.left) + 'px';
+      selectionStart.style.top = (first.top - bounds.top) + 'px';
+      selectionEnd.style.left = (last.right - bounds.left) + 'px';
+      selectionEnd.style.top = (last.bottom - bounds.top) + 'px';
+    }
+
+    function applyVerseSelection(selection) {
+      for (const number of new Set([...selectedVerses, ...selection])) {
+        if (selectedVerses.has(number) !== selection.has(number)) {
+          const element = renderedVerses[number - 1];
+          for (const animation of element.getAnimations()) animation.cancel();
+          element.setAttribute('aria-pressed', String(selection.has(number)));
+        }
+      }
+      selectedVerses = selection;
+      positionSelectionHandles();
+    }
+
+    function toggleVerse(element) {
+      const number = Number(element.dataset.verse);
+      const selection = new Set(selectedVerses);
+      if (selection.has(number)) selection.delete(number);
+      else selection.add(number);
+      applyVerseSelection(selection);
+    }
+
+    function resizeVerseSelection(edge, fixedVerse, targetVerse) {
+      const first = edge === 'start' ? Math.min(targetVerse, fixedVerse) : fixedVerse;
+      const last = edge === 'end' ? Math.max(targetVerse, fixedVerse) : fixedVerse;
+      applyVerseSelection(new Set(Array.from({ length: last - first + 1 }, (_, i) => first + i)));
+    }
+
+    function verseAtPoint(x, y) {
+      for (const element of document.elementsFromPoint(x, y)) {
+        const match = element.closest('[data-verse]');
+        if (match && passage.contains(match)) return Number(match.dataset.verse);
+      }
+
+      // A finger can land in a gutter or between lines. Use the nearest text fragment.
+      let closest;
+      let bestDistance = Infinity;
+      for (const element of renderedVerses) {
+        for (const rect of element.getClientRects()) {
+          const dx = Math.max(rect.left - x, 0, x - rect.right);
+          const dy = Math.max(rect.top - y, 0, y - rect.bottom);
+          const distance = dx * dx + 4 * dy * dy;
+          if (distance < bestDistance) {
+            bestDistance = distance;
+            closest = Number(element.dataset.verse);
+          }
+        }
+      }
+      return closest;
+    }
+
+    function updateHandleDrag() {
+      const { edge, fixedVerse, x, y, offsetX, offsetY } = handleDrag;
+      const upperEdge = document.querySelector('.selectors').getBoundingClientRect().bottom + 28;
+      const lowerEdge = document.querySelector('.tabs').getBoundingClientRect().top - 28;
+      const speed = Math.min(14, Math.max(-14, (y - Math.min(Math.max(y, upperEdge), lowerEdge)) / 3));
+      const beforeScroll = window.scrollY;
+      if (speed) window.scrollBy({ top: speed, behavior: 'instant' });
+
+      const target = verseAtPoint(x + offsetX, y + offsetY);
+      if (target !== handleDrag.lastVerse) {
+        handleDrag.lastVerse = target;
+        resizeVerseSelection(edge, fixedVerse, target);
+      }
+
+      handleDrag.frame = speed && window.scrollY !== beforeScroll
+        ? requestAnimationFrame(updateHandleDrag)
+        : null;
+    }
+
+    function stopHandleDrag() {
+      if (handleDrag && handleDrag.frame !== null) cancelAnimationFrame(handleDrag.frame);
+      handleDrag = null;
+    }
+
+    function bindSelectionHandle(handle, edge) {
+      const isStart = edge === 'start';
+      const lower = () => Math.min(...selectedVerses);
+      const upper = () => Math.max(...selectedVerses);
+
+      handle.addEventListener('pointerdown', event => {
+        if (!event.isPrimary || event.button !== 0 || handleDrag) return;
+
+        const fragments = renderedVerses[(isStart ? lower() : upper()) - 1].getClientRects();
+        const anchor = isStart ? fragments[0] : Array.from(fragments).at(-1);
+        event.preventDefault();
+        handle.setPointerCapture(event.pointerId);
+        handleDrag = {
+          edge,
+          fixedVerse: isStart ? upper() : lower(),
+          lastVerse: isStart ? lower() : upper(),
+          pointerId: event.pointerId,
+          offsetX: (isStart ? anchor.left + 1 : anchor.right - 1) - event.clientX,
+          offsetY: (anchor.top + anchor.bottom) / 2 - event.clientY,
+          frame: null
+        };
+      });
+
+      handle.addEventListener('pointermove', event => {
+        if (handleDrag?.pointerId !== event.pointerId) return;
+        handleDrag.x = event.clientX;
+        handleDrag.y = event.clientY;
+        if (handleDrag.frame === null) handleDrag.frame = requestAnimationFrame(updateHandleDrag);
+      });
+
+      handle.addEventListener('pointerup', event => {
+        if (handleDrag?.pointerId !== event.pointerId) return;
+        if (handleDrag.frame !== null) {
+          cancelAnimationFrame(handleDrag.frame);
+          updateHandleDrag();
+        }
+        stopHandleDrag();
+      });
+      handle.addEventListener('lostpointercapture', stopHandleDrag);
+
+      handle.addEventListener('keydown', event => {
+        const direction = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
+        if (!direction) return;
+        event.preventDefault();
+        const active = isStart ? lower() : upper();
+        const fixed = isStart ? upper() : lower();
+        resizeVerseSelection(edge, fixed, Math.max(1, Math.min(renderedVerses.length, active + direction)));
+      });
+    }
+
+    function resetVerseSelection() {
+      stopHandleDrag();
+      selectedVerses.clear();
+      renderedVerses = [];
+      selectionStart.hidden = selectionEnd.hidden = true;
     }
 
     function updateChapterButtons() {
@@ -394,6 +599,7 @@
     }
 
     function renderChapter() {
+      resetVerseSelection();
       const blocks = chapters[Number(chapter.value) - 1];
       let verseCount = 0;
       const paragraphs = blocks.map(block => {
@@ -407,6 +613,12 @@
           if (index > 0) paragraph.append(' ');
           const anchor = document.createElement('span');
           anchor.id = 'verse-' + number;
+          anchor.dataset.verse = number;
+          anchor.className = 'selectable-verse';
+          anchor.tabIndex = 0;
+          anchor.setAttribute('role', 'button');
+          anchor.setAttribute('aria-pressed', 'false');
+          renderedVerses.push(anchor);
           const label = document.createElement('sup');
           label.textContent = number;
           anchor.append(label, text);
@@ -423,7 +635,7 @@
       syncNavigator();
       passage.setAttribute('aria-label', books.get(book.value).name + ' ' + chapter.value + ' (KJV)');
       passage.style.paddingBlock = '';
-      passage.replaceChildren(...paragraphs);
+      passage.replaceChildren(...paragraphs, selectionStart, selectionEnd);
       updateChapterButtons();
       window.scrollTo(0, 0);
     }
@@ -442,6 +654,7 @@
       verse.replaceChildren();
       syncNavigator();
       passage.style.paddingBlock = '';
+      resetVerseSelection();
       passage.textContent = 'Loading…';
 
       try {
@@ -492,6 +705,20 @@
     retry.addEventListener('click', () => loadSelection(requestedChapter));
     previousChapter.addEventListener('click', () => moveChapter(-1));
     nextChapter.addEventListener('click', () => moveChapter(1));
+    bindSelectionHandle(selectionStart, 'start');
+    bindSelectionHandle(selectionEnd, 'end');
+    new ResizeObserver(positionSelectionHandles).observe(passage);
+    passage.addEventListener('click', event => {
+      const element = event.target.closest('[data-verse]');
+      if (element && !window.getSelection()?.toString()) toggleVerse(element);
+    });
+    passage.addEventListener('keydown', event => {
+      const element = event.target.closest('[data-verse]');
+      if (element && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        toggleVerse(element);
+      }
+    });
     loadSelection();
   </script>
 </body>

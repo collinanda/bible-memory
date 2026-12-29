@@ -189,8 +189,6 @@
 
     .chapter-buttons button:disabled { color: #a1a59b; }
 
-    .verse { scroll-margin-top: calc(4rem + env(safe-area-inset-top)); }
-
     #passage { font: 1.25rem/1.65 Georgia, serif; }
     #passage p { margin: 0 0 1em; }
 
@@ -335,13 +333,33 @@
       verseToggle.setAttribute('aria-expanded', String(open));
     }
 
+    function centerVerseStart(target) {
+      passage.style.paddingBlock = '';
+      const viewport = window.visualViewport;
+      const middle = (viewport?.offsetTop ?? 0) + (viewport?.height ?? window.innerHeight) / 2;
+      const start = target.getClientRects()[0].top + window.scrollY;
+      const desiredScroll = start - middle;
+
+      if (desiredScroll < 0) {
+        passage.style.paddingBlockStart = Math.ceil(-desiredScroll) + 'px';
+      } else {
+        const readerEnd = passage.parentElement.getBoundingClientRect().bottom + window.scrollY;
+        const missingSpace = desiredScroll + document.scrollingElement.clientHeight - readerEnd;
+        if (missingSpace > 0) {
+          passage.style.paddingBlockEnd = Math.ceil(missingSpace) + 'px';
+        }
+      }
+
+      window.scrollTo({ top: target.getClientRects()[0].top + window.scrollY - middle, behavior: 'instant' });
+    }
+
     async function jumpToVerse() {
       const target = document.getElementById('verse-' + verse.value);
       setVerseMenu(false);
       verseToggle.focus({ preventScroll: true });
       await Promise.allSettled(verseMenu.getAnimations().map(animation => animation.finished));
       if (verseMenu.inert && target?.isConnected) {
-        target.scrollIntoView({ block: 'start' });
+        centerVerseStart(target);
 
         const highlight = '#e5eacb';
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -389,7 +407,6 @@
           if (index > 0) paragraph.append(' ');
           const anchor = document.createElement('span');
           anchor.id = 'verse-' + number;
-          anchor.className = 'verse';
           const label = document.createElement('sup');
           label.textContent = number;
           anchor.append(label, text);
@@ -405,6 +422,7 @@
       setVerseMenu(false);
       syncNavigator();
       passage.setAttribute('aria-label', books.get(book.value).name + ' ' + chapter.value + ' (KJV)');
+      passage.style.paddingBlock = '';
       passage.replaceChildren(...paragraphs);
       updateChapterButtons();
       window.scrollTo(0, 0);
@@ -423,6 +441,7 @@
       chapter.replaceChildren();
       verse.replaceChildren();
       syncNavigator();
+      passage.style.paddingBlock = '';
       passage.textContent = 'Loading…';
 
       try {

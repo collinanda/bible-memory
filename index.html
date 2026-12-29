@@ -415,6 +415,7 @@
     let renderedVerses = [];
     let selectedVerses = new Set();
     let handleDrag = null;
+    let verseMenuOpenedWithKeyboard = false;
 
     async function readJson(path) {
       const response = await fetch(path);
@@ -474,7 +475,12 @@
     async function jumpToVerse() {
       const target = document.getElementById('verse-' + verse.value);
       setVerseMenu(false);
-      verseToggle.focus({ preventScroll: true });
+      if (verseMenuOpenedWithKeyboard) {
+        target?.focus({ preventScroll: true });
+      } else {
+        verse.blur();
+        verseToggle.blur();
+      }
       await Promise.allSettled(verseMenu.getAnimations().map(animation => animation.finished));
       if (verseMenu.inert && target?.isConnected) {
         centerVerseStart(target);
@@ -822,8 +828,11 @@
 
     book.addEventListener('change', () => loadSelection());
     chapter.addEventListener('change', renderChapter);
-    verseToggle.addEventListener('click', () => {
-      if (verseMenu.inert) verse.value = '';
+    verseToggle.addEventListener('click', event => {
+      if (verseMenu.inert) {
+        verse.value = '';
+        verseMenuOpenedWithKeyboard = event.detail === 0;
+      }
       setVerseMenu(verseMenu.inert);
     });
     verse.addEventListener('change', jumpToVerse);

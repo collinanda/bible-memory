@@ -39,27 +39,48 @@
       display: inline-flex;
       align-items: center;
       max-width: 100%;
-      border: 1px solid #cfcbbe;
-      border-radius: 0.9rem;
-      padding: 0.125rem 0.25rem;
-      background: #fffdf8;
+      border: 1px solid #ddd9ce;
+      border-radius: 0.75rem;
+      padding: 0 0.2rem;
+      background: #faf8f1;
+      font-size: 0.9375rem;
     }
 
-    .selector-group select {
-      -webkit-appearance: none;
-      appearance: none;
+    .selector-field {
+      position: relative;
+      display: grid;
       min-width: 0;
-      min-height: 44px;
-      padding: 0 0.65rem;
-      border: 0;
-      border-radius: 0.6rem;
-      color: inherit;
-      background: transparent;
+      min-height: 40px;
+      align-items: center;
+      padding: 0 0.4rem;
+      border-radius: 0.45rem;
+    }
+
+    .selector-number { min-width: 2rem; text-align: center; }
+    .selector-verse { color: #636f65; font-size: 0.8125rem; }
+    .selector-divider { color: #737a71; font-size: 0.8125rem; }
+
+    .selector-value {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .selector-field select {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
       font: inherit;
     }
 
-    .selector-group select:focus-visible { outline-offset: -2px; }
-    .selector-divider { color: #636f65; }
+    .selector-field:has(select:focus-visible) {
+      outline: 2px solid #305442;
+      outline-offset: -2px;
+    }
+
     .verse { scroll-margin-top: calc(4rem + env(safe-area-inset-top)); }
 
     #passage { font: 1.25rem/1.65 Georgia, serif; }
@@ -107,11 +128,20 @@
   <main class="reader">
     <div class="selectors">
       <div class="selector-group">
-        <select id="book" aria-label="Book" disabled></select>
+        <div class="selector-field">
+          <span class="selector-value" aria-hidden="true"></span>
+          <select id="book" aria-label="Book" disabled></select>
+        </div>
         <span class="selector-divider" aria-hidden="true">|</span>
-        <select id="chapter" aria-label="Chapter" disabled></select>
+        <div class="selector-field selector-number">
+          <span class="selector-value" aria-hidden="true"></span>
+          <select id="chapter" aria-label="Chapter" disabled></select>
+        </div>
         <span class="selector-divider" aria-hidden="true">|</span>
-        <select id="verse" aria-label="Verse" disabled></select>
+        <div class="selector-field selector-number selector-verse">
+          <span class="selector-value" aria-hidden="true"></span>
+          <select id="verse" aria-label="Verse" disabled></select>
+        </div>
       </div>
     </div>
     <article id="passage" aria-label="Passage"></article>
@@ -169,7 +199,14 @@
       return bookFiles.get(id);
     }
 
+    function syncNavigator() {
+      for (const field of [book, chapter, verse]) {
+        field.previousElementSibling.textContent = field.selectedOptions[0]?.textContent ?? '';
+      }
+    }
+
     function jumpToVerse() {
+      syncNavigator();
       document.getElementById('verse-' + verse.value)?.scrollIntoView({ block: 'start' });
     }
 
@@ -198,6 +235,7 @@
       });
 
       verse.replaceChildren(...numberOptions(verseCount));
+      syncNavigator();
       passage.setAttribute('aria-label', books.get(book.value).name + ' ' + chapter.value + ' (KJV)');
       passage.replaceChildren(...paragraphs);
       window.scrollTo(0, 0);
@@ -210,6 +248,7 @@
       verse.disabled = true;
       chapter.replaceChildren();
       verse.replaceChildren();
+      syncNavigator();
       passage.textContent = 'Loading…';
 
       try {
@@ -218,6 +257,7 @@
           for (const entry of index.books) books.set(entry.id, entry);
           book.replaceChildren(...index.books.map(entry => new Option(entry.name, entry.id)));
           book.disabled = false;
+          syncNavigator();
         }
 
         const selected = books.get(book.value);

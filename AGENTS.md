@@ -1,5 +1,11 @@
 # Bible Verse Memory App
 
+## Project goal
+
+We want God’s Word written on our hearts and minds so we can draw on it and apply it in everyday life, even when we don’t have a Bible in hand.
+
+The app should make Bible verse memorization simple and approachable. Use short, repeatable exercises that help people practice recalling Scripture from memory and revisit verses so they remember them over time.
+
 ## ESV API compliance
 
 - Design, build, test, and release this app in compliance with [Crossway’s ESV API terms](https://api.esv.org/) and [terms of service](https://api.esv.org/about/terms/). Apply these requirements from the start, even before the API is connected.

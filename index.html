@@ -361,13 +361,13 @@
       if (verseMenu.inert && target?.isConnected) {
         centerVerseStart(target);
 
-        const highlight = '#e5eacb';
+        const highlight = '#dce3c0';
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         target.animate([
           { backgroundColor: highlight },
           { backgroundColor: highlight, offset: 0.6 },
           { backgroundColor: reducedMotion ? highlight : 'transparent' }
-        ], { duration: 1700, easing: 'ease-out' });
+        ], { duration: 2600, easing: 'ease-out' });
       }
     }
 

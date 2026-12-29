@@ -64,7 +64,7 @@
       border-radius: 0.45rem;
     }
 
-    .selector-number { min-width: 2rem; text-align: center; }
+    .selector-number { min-width: 2rem; }
     .selector-divider { align-self: center; color: var(--navigator-border); font-size: 0.8125rem; }
 
     .selector-value {
@@ -139,18 +139,32 @@
       .verse-menu { transition: none; }
     }
 
+    .verse-input { position: relative; }
+
+    .verse-input::after {
+      content: "";
+      position: absolute;
+      inset-inline-end: 0.4rem;
+      top: 50%;
+      width: 0.35rem;
+      height: 0.35rem;
+      border: solid currentColor;
+      border-width: 0 1.5px 1.5px 0;
+      transform: translateY(-70%) rotate(45deg);
+      pointer-events: none;
+    }
+
     .verse-menu select {
       -webkit-appearance: none;
       appearance: none;
       min-width: 2.75rem;
       min-height: 36px;
-      padding: 0 0.4rem;
-      border: 1px solid #ddd9ce;
+      padding: 0 1.2rem 0 0.3rem;
+      border: 0;
       border-radius: 0.4rem;
       background: transparent;
       color: inherit;
       font: inherit;
-      text-align: center;
     }
 
     .chapter-buttons { display: flex; flex: 0 0 auto; }
@@ -233,7 +247,9 @@
           <div class="verse-menu-clip">
             <div class="verse-row">
               <label for="verse">Verse</label>
-              <select id="verse" disabled></select>
+              <div class="verse-input">
+                <select id="verse" disabled></select>
+              </div>
             </div>
           </div>
         </div>

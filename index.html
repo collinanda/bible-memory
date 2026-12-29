@@ -39,6 +39,8 @@
       background: #f6f3eb;
     }
 
+    .passage-picker { position: relative; min-width: 0; }
+
     .selector-group {
       display: inline-flex;
       min-width: 0;
@@ -62,7 +64,6 @@
     }
 
     .selector-number { min-width: 2rem; text-align: center; }
-    .selector-verse { color: #636f65; font-size: 0.8125rem; }
     .selector-divider { align-self: center; color: var(--navigator-border); font-size: 0.8125rem; }
 
     .selector-value {
@@ -84,6 +85,61 @@
     .selector-field:has(select:focus-visible) {
       outline: 2px solid #305442;
       outline-offset: -2px;
+    }
+
+    .verse-toggle {
+      display: grid;
+      place-items: center;
+      min-width: 2rem;
+      padding: 0 0.4rem;
+      border: 0;
+      border-radius: 0.45rem;
+      background: transparent;
+      color: #636f65;
+    }
+
+    .verse-toggle::before {
+      content: "";
+      width: 0.4rem;
+      height: 0.4rem;
+      border: solid currentColor;
+      border-width: 0 1.5px 1.5px 0;
+      transform: translateY(-0.1rem) rotate(45deg);
+    }
+
+    .verse-toggle[aria-expanded="true"]::before {
+      transform: translateY(0.1rem) rotate(225deg);
+    }
+
+    .verse-menu {
+      position: absolute;
+      inset-block-start: calc(100% + 0.25rem);
+      inset-inline-start: 0;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.25rem 0.5rem;
+      border: 1px solid #ddd9ce;
+      border-radius: 0.65rem;
+      background: #faf8f1;
+      color: #46554b;
+      font-size: 0.9375rem;
+    }
+
+    .verse-menu[hidden] { display: none; }
+
+    .verse-menu select {
+      -webkit-appearance: none;
+      appearance: none;
+      min-width: 2.75rem;
+      min-height: 36px;
+      padding: 0 0.4rem;
+      border: 1px solid #ddd9ce;
+      border-radius: 0.4rem;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-align: center;
     }
 
     .chapter-buttons { display: flex; flex: 0 0 auto; }
@@ -149,20 +205,22 @@
 <body>
   <main class="reader">
     <div class="selectors">
-      <div class="selector-group">
-        <div class="selector-field">
-          <span class="selector-value" aria-hidden="true"></span>
-          <select id="book" aria-label="Book" disabled></select>
+      <div class="passage-picker">
+        <div class="selector-group">
+          <div class="selector-field">
+            <span class="selector-value" aria-hidden="true"></span>
+            <select id="book" aria-label="Book" disabled></select>
+          </div>
+          <span class="selector-divider" aria-hidden="true">|</span>
+          <div class="selector-field selector-number">
+            <span class="selector-value" aria-hidden="true"></span>
+            <select id="chapter" aria-label="Chapter" disabled></select>
+          </div>
+          <button class="verse-toggle" id="verse-toggle" type="button" aria-label="Jump to verse" aria-expanded="false" aria-controls="verse-menu" disabled></button>
         </div>
-        <span class="selector-divider" aria-hidden="true">|</span>
-        <div class="selector-field selector-number">
-          <span class="selector-value" aria-hidden="true"></span>
-          <select id="chapter" aria-label="Chapter" disabled></select>
-        </div>
-        <span class="selector-divider" aria-hidden="true">|</span>
-        <div class="selector-field selector-number selector-verse">
-          <span class="selector-value" aria-hidden="true"></span>
-          <select id="verse" aria-label="Verse" disabled></select>
+        <div class="verse-menu" id="verse-menu" hidden>
+          <label for="verse">Verse</label>
+          <select id="verse" disabled></select>
         </div>
       </div>
       <div class="chapter-buttons" role="group" aria-label="Chapter navigation">
@@ -194,6 +252,8 @@
     const book = document.querySelector('#book');
     const chapter = document.querySelector('#chapter');
     const verse = document.querySelector('#verse');
+    const verseToggle = document.querySelector('#verse-toggle');
+    const verseMenu = document.querySelector('#verse-menu');
     const passage = document.querySelector('#passage');
     const retry = document.querySelector('#retry');
     const previousChapter = document.querySelector('#previous-chapter');
@@ -229,13 +289,19 @@
     }
 
     function syncNavigator() {
-      for (const field of [book, chapter, verse]) {
+      for (const field of [book, chapter]) {
         field.previousElementSibling.textContent = field.selectedOptions[0]?.textContent ?? '';
       }
     }
 
+    function setVerseMenu(open) {
+      verseMenu.hidden = !open;
+      verseToggle.setAttribute('aria-expanded', String(open));
+    }
+
     function jumpToVerse() {
-      syncNavigator();
+      setVerseMenu(false);
+      verseToggle.focus({ preventScroll: true });
       document.getElementById('verse-' + verse.value)?.scrollIntoView({ block: 'start' });
     }
 
@@ -285,7 +351,10 @@
         return paragraph;
       });
 
-      verse.replaceChildren(...numberOptions(verseCount));
+      const placeholder = new Option('—', '', true, true);
+      placeholder.disabled = true;
+      verse.replaceChildren(placeholder, ...numberOptions(verseCount));
+      setVerseMenu(false);
       syncNavigator();
       passage.setAttribute('aria-label', books.get(book.value).name + ' ' + chapter.value + ' (KJV)');
       passage.replaceChildren(...paragraphs);
@@ -301,6 +370,8 @@
       retry.hidden = true;
       chapter.disabled = true;
       verse.disabled = true;
+      verseToggle.disabled = true;
+      setVerseMenu(false);
       chapter.replaceChildren();
       verse.replaceChildren();
       syncNavigator();
@@ -325,6 +396,7 @@
         renderChapter();
         chapter.disabled = false;
         verse.disabled = false;
+        verseToggle.disabled = false;
       } catch {
         if (currentRequest !== requestId) return;
         passage.textContent = 'The passage couldn’t load.';
@@ -334,7 +406,22 @@
 
     book.addEventListener('change', () => loadSelection());
     chapter.addEventListener('change', renderChapter);
+    verseToggle.addEventListener('click', () => {
+      if (verseMenu.hidden) verse.value = '';
+      setVerseMenu(verseMenu.hidden);
+    });
     verse.addEventListener('change', jumpToVerse);
+    document.addEventListener('pointerdown', event => {
+      if (!verseMenu.hidden && !verseMenu.contains(event.target) && !verseToggle.contains(event.target)) {
+        setVerseMenu(false);
+      }
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !verseMenu.hidden) {
+        setVerseMenu(false);
+        verseToggle.focus({ preventScroll: true });
+      }
+    });
     retry.addEventListener('click', () => loadSelection(requestedChapter));
     previousChapter.addEventListener('click', () => moveChapter(-1));
     nextChapter.addEventListener('click', () => moveChapter(1));

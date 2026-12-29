@@ -35,29 +35,30 @@
       background: #f6f3eb;
     }
 
-    .selector-pill {
+    .selector-group {
       display: inline-flex;
       align-items: center;
       max-width: 100%;
       border: 1px solid #cfcbbe;
-      border-radius: 999px;
+      border-radius: 0.9rem;
+      padding: 0.125rem 0.25rem;
       background: #fffdf8;
     }
 
-    .selector-pill select {
+    .selector-group select {
       -webkit-appearance: none;
       appearance: none;
       min-width: 0;
       min-height: 44px;
       padding: 0 0.65rem;
       border: 0;
-      border-radius: inherit;
+      border-radius: 0.6rem;
       color: inherit;
       background: transparent;
       font: inherit;
     }
 
-    .selector-pill select:focus-visible { outline-offset: -2px; }
+    .selector-group select:focus-visible { outline-offset: -2px; }
     .selector-divider { color: #636f65; }
     .verse { scroll-margin-top: calc(4rem + env(safe-area-inset-top)); }
 
@@ -105,7 +106,7 @@
 <body>
   <main class="reader">
     <div class="selectors">
-      <div class="selector-pill">
+      <div class="selector-group">
         <select id="book" aria-label="Book" disabled></select>
         <span class="selector-divider" aria-hidden="true">|</span>
         <select id="chapter" aria-label="Chapter" disabled></select>

@@ -37,11 +37,12 @@
 
     .selector-group {
       display: inline-flex;
-      align-items: center;
+      --navigator-border: #ddd9ce;
+      align-items: stretch;
       max-width: 100%;
-      border: 1px solid #ddd9ce;
+      border: 1px solid var(--navigator-border);
       border-radius: 0.75rem;
-      padding: 0 0.2rem;
+      padding: 0 0.125rem;
       background: #faf8f1;
       font-size: 0.9375rem;
     }
@@ -50,15 +51,14 @@
       position: relative;
       display: grid;
       min-width: 0;
-      min-height: 40px;
       align-items: center;
-      padding: 0 0.4rem;
+      padding: 0.4rem 0.3rem;
       border-radius: 0.45rem;
     }
 
-    .selector-number { min-width: 2rem; text-align: center; }
+    .selector-number { min-width: 1.75rem; text-align: center; }
     .selector-verse { color: #636f65; font-size: 0.8125rem; }
-    .selector-divider { color: #737a71; font-size: 0.8125rem; }
+    .selector-divider { align-self: center; color: var(--navigator-border); font-size: 0.8125rem; }
 
     .selector-value {
       overflow: hidden;

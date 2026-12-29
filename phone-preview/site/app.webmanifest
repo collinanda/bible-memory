@@ -1,0 +1,10 @@
+{
+  "id": "/",
+  "name": "Bible Memory Preview",
+  "short_name": "Bible Memory",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f4ed",
+  "theme_color": "#f7f4ed"
+}

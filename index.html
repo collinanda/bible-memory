@@ -28,6 +28,10 @@
 
     .selectors {
       position: sticky;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
       top: 0;
       z-index: 1;
       padding: calc(0.5rem + env(safe-area-inset-top)) 0 0.5rem;
@@ -37,6 +41,7 @@
 
     .selector-group {
       display: inline-flex;
+      min-width: 0;
       --navigator-border: #ddd9ce;
       align-items: stretch;
       max-width: 100%;
@@ -80,6 +85,23 @@
       outline: 2px solid #305442;
       outline-offset: -2px;
     }
+
+    .chapter-buttons { display: flex; flex: 0 0 auto; }
+
+    .chapter-buttons button {
+      display: grid;
+      width: 44px;
+      height: 44px;
+      place-items: center;
+      padding: 0;
+      border: 0;
+      border-radius: 0.6rem;
+      background: transparent;
+      color: inherit;
+      font: 1.5rem/1 system-ui, sans-serif;
+    }
+
+    .chapter-buttons button:disabled { color: #a1a59b; }
 
     .verse { scroll-margin-top: calc(4rem + env(safe-area-inset-top)); }
 
@@ -143,6 +165,10 @@
           <select id="verse" aria-label="Verse" disabled></select>
         </div>
       </div>
+      <div class="chapter-buttons" role="group" aria-label="Chapter navigation">
+        <button id="previous-chapter" type="button" aria-label="Previous chapter" disabled><span aria-hidden="true">‹</span></button>
+        <button id="next-chapter" type="button" aria-label="Next chapter" disabled><span aria-hidden="true">›</span></button>
+      </div>
     </div>
     <article id="passage" aria-label="Passage"></article>
     <button id="retry" type="button" hidden>Retry</button>
@@ -170,10 +196,13 @@
     const verse = document.querySelector('#verse');
     const passage = document.querySelector('#passage');
     const retry = document.querySelector('#retry');
+    const previousChapter = document.querySelector('#previous-chapter');
+    const nextChapter = document.querySelector('#next-chapter');
     const books = new Map();
     const bookFiles = new Map();
     let chapters;
     let requestId = 0;
+    let requestedChapter = 1;
 
     async function readJson(path) {
       const response = await fetch(path);
@@ -210,6 +239,28 @@
       document.getElementById('verse-' + verse.value)?.scrollIntoView({ block: 'start' });
     }
 
+    function updateChapterButtons() {
+      const atFirstBook = book.selectedIndex === 0;
+      const atLastBook = book.selectedIndex === book.options.length - 1;
+      previousChapter.disabled = atFirstBook && Number(chapter.value) === 1;
+      nextChapter.disabled = atLastBook && Number(chapter.value) === chapters.length;
+    }
+
+    async function moveChapter(direction) {
+      const target = Number(chapter.value) + direction;
+      if (target >= 1 && target <= chapters.length) {
+        chapter.value = String(target);
+        renderChapter();
+        return;
+      }
+
+      const adjacentBook = book.options[book.selectedIndex + direction];
+      if (!adjacentBook) return;
+
+      book.value = adjacentBook.value;
+      await loadSelection(direction === 1 ? 1 : books.get(book.value).chapters);
+    }
+
     function renderChapter() {
       const blocks = chapters[Number(chapter.value) - 1];
       let verseCount = 0;
@@ -238,11 +289,15 @@
       syncNavigator();
       passage.setAttribute('aria-label', books.get(book.value).name + ' ' + chapter.value + ' (KJV)');
       passage.replaceChildren(...paragraphs);
+      updateChapterButtons();
       window.scrollTo(0, 0);
     }
 
-    async function loadSelection() {
+    async function loadSelection(chapterNumber = 1) {
       const currentRequest = ++requestId;
+      requestedChapter = chapterNumber;
+      previousChapter.disabled = true;
+      nextChapter.disabled = true;
       retry.hidden = true;
       chapter.disabled = true;
       verse.disabled = true;
@@ -266,6 +321,7 @@
 
         chapters = loaded;
         chapter.replaceChildren(...numberOptions(selected.chapters));
+        chapter.value = String(chapterNumber);
         renderChapter();
         chapter.disabled = false;
         verse.disabled = false;
@@ -276,10 +332,12 @@
       }
     }
 
-    book.addEventListener('change', loadSelection);
+    book.addEventListener('change', () => loadSelection());
     chapter.addEventListener('change', renderChapter);
     verse.addEventListener('change', jumpToVerse);
-    retry.addEventListener('click', loadSelection);
+    retry.addEventListener('click', () => loadSelection(requestedChapter));
+    previousChapter.addEventListener('click', () => moveChapter(-1));
+    nextChapter.addEventListener('click', () => moveChapter(1));
     loadSelection();
   </script>
 </body>

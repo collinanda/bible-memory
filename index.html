@@ -82,9 +82,11 @@
       font: inherit;
     }
 
-    .selector-field:has(select:focus-visible) {
-      outline: 2px solid #305442;
-      outline-offset: -2px;
+    .selector-field:has(select:focus-visible),
+    .selectors button:focus-visible,
+    .verse-menu select:focus-visible {
+      outline: none;
+      background-color: #eeebe2;
     }
 
     .verse-toggle {

@@ -30,26 +30,36 @@
       position: sticky;
       top: 0;
       z-index: 1;
-      display: flex;
-      gap: 0.4rem;
-      align-items: center;
       padding: calc(0.5rem + env(safe-area-inset-top)) 0 0.5rem;
       margin-bottom: 0.75rem;
       background: #f6f3eb;
     }
 
-    #book { min-width: 0; max-width: 54%; }
-    .verse { scroll-margin-top: calc(4rem + env(safe-area-inset-top)); }
-
-    select {
-      min-height: 44px;
-      padding: 0 0.35rem;
+    .selector-pill {
+      display: inline-flex;
+      align-items: center;
+      max-width: 100%;
       border: 1px solid #cfcbbe;
-      border-radius: 0.5rem;
-      color: inherit;
+      border-radius: 999px;
       background: #fffdf8;
+    }
+
+    .selector-pill select {
+      -webkit-appearance: none;
+      appearance: none;
+      min-width: 0;
+      min-height: 44px;
+      padding: 0 0.65rem;
+      border: 0;
+      border-radius: inherit;
+      color: inherit;
+      background: transparent;
       font: inherit;
     }
+
+    .selector-pill select:focus-visible { outline-offset: -2px; }
+    .selector-divider { color: #636f65; }
+    .verse { scroll-margin-top: calc(4rem + env(safe-area-inset-top)); }
 
     #passage { font: 1.25rem/1.65 Georgia, serif; }
     #passage p { margin: 0 0 1em; }
@@ -95,9 +105,13 @@
 <body>
   <main class="reader">
     <div class="selectors">
-      <select id="book" aria-label="Book" disabled></select>
-      <select id="chapter" aria-label="Chapter" disabled></select>
-      <select id="verse" aria-label="Verse" disabled></select>
+      <div class="selector-pill">
+        <select id="book" aria-label="Book" disabled></select>
+        <span class="selector-divider" aria-hidden="true">|</span>
+        <select id="chapter" aria-label="Chapter" disabled></select>
+        <span class="selector-divider" aria-hidden="true">|</span>
+        <select id="verse" aria-label="Verse" disabled></select>
+      </div>
     </div>
     <article id="passage" aria-label="Passage"></article>
     <button id="retry" type="button" hidden>Retry</button>
@@ -136,10 +150,10 @@
       return response.json();
     }
 
-    function numberOptions(count, prefix) {
+    function numberOptions(count) {
       return Array.from({ length: count }, (_, index) => {
         const number = index + 1;
-        return new Option(prefix + number, number);
+        return new Option(number, number);
       });
     }
 
@@ -182,7 +196,7 @@
         return paragraph;
       });
 
-      verse.replaceChildren(...numberOptions(verseCount, 'V. '));
+      verse.replaceChildren(...numberOptions(verseCount));
       passage.setAttribute('aria-label', books.get(book.value).name + ' ' + chapter.value + ' (KJV)');
       passage.replaceChildren(...paragraphs);
       window.scrollTo(0, 0);
@@ -210,7 +224,7 @@
         if (currentRequest !== requestId) return;
 
         chapters = loaded;
-        chapter.replaceChildren(...numberOptions(selected.chapters, 'Ch. '));
+        chapter.replaceChildren(...numberOptions(selected.chapters));
         renderChapter();
         chapter.disabled = false;
         verse.disabled = false;

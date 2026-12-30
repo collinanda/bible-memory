@@ -329,7 +329,15 @@
 
     .selection-action-row { display: flex; gap: 0.125rem; }
     .selection-action-row[hidden], .memorize-form[hidden], .folder-name-field[hidden] { display: none; }
-    .selection-actions.is-saving { width: min(15rem, 100%); }
+    .selection-actions.is-saving {
+      width: min(15rem, 100%);
+      z-index: 5;
+      max-height: var(--save-height, calc(100dvh - 24px));
+      overflow-y: auto;
+    }
+    body:has(#reader-page:not([hidden]) .selection-actions.is-saving) .tabs {
+      visibility: hidden;
+    }
     .reader:has(.selection-actions.is-saving) {
       padding-bottom: max(calc(19rem + env(safe-area-inset-bottom)), var(--auto-scroll-tail, 0px));
     }
@@ -2817,12 +2825,24 @@
       memorizeStatus.textContent = '';
     }
 
+    function fitMemorizeForm() {
+      if (reader.hidden || memorizeForm.hidden) return;
+      const viewport = window.visualViewport;
+      const top = (viewport?.offsetTop ?? 0) + 12;
+      const height = (viewport?.height ?? window.innerHeight) - 24;
+      selectionActions.style.setProperty('--save-height', height + 'px');
+      const rect = selectionActions.getBoundingClientRect();
+      const delta = rect.top < top ? rect.top - top : Math.max(0, rect.bottom - top - height);
+      if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'instant' });
+    }
+
     function keepMemorizeFormInView() {
       layoutVerseSelection();
-      const formBottom = selectionActions.getBoundingClientRect().bottom;
-      const footerTop = document.querySelector('.tabs').getBoundingClientRect().top - 8;
-      if (formBottom > footerTop) window.scrollBy({ top: formBottom - footerTop, behavior: 'instant' });
+      fitMemorizeForm();
     }
+
+    window.visualViewport?.addEventListener('resize', fitMemorizeForm);
+    memorizeFolderName.addEventListener('focus', () => requestAnimationFrame(fitMemorizeForm));
 
     async function openMemorizeForm(event) {
       if (!selectedVerses.size || selectionActionRow.inert) return;

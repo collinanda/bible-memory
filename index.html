@@ -337,7 +337,7 @@
     .memorize-form { width: 100%; padding: 0 0.35rem 0.35rem; font-size: 0.9375rem; }
     .memorize-form-header { display: flex; align-items: center; justify-content: space-between; }
     .memorize-form-header .tab { flex: 0 0 36px; min-width: 36px; justify-items: start; padding-left: 0.15rem; font-size: 1.4rem; }
-    .memorize-form-header > svg { width: 22px; margin-right: 0.5rem; }
+    .memorize-form-header > svg { width: 24px; height: 24px; margin-right: 0.5rem; }
     .memorize-form label { display: grid; gap: 0.25rem; margin-bottom: 0.5rem; }
 
     .memorize-form select, .memorize-form input, .memorize-form .picker-trigger {
@@ -2434,6 +2434,7 @@
     function stopMemorizeFormAnimation() {
       for (const animation of memorizeFormAnimations) animation.cancel();
       memorizeFormAnimations = [];
+      selectionActionRow.inert = false;
     }
 
     function animateMemorizeForm(before, brainBefore, previousScroll) {
@@ -2457,7 +2458,7 @@
           { transform: `translate(${brainX}px, ${brainY}px)` },
           { transform: 'translate(0px, 0px)' }
         ], { duration: 300, easing }),
-        memorizeBack.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 190, delay: 70, fill: 'backwards' }),
+        memorizeBack.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 170, fill: 'backwards' }),
         memorizeFields.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 190, delay: 100, fill: 'backwards' })
       ];
     }
@@ -2477,11 +2478,33 @@
       if (formBottom > footerTop) window.scrollBy({ top: formBottom - footerTop, behavior: 'instant' });
     }
 
-    function openMemorizeForm(event) {
-      if (!selectedVerses.size) return;
+    async function openMemorizeForm(event) {
+      if (!selectedVerses.size || selectionActionRow.inert) return;
       stopMemorizeFormAnimation();
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        selectionActionRow.inert = true;
+        const fade = 140;
+        const distance = selectionActionRow.lastElementChild.getBoundingClientRect().left
+          - memorizeAction.getBoundingClientRect().left;
+        const slide = memorizeAction.animate([
+          { transform: 'translateX(0)' },
+          { transform: 'translateX(' + distance + 'px)' }
+        ], { delay: fade, duration: 390, easing: 'ease-in-out', fill: 'forwards' });
+        const others = Array.from(selectionActionRow.children).filter(button => button !== memorizeAction);
+        memorizeFormAnimations = [slide, ...others.map(button =>
+          button.animate([{ opacity: getComputedStyle(button).opacity }, { opacity: 0 }],
+            { duration: fade, fill: 'forwards' })
+        )];
+        try {
+          await slide.finished;
+        } catch {
+          return; // The selection was dismissed mid-transition.
+        }
+        if (!memorizeFormAnimations.includes(slide)) return;
+      }
       const before = selectionActions.getBoundingClientRect();
       const brainBefore = actionBrain.getBoundingClientRect();
+      stopMemorizeFormAnimation();
       const previousScroll = window.scrollY;
       memorizeForm.reset();
       setCollectionError(false);

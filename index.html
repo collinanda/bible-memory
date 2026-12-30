@@ -366,6 +366,10 @@
       font: inherit;
     }
 
+    .memorize-form .picker-trigger[aria-invalid="true"] { border-color: #c88883; }
+    #collection-error { color: #a23c39; font-size: 0.8125rem; }
+    #collection-error:empty { display: none; }
+
     .memorize-status { margin: 0.35rem 0 0; color: #a23c39; font-size: 0.85rem; }
     .memorize-status:empty { display: none; }
     .memorize-page { padding-top: calc(1rem + env(safe-area-inset-top)); }
@@ -1012,6 +1016,7 @@
           <div class="memorize-fields">
             <label for="memorize-folder">Collection
               <select id="memorize-folder"></select>
+              <span id="collection-error" role="alert"></span>
             </label>
             <label class="folder-name-field" id="folder-name-field" for="memorize-folder-name" hidden>Collection title
               <input id="memorize-folder-name" type="text" maxlength="32" autocomplete="off">
@@ -1284,7 +1289,7 @@
       trigger.disabled = select.disabled;
       const option = select.selectedOptions[0];
       const value = option?.disabled ? '' : option?.textContent;
-      trigger.textContent = value || '—';
+      trigger.textContent = value || (select === memorizeFolder ? '-' : '—');
       const action = select === book ? 'Search books and chapters' : label;
       trigger.setAttribute('aria-label', value ? action + ', ' + value : action);
     }
@@ -2391,7 +2396,10 @@
     }
 
     function memorizeFolderOptions(folders) {
+      const placeholder = new Option('-', '', true, true);
+      placeholder.disabled = true;
       return [
+        placeholder,
         ...folders.map((name, index) => new Option(folderDisplayName(name), String(index))),
         new Option('+ New collection', 'new')
       ];
@@ -2450,6 +2458,7 @@
       const brainBefore = actionBrain.getBoundingClientRect();
       const previousScroll = window.scrollY;
       memorizeForm.reset();
+      setCollectionError(false);
       memorizeStatus.textContent = '';
       try {
         memorizeFolder.replaceChildren(...memorizeFolderOptions(readMemorizeLibrary().folders));
@@ -2473,7 +2482,17 @@
       memorizeFolderName.required = creatingCollection;
     }
 
+    function setCollectionError(invalid) {
+      const trigger = document.querySelector('#memorize-folder-trigger');
+      const error = document.querySelector('#collection-error');
+      trigger.setAttribute('aria-invalid', String(invalid));
+      if (invalid) trigger.setAttribute('aria-describedby', error.id);
+      else trigger.removeAttribute('aria-describedby');
+      error.textContent = invalid ? 'Choose a collection' : '';
+    }
+
     function chooseMemorizeFolder() {
+      setCollectionError(false);
       stopMemorizeFormAnimation();
       updateCollectionNameField();
       memorizeStatus.textContent = '';
@@ -2483,6 +2502,11 @@
     function saveMemorizePassage(event) {
       event.preventDefault();
       if (!selectedVerses.size) return;
+      if (!memorizeFolder.value) {
+        setCollectionError(true);
+        keepMemorizeFormInView();
+        return;
+      }
       let savedKey;
       try {
         const library = readMemorizeLibrary();
@@ -2508,7 +2532,8 @@
           if (!library.folders.includes(folder)) library.folders.push(folder);
         }
         if (!folder) {
-          memorizeStatus.textContent = 'Choose a collection.';
+          setCollectionError(true);
+          keepMemorizeFormInView();
           return;
         }
         const { reference, text } = exportSelection();

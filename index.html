@@ -882,14 +882,14 @@
     #draft-passages button, #add-reference { min-width: 42px; min-height: 42px; padding: 0; font-size: 1.3rem; }
     #draft-passages button { background: transparent; color: #a23c39; }
     #study-form > .draft-row + ul { margin-bottom:0.7rem; }
-    #study-form .reference-fields input::placeholder { font-size:0.76rem; }
     #reference-box { margin-bottom:1rem; }
-    .reference-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0.4rem; }
-    .reference-fields label { min-width:0; font-size:0.85rem; }
-    .reference-fields input { font-size:1rem; min-width:0; }
-    #reference-results { max-height:7rem; overflow:auto; margin-bottom:0.4rem; }
-    #reference-results button { display:block; width:100%; background:transparent; text-align:left; border-bottom:1px solid #ddd9ce; border-radius:0; }
-    #reference-results button:active { background:#e2e9df; }
+    .reference-fields { display:flex; align-items:center; width:fit-content; max-width:100%; padding:0 0.25rem; margin-bottom:0.55rem; }
+    .reference-fields button { background:transparent; padding:0; min-height:36px; width:2.25rem; flex:none; font:inherit; }
+    .reference-fields button[aria-expanded=true] { background:#eeece2; }
+    .reference-fields button:disabled { opacity:0.58; }
+    #reference-input { display:flex; align-items:center; gap:0.32rem; padding:0 0.35rem; width:auto; min-width:0; flex:0 1 auto; }
+    #reference-input svg { width:1.1rem; flex:none; }
+    #reference-input span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     #confirm-reference { width:100%; }
         #study-jumps:not([hidden]) { display: flex; gap: 0.6rem; overflow: auto; margin-bottom: 0.5rem; }
     #study-jumps button { flex: none; border: 0; background: transparent; color: #305443; text-decoration: underline; font: inherit; padding: 0.45rem 0; }
@@ -1284,13 +1284,15 @@
       </div>
       <ul id="draft-passages" aria-label="Additional passages"></ul>
       <div id="reference-box" hidden>
-        <label>Book<input id="reference-input" type="search" autocomplete="off" placeholder="Search books" enterkeyhint="next"></label>
-        <div class="reference-fields">
-          <label>Chapter<input id="ref-chapter" inputmode="numeric" enterkeyhint="next" autocomplete="off"></label>
-          <label>Verse<input id="ref-verse" inputmode="numeric" enterkeyhint="next" autocomplete="off"></label>
-          <label>Through<input id="end-verse" inputmode="numeric" placeholder="Optional" aria-label="End verse (optional)" enterkeyhint="done" autocomplete="off"></label>
+        <div class="passage-picker reference-fields" role="group" aria-label="Passage">
+          <button type="button" id="reference-input"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="10" cy="10" r="7"/>
+              <path d="m15.2 15.2 5.8 5.8"/>
+            </svg><span>Book</span></button>
+          <button type="button" id="ref-chapter">Ch</button>:
+          <button type="button" id="ref-verse">V</button>–
+          <button type="button" id="end-verse">End</button>
         </div>
-        <div id="reference-results"></div>
         <button type="button" id="confirm-reference">Add passage</button>
       </div>
       <label>
@@ -3007,7 +3009,6 @@
     const addReference = document.querySelector('#add-reference');
     const referenceBox = document.querySelector('#reference-box');
     const referenceInput = document.querySelector('#reference-input');
-    const suggestions = document.querySelector('#reference-results');
     let searchVersion = 0;
 
     function renderDraft() {
@@ -3040,19 +3041,10 @@
       referenceBox.hidden = !open;
       addReference.setAttribute('aria-expanded', String(open));
       addReference.setAttribute('aria-label', open ? 'Close passage search' : 'Add passage');
-      for (const field of refFields) field.value = '';
-      suggestions.replaceChildren();
+      refFields.forEach((field, i) => setRefField(i, ''));
+      if (activePicker && referenceBox.contains(activePicker.trigger)) searchPicker.hidePopover();
       studyError.textContent = '';
-      if (open) referenceInput.focus();
-    }
-
-    function referenceOption(label, action) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = label;
-      button.addEventListener('mousedown', event => event.preventDefault());
-      button.addEventListener('click', action);
-      suggestions.append(button);
+      if (open) openRefField(0);
     }
 
     function appendReference(item) {
@@ -3065,7 +3057,7 @@
       toggleReferenceSearch(false);
     }
 
-    const refFields = [...referenceBox.querySelectorAll('input')];
+    const refFields = [...referenceBox.querySelectorAll('.reference-fields button')];
     const [, refChapter, refVerse, endVerse] = refFields;
     const refBook = () => [...books.values()].find(b =>
       b.name.toLowerCase() === referenceInput.value.trim().toLowerCase());
@@ -3076,54 +3068,60 @@
       return data[chapter - 1].filter(Array.isArray).flat();
     };
 
-    function chooseReferenceField(index, value) {
-      if (refFields[index].value !== value) {
-        refFields[index].value = value;
-        refFields.slice(index + 1).forEach(field => field.value = '');
-      }
-      searchVersion++;
-      suggestions.replaceChildren();
-      studyError.textContent = '';
-      if (index < 3) refFields[index + 1].focus();
-      else endVerse.blur();
+    const refLabels = ['Book', 'Chapter', 'Verse', 'End verse (optional)'];
+    const refHints = ['Book', 'Ch', 'V', 'End'];
+    function setRefField(i, value) {
+      const field = refFields[i];
+      field.value = value;
+      (field.querySelector('span') || field).textContent = value || refHints[i];
+      field.setAttribute('aria-label', refLabels[i] + (value ? ', ' + value : ''));
+      field.disabled = i > 0 && !refFields[i - 1].value;
     }
 
-    async function showMatches(index, typing = false) {
+    async function openRefField(i) {
       const version = ++searchVersion;
-      suggestions.replaceChildren();
+      const trigger = refFields[i];
+      const select = document.createElement('select');
       studyError.textContent = '';
-      const query = refFields[index].value.trim().toLowerCase();
-      let options;
-      if (!index) {
-        options = [...books.values()].map(b => b.name).filter(name => name.toLowerCase().includes(query));
-      } else if (!refBook()) {
-        studyError.textContent = 'Choose a book first.';
-        return;
-      } else if (index === 1) {
-        options = Array.from({length: refBook().chapters}, (_, i) => String(i + 1));
-      } else {
-        if (!validChapter()) {
-          studyError.textContent = 'Choose a valid chapter first.';
-          return;
-        }
-        try {
-          const rows = await chapterRows();
-          if (version !== searchVersion) return;
-          options = rows.filter(([n]) => index === 2 || Number(n) >= Number(refVerse.value)).map(([n]) => String(n));
-        } catch {
-          if (version === searchVersion) studyError.textContent = 'Could not load verses. Try again.';
-          return;
-        }
+      function populate(values) {
+        if (i > 1 && trigger.value) select.add(new Option(i === 3 ? 'Clear end verse' : 'Whole chapter', ''));
+        for (const value of values) select.add(new Option(value, value));
+        select.value = trigger.value;
       }
-      if (index) options = options.filter(value => value.startsWith(query));
-      if (typing && index < 2 && options.length === 1 && options[0].toLowerCase() === query) {
-        chooseReferenceField(index, options[0]);
-        return;
+      if (!i) populate([...books.values()].map(b => b.name));
+      if (i === 1) populate(Array.from({length: refBook().chapters}, (_, n) => String(n + 1)));
+      // A modal makes controls outside it inert, including the shared reader picker.
+      if (!studySave.contains(searchPicker)) studySave.append(searchPicker);
+      openSearchPicker({
+        select, trigger, label: refLabels[i], numeric: i > 0,
+        placeholder: i ? refLabels[i] : 'Search books',
+        choose(value) {
+          const changed = value !== trigger.value;
+          setRefField(i, value);
+          if (changed) for (let j = i + 1; j < refFields.length; j++) setRefField(j, '');
+          if (i < 2) openRefField(i + 1);
+          else searchPicker.hidePopover();
+        }
+      });
+      if (i < 2) return;
+      pickerOptions.textContent = 'Loading…';
+      try {
+        const rows = await chapterRows();
+        if (version !== searchVersion || activePicker?.select !== select) return;
+        populate(rows.filter(([n]) => i === 2 || Number(n) >= Number(refVerse.value)).map(([n]) => String(n)));
+        renderPickerOptions();
+      } catch {
+        if (activePicker?.select === select) pickerOptions.textContent = 'Could not load verses. Try again.';
       }
-      for (const value of options) referenceOption(value, () => chooseReferenceField(index, value));
-      if (!options.length) suggestions.textContent = 'No matches';
-      suggestions.scrollTop = 0;
     }
+
+    studySave.addEventListener('close', () => {
+      searchVersion++;
+      if (studySave.contains(searchPicker)) {
+        searchPicker.hidePopover();
+        document.body.append(searchPicker);
+      }
+    });
 
     async function addDraftPassage() {
       const selected = refBook();
@@ -3160,31 +3158,10 @@
 
     addReference.addEventListener('click', () => toggleReferenceSearch(referenceBox.hidden));
     document.querySelector('#confirm-reference').addEventListener('click', addDraftPassage);
-    document.querySelector('#study-form').addEventListener('click', event => {
-      if (!referenceBox.hidden && !referenceBox.contains(event.target)) {
-        searchVersion++;
-        suggestions.replaceChildren();
-      }
-    });
-    refFields.forEach((field, index) => {
-      field.addEventListener('focus', () => {
-        field.select();
-        showMatches(index);
-      });
-      field.addEventListener('input', () => {
-        if (index) field.value = field.value.replace(/\D/g, '');
-        refFields.slice(index + 1).forEach(next => next.value = '');
-        showMatches(index, true);
-      });
-      field.addEventListener('keydown', event => {
-        if (event.key !== 'Enter' || event.isComposing) return;
-        event.preventDefault();
-        if (index === 3) return addDraftPassage();
-        const choices = [...suggestions.children];
-        const match = choices.find(el => el.textContent.toLowerCase() === field.value.trim().toLowerCase());
-        if (match) match.click();
-        else if (choices.length === 1) choices[0].click();
-      });
+    refFields.forEach((field, i) => {
+      field.setAttribute('aria-controls', searchPicker.id);
+      field.setAttribute('aria-expanded', 'false');
+      field.addEventListener('click', () => openRefField(i));
     });
 
     function renderStudyPassages(item) {

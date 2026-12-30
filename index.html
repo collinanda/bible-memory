@@ -453,6 +453,7 @@
     let selectedVerses = new Set();
     let handleDrag = null;
     let verseMenuOpenedWithKeyboard = false;
+    let passageFade = null;
 
     async function readJson(path) {
       const response = await fetch(path);
@@ -842,11 +843,49 @@
       nextChapter.disabled = atLastBook && Number(chapter.value) === chapters.length;
     }
 
+    function useChapterFade() {
+      return renderedVerses.length > 0 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+
+    function clearPassageFade() {
+      passageFade?.cancel();
+      passageFade = null;
+    }
+
+    function fadePassageTo(opacity, duration, from = getComputedStyle(passage).opacity) {
+      clearPassageFade();
+      passageFade = passage.animate([{ opacity: Number(from) }, { opacity }], {
+        duration, easing: 'ease-in-out', fill: 'forwards'
+      });
+      return passageFade.finished.catch(() => {});
+    }
+
+    async function revealChapter(request, animated) {
+      if (animated) await fadePassageTo(1, 180, 0);
+      if (request === requestId) clearPassageFade();
+    }
+
+    async function changeChapter() {
+      const request = ++requestId;
+      const animated = useChapterFade();
+      verseToggle.disabled = true;
+      autoScrollButton.disabled = true;
+      setVerseMenu(false);
+      syncNavigator();
+      updateChapterButtons();
+      if (animated) await fadePassageTo(0, 130);
+      if (request !== requestId) return;
+      renderChapter();
+      verseToggle.disabled = false;
+      await revealChapter(request, animated);
+      if (request === requestId) autoScrollButton.disabled = false;
+    }
+
     async function moveChapter(direction) {
       const target = Number(chapter.value) + direction;
       if (target >= 1 && target <= chapters.length) {
         chapter.value = String(target);
-        renderChapter();
+        await changeChapter();
         return;
       }
 
@@ -899,8 +938,16 @@
       window.scrollTo(0, 0);
     }
 
+    function showPassageLoading() {
+      clearPassageFade();
+      passage.style.paddingBlock = '';
+      resetVerseSelection();
+      passage.textContent = 'Loading…';
+    }
+
     async function loadSelection(chapterNumber = 1) {
       const currentRequest = ++requestId;
+      const animated = useChapterFade();
       requestedChapter = chapterNumber;
       previousChapter.disabled = true;
       nextChapter.disabled = true;
@@ -913,9 +960,9 @@
       chapter.replaceChildren();
       verse.replaceChildren();
       syncNavigator();
-      passage.style.paddingBlock = '';
-      resetVerseSelection();
-      passage.textContent = 'Loading…';
+      if (animated) await fadePassageTo(0, 130);
+      if (currentRequest !== requestId) return;
+      if (!animated) showPassageLoading();
 
       try {
         if (books.size === 0) {
@@ -927,6 +974,7 @@
         }
 
         const selected = books.get(book.value);
+        if (animated && !bookFiles.has(selected.id)) showPassageLoading();
         const loaded = await fetchBook(selected.id);
         if (currentRequest !== requestId) return;
 
@@ -937,9 +985,12 @@
         chapter.disabled = false;
         verse.disabled = false;
         verseToggle.disabled = false;
-        autoScrollButton.disabled = false;
+        await revealChapter(currentRequest, animated);
+        if (currentRequest === requestId) autoScrollButton.disabled = false;
       } catch {
         if (currentRequest !== requestId) return;
+        clearPassageFade();
+        resetVerseSelection();
         passage.textContent = 'The passage couldn’t load.';
         retry.hidden = false;
       }
@@ -951,7 +1002,7 @@
     });
     chapter.addEventListener('change', () => {
       stopAutoScroll();
-      renderChapter();
+      changeChapter();
     });
     verseToggle.addEventListener('click', event => {
       if (verseMenu.inert) {

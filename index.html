@@ -321,7 +321,7 @@
 
     .memorize-form { width: 100%; padding: 0 0.35rem 0.35rem; font-size: 0.9375rem; }
     .memorize-form-header { display: flex; align-items: center; justify-content: space-between; }
-    .memorize-form-header .tab { margin-left: -0.25rem; font-size: 1.4rem; }
+    .memorize-form-header .tab { flex: 0 0 36px; min-width: 36px; justify-items: start; padding-left: 0.15rem; font-size: 1.4rem; }
     .memorize-form-header > svg { width: 22px; margin-right: 0.5rem; }
     .memorize-form label { display: grid; gap: 0.25rem; margin-bottom: 0.5rem; }
 
@@ -467,14 +467,6 @@
 
     .shelf-item { position: relative; width: min(100%, 10rem); }
     .shelf-book { width: 100%; -webkit-touch-callout: none; user-select: none; }
-
-    .book-cover::before {
-      content: "";
-      width: 0.9rem;
-      height: 1.25rem;
-      background: #edda9c;
-      clip-path: polygon(40% 0, 60% 0, 60% 30%, 100% 30%, 100% 44%, 60% 44%, 60% 100%, 40% 100%, 40% 44%, 0 44%, 0 30%, 40% 30%);
-    }
 
     .book-cover::after {
       content: "";
@@ -642,14 +634,16 @@
             <path d="M6.1 4.25A3 3 0 0 0 7 7m10.9-2.75A3 3 0 0 1 17 7M3.7 10H6a2 2 0 0 1 2 2m12.3-2H18a2 2 0 0 0-2 2M4.45 17A2.5 2.5 0 0 1 7 15m12.55 2A2.5 2.5 0 0 0 17 15"/>
           </svg>
           </div>
-          <label for="memorize-folder">Folder
-            <select id="memorize-folder"></select>
-          </label>
-          <label class="folder-name-field" id="folder-name-field" for="memorize-folder-name" hidden>Folder name
-            <input id="memorize-folder-name" type="text" autocomplete="off">
-          </label>
-          <button class="memorize-save" type="submit">Save passage</button>
-          <p class="memorize-status" id="memorize-status" role="status"></p>
+          <div class="memorize-fields">
+            <label for="memorize-folder">Collection
+              <select id="memorize-folder"></select>
+            </label>
+            <label class="folder-name-field" id="folder-name-field" for="memorize-folder-name" hidden>Collection title
+              <input id="memorize-folder-name" type="text" autocomplete="off">
+            </label>
+            <button class="memorize-save" type="submit">Save passage</button>
+            <p class="memorize-status" id="memorize-status" role="status"></p>
+          </div>
         </form>
         <span class="selection-status" id="selection-status" role="status"></span>
       </div>
@@ -755,6 +749,11 @@
     const newFolderField = document.querySelector('#folder-name-field');
     const memorizeFolderName = document.querySelector('#memorize-folder-name');
     const memorizeStatus = document.querySelector('#memorize-status');
+    const memorizeBack = document.querySelector('#memorize-back');
+    const formBrain = memorizeForm.querySelector('.memorize-form-header > svg');
+    const actionBrain = memorizeAction.querySelector('svg');
+    const memorizeFields = memorizeForm.querySelector('.memorize-fields');
+    let memorizeFormAnimations = [];
     let readerScrollPosition = 0;
     const retry = document.querySelector('#retry');
     const previousChapter = document.querySelector('#previous-chapter');
@@ -952,7 +951,7 @@
     }
 
     function folderDisplayName(folder) {
-      if (!folder) return 'Unfiled';
+      if (!folder) return 'Previously saved';
       return validFolderTitle(folder) ? folder : 'Untitled collection';
     }
 
@@ -1168,13 +1167,44 @@
 
     function memorizeFolderOptions(folders) {
       return [
-        new Option('Unfiled', 'unfiled'),
         ...folders.map((name, index) => new Option(folderDisplayName(name), String(index))),
-        new Option('+ New folder', 'new')
+        new Option('+ New collection', 'new')
+      ];
+    }
+
+    function stopMemorizeFormAnimation() {
+      for (const animation of memorizeFormAnimations) animation.cancel();
+      memorizeFormAnimations = [];
+    }
+
+    function animateMemorizeForm(before, brainBefore, previousScroll) {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const after = selectionActions.getBoundingClientRect();
+      const brainAfter = formBrain.getBoundingClientRect();
+      const offsetX = before.left - after.left;
+      const offsetY = before.top + previousScroll - window.scrollY - after.top;
+      const brainX = brainBefore.left - before.left - (brainAfter.left - after.left);
+      const brainY = brainBefore.top - before.top - (brainAfter.top - after.top);
+      const easing = 'cubic-bezier(.25,.65,.25,1)';
+      memorizeFormAnimations = [
+        selectionActions.animate([
+          {
+            transform: `translate(${offsetX}px, ${offsetY}px)`,
+            clipPath: `inset(0 ${Math.max(0, after.width - before.width)}px ${Math.max(0, after.height - before.height)}px 0 round 0.75rem)`
+          },
+          { transform: 'translate(0px, 0px)', clipPath: 'inset(0px round 0.75rem)' }
+        ], { duration: 320, easing }),
+        formBrain.animate([
+          { transform: `translate(${brainX}px, ${brainY}px)` },
+          { transform: 'translate(0px, 0px)' }
+        ], { duration: 300, easing }),
+        memorizeBack.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 190, delay: 70, fill: 'backwards' }),
+        memorizeFields.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 190, delay: 100, fill: 'backwards' })
       ];
     }
 
     function closeMemorizeForm() {
+      stopMemorizeFormAnimation();
       memorizeForm.hidden = true;
       selectionActionRow.hidden = false;
       selectionActions.classList.remove('is-saving');
@@ -1190,9 +1220,11 @@
 
     function openMemorizeForm(event) {
       if (!selectedVerses.size) return;
+      stopMemorizeFormAnimation();
+      const before = selectionActions.getBoundingClientRect();
+      const brainBefore = actionBrain.getBoundingClientRect();
+      const previousScroll = window.scrollY;
       memorizeForm.reset();
-      newFolderField.hidden = true;
-      memorizeFolderName.required = false;
       memorizeStatus.textContent = '';
       try {
         memorizeFolder.replaceChildren(...memorizeFolderOptions(readMemorizeLibrary().folders));
@@ -1203,14 +1235,21 @@
       selectionActionRow.hidden = true;
       selectionActions.classList.add('is-saving');
       memorizeForm.hidden = false;
+      updateCollectionNameField();
       keepMemorizeFormInView();
+      animateMemorizeForm(before, brainBefore, previousScroll);
       if (event.detail === 0) memorizeFolder.focus({ preventScroll: true });
     }
 
+    function updateCollectionNameField() {
+      const creatingCollection = memorizeFolder.value === 'new';
+      newFolderField.hidden = !creatingCollection;
+      memorizeFolderName.required = creatingCollection;
+    }
+
     function chooseMemorizeFolder() {
-      const creatingFolder = memorizeFolder.value === 'new';
-      newFolderField.hidden = !creatingFolder;
-      memorizeFolderName.required = creatingFolder;
+      stopMemorizeFormAnimation();
+      updateCollectionNameField();
       memorizeStatus.textContent = '';
       keepMemorizeFormInView();
     }
@@ -1221,11 +1260,11 @@
 
       try {
         const library = readMemorizeLibrary();
-        let folder = memorizeFolder.value === 'unfiled' ? '' : library.folders[Number(memorizeFolder.value)];
+        let folder = library.folders[Number(memorizeFolder.value)];
         if (memorizeFolder.value === 'new') {
           const name = memorizeFolderName.value.trim();
           if (!name) {
-            memorizeStatus.textContent = 'Enter a folder name.';
+            memorizeStatus.textContent = 'Enter a collection title.';
             memorizeFolderName.focus();
             return;
           }
@@ -1236,6 +1275,10 @@
           }
           folder = library.folders.find(existing => existing.toLocaleLowerCase() === name.toLocaleLowerCase()) ?? name;
           if (!library.folders.includes(folder)) library.folders.push(folder);
+        }
+        if (!folder) {
+          memorizeStatus.textContent = 'Choose a collection.';
+          return;
         }
         const { reference, text } = exportSelection();
         const ranges = selectionRanges();
@@ -1248,7 +1291,7 @@
         }
         closeMemorizeForm();
         layoutVerseSelection();
-        selectionStatus.textContent = alreadySaved ? 'Already saved in this folder' : 'Saved to Memorize';
+        selectionStatus.textContent = alreadySaved ? 'Already saved in this collection' : 'Saved to Memorize';
       } catch {
         memorizeStatus.textContent = 'Couldn’t save this passage on this device.';
       }
@@ -1839,7 +1882,7 @@
     previousChapter.addEventListener('click', () => moveChapter(-1));
     nextChapter.addEventListener('click', () => moveChapter(1));
     memorizeAction.addEventListener('click', openMemorizeForm);
-    document.querySelector('#memorize-back').addEventListener('click', event => {
+    memorizeBack.addEventListener('click', event => {
       closeMemorizeForm();
       layoutVerseSelection();
       if (event.detail === 0) memorizeAction.focus({ preventScroll: true });

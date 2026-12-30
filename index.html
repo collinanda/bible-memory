@@ -782,8 +782,10 @@
       max-width: none;
       max-height: none;
       margin: 0;
-      padding: 0;
-      border: 0;
+      padding: 33dvh 1rem 1rem;
+      overflow-y: auto;
+      text-align: center;
+      font: 1.4rem/1.35 Georgia, serif;
       background: #f6f3eb;
       color: #26382d;
     }
@@ -791,23 +793,13 @@
     .practice-encouragement[hidden] { display: none; }
     .practice-page.is-showing-score .reader > :not(.practice-input) { visibility: hidden; }
 
-    .practice-encouragement button {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.6rem;
-      width: 100%;
-      height: 100%;
-      padding: 33dvh 1rem 1rem;
-      border: 0;
-      background: transparent;
-      color: inherit;
-      font: 1.4rem/1.35 Georgia, serif;
-      text-align: center;
-      -webkit-tap-highlight-color: transparent;
+    #practice-next {
+      display: block;
+      margin: 1rem auto 0;
+      width: min(100%, 14rem);
+      min-height: 44px;
+      font: 500 1rem system-ui, sans-serif;
     }
-
-    .practice-encouragement-hint { color: #636f65; font: 0.875rem/1.3 system-ui, sans-serif; }
     .practice-status:empty, .practice-prompt[hidden] { display: none; }
 
 
@@ -1072,7 +1064,7 @@
   </section>
 
   <dialog id="practice-guide" aria-labelledby="guide-title">
-    <h2 id="guide-title">Your first recital</h2>
+    <h2 id="guide-title">How to memorize</h2>
     <fieldset class="typing-settings" id="guide-mode">
       <legend>How would you like to type?</legend>
       <label>First letter of each word <input type="radio" name="guide-typing" value="initials"></label>
@@ -1086,7 +1078,7 @@
     <p id="guide-example-text"></p>
     <p>More words disappear each round. Keep typing in order, even when the words are hidden.</p>
     <p class="guide-settings">Change this anytime in Settings → Memorize.</p>
-    <button class="memorize-save" type="button" id="guide-start">Start recital</button>
+    <button class="memorize-save" type="button" id="guide-start">Start practicing</button>
   </dialog>
 
   <section class="memorize-collection memorize-page practice-page" id="practice-page" aria-labelledby="practice-title" hidden>
@@ -1102,15 +1094,13 @@
       <p class="practice-progress" id="practice-progress" hidden></p>
       <article class="practice-passage" id="practice-passage" aria-label="Practice passage"></article>
       <p class="practice-status" id="practice-status" role="status"></p>
-      <button class="memorize-save practice-retry" id="practice-retry" type="button" hidden>Retry final recital</button>
+      <button class="memorize-save practice-retry" id="practice-retry" type="button" hidden>Retry final round</button>
     </div>
   </section>
 
   <section class="practice-encouragement" id="practice-encouragement" aria-labelledby="practice-encouragement-message" hidden>
-    <button type="button" id="practice-next">
-      <span id="practice-encouragement-message" role="status"></span>
-      <span class="practice-encouragement-hint" id="practice-encouragement-hint"></span>
-    </button>
+    <span id="practice-encouragement-message" role="status"></span>
+    <button type="button" class="memorize-save" id="practice-next">Next round</button>
   </section>
 
   <dialog class="folder-dialog" id="folder-dialog" aria-labelledby="folder-dialog-title">
@@ -1207,7 +1197,6 @@
     const practiceRoundLabel = document.querySelector('#practice-round-label');
     const practiceProgress = document.querySelector('#practice-progress');
     const practiceRetry = document.querySelector('#practice-retry');
-    const practiceEncouragementHint = document.querySelector('#practice-encouragement-hint');
     const memorizeTotal = document.querySelector('#memorize-total');
     const collectionTotal = document.querySelector('#collection-total');
     let openedPassageRows = [];
@@ -1944,7 +1933,7 @@
 
     function keepPracticeWordInView() {
       if (!practice) return;
-      const word = (practice.round === finalRecital ? practice.lastFinalWord : practice.targets[practice.index])?.element;
+      const word = (practice.round === finalRound ? practice.lastFinalWord : practice.targets[practice.index])?.element;
       if (!word) return;
       const bottom = practicePage.getBoundingClientRect().bottom - 72;
       const wordBottom = word.getBoundingClientRect().bottom;
@@ -1958,7 +1947,7 @@
       keepPracticeWordInView();
     }
 
-    const finalRecital = 4;
+    const finalRound = 4;
 
     function missingPracticeWords(words, fraction) {
       const count = Math.max(1, Math.round(words.length * fraction));
@@ -1975,8 +1964,8 @@
       practiceEncouragement.hidden = !show;
     }
 
-    function recitalName(round) {
-      return round === finalRecital ? 'Final recital' : 'Recital ' + round;
+    function roundName(round) {
+      return round === finalRound ? 'Final round' : 'Round ' + round + ' of ' + finalRound;
     }
 
     function updatePracticeProgress() {
@@ -2005,12 +1994,11 @@
       const encouragement = percentage >= 80 ? 'Great work!' : 'Keep going!';
       const score = encouragement + ' ' + percentage + '% correct.';
       practicePrompt.hidden = true;
-      if (practice.round < finalRecital) {
-        showPracticeEncouragement(true);
+      if (practice.round < finalRound) {
         practiceEncouragementMessage.textContent = score;
-        const next = recitalName(practice.round + 1);
-        practiceEncouragementHint.textContent = next + ' starts in 5 seconds. Tap to start now.';
-        practice.advanceTimer = window.setTimeout(startNextRecital, 5000);
+        practiceNext.textContent = practice.round + 1 === finalRound ? 'Start final round' : 'Next round';
+        showPracticeEncouragement(true);
+        practiceNext.focus({ preventScroll: true });
         return;
       }
 
@@ -2020,25 +2008,25 @@
         try {
           const added = markPracticePassageMemorized(practice.entry);
           const addedMessage = added ? ' ' + added + (added === 1 ? ' verse added.' : ' verses added.') : '';
-          practiceStatus.textContent = 'Final recital complete. 100% correct. Passage memorized.' + addedMessage;
+          practiceStatus.textContent = 'Final round complete. 100% correct. Passage memorized.' + addedMessage;
         } catch {
-          practiceStatus.textContent = 'Final recital complete. 100% correct. Progress couldn’t be saved on this device.';
+          practiceStatus.textContent = 'Final round complete. 100% correct. Progress couldn’t be saved on this device.';
           practiceRetry.hidden = false;
         }
       } else {
-        practiceStatus.textContent = 'Final recital. ' + percentage + '% correct. Keep going!';
+        practiceStatus.textContent = 'Final round. ' + percentage + '% correct. Keep going!';
         practiceRetry.hidden = false;
       }
       practicePage.scrollTop = practicePage.scrollHeight;
     }
 
-    function preparePracticeRecital(number) {
+    function preparePracticeRound(number) {
       practice.round = number;
       practice.index = 0;
       practice.correct = 0;
       practice.targets = practice.words;
       practice.lastFinalWord = null;
-      const final = number === finalRecital;
+      const final = number === finalRound;
       const missing = final ? new Set() : new Set(missingPracticeWords(practice.words, number === 2 ? 0.3 : 0.66));
 
       for (const word of practice.words) {
@@ -2050,7 +2038,7 @@
         }
       }
       if (final) practicePassage.replaceChildren();
-      practiceRoundLabel.textContent = recitalName(number);
+      practiceRoundLabel.textContent = roundName(number);
       practiceStatus.textContent = '';
       practiceRetry.hidden = true;
       practiceProgress.hidden = !final;
@@ -2061,11 +2049,10 @@
       keepPracticeWordInView();
     }
 
-    function startNextRecital() {
-      if (!practice || practice.round >= finalRecital || practice.index !== practice.targets.length || !practice.words.length) return;
-      window.clearTimeout(practice.advanceTimer);
+    function startNextRound() {
+      if (!practice || practice.round >= finalRound || practice.index !== practice.targets.length || !practice.words.length) return;
       showPracticeEncouragement(false);
-      preparePracticeRecital(practice.round + 1);
+      preparePracticeRound(practice.round + 1);
     }
 
     function scorePracticeAnswers(answers) {
@@ -2086,13 +2073,13 @@
           word.element.removeAttribute('aria-label');
         }
         word.element.classList.add(correct ? 'is-correct' : 'is-incorrect');
-        if (practice.round === finalRecital) appendFinalWord(word);
+        if (practice.round === finalRound) appendFinalWord(word);
         if (correct) practice.correct++;
         else navigator.vibrate?.(45);
         practice.index++;
       }
 
-      if (practice.round === finalRecital) updatePracticeProgress();
+      if (practice.round === finalRound) updatePracticeProgress();
       if (practice.index === practice.targets.length) {
         finishPracticeRound();
       } else {
@@ -2108,7 +2095,7 @@
       const instruction = practice.full
         ? 'Type each word, then press space or return.'
         : 'Type the first letter of each word.';
-      practicePrompt.textContent = practice.round === finalRecital
+      practicePrompt.textContent = practice.round === finalRound
         ? 'Recall the passage from memory. ' + instruction : instruction;
       practicePrompt.hidden = false;
     }
@@ -2155,7 +2142,7 @@
     const guideFull = guideMode.querySelector('[value="full"]');
 
     function showPracticeGuide() {
-      document.querySelector('#guide-start').textContent = pendingRecital ? 'Start recital' : 'Done';
+      document.querySelector('#guide-start').textContent = pendingRecital ? 'Start practicing' : 'Done';
       guideMode.querySelector(fullTyping.checked ? '[value="full"]' : '[value="initials"]').checked = true;
       updateGuideExample();
       practiceGuide.showModal();
@@ -2199,7 +2186,7 @@
       const session = { full: fullTyping.checked, entry, trigger, words: [], targets: [], round: 1, correct: 0, index: 0, loading: true, pending: [] };
       practice = session;
       practiceTitle.textContent = entry.reference;
-      practiceRoundLabel.textContent = recitalName(1);
+      practiceRoundLabel.textContent = roundName(1);
       practiceProgress.hidden = true;
       practiceRetry.hidden = true;
       configurePracticeInput();
@@ -2236,8 +2223,7 @@
 
     function closePractice(restoreFocus = true) {
       if (!practice) return;
-      const { trigger, advanceTimer } = practice;
-      window.clearTimeout(advanceTimer);
+      const { trigger } = practice;
       practice = null;
       practiceInput.blur();
       practicePage.hidden = true;
@@ -3275,16 +3261,14 @@
     folderDialog.addEventListener('close', () => folderMenuTrigger?.focus({ preventScroll: true }));
     document.querySelector('#practice-back').addEventListener('click', () => closePractice());
     practicePrompt.addEventListener('click', focusPracticeInput);
-    practiceNext.addEventListener('pointerdown', event => event.preventDefault());
-    practiceNext.addEventListener('click', startNextRecital);
+    practiceNext.addEventListener('click', startNextRound);
     practiceRetry.addEventListener('click', () => {
-      if (practice?.round === finalRecital) preparePracticeRecital(finalRecital);
+      if (practice?.round === finalRound) preparePracticeRound(finalRound);
     });
     practiceInput.addEventListener('keydown', event => {
       if (event.key !== 'Enter' || event.isComposing) return;
       event.preventDefault();
-      if (!practiceEncouragement.hidden) startNextRecital();
-      else if (practice?.full) submitPracticeInput(true);
+      if (practiceEncouragement.hidden && practice?.full) submitPracticeInput(true);
     });
     practicePassage.addEventListener('click', focusPracticeInput);
     practiceInput.addEventListener('input', event => {

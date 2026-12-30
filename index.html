@@ -909,10 +909,25 @@
     #reference-input { display:flex; align-items:center; gap:0.32rem; padding:0 0.35rem; width:auto; min-width:0; flex:0 1 auto; }
     #reference-input span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
-        #study-jumps:not([hidden]) { display: flex; gap: 0.6rem; overflow: auto; margin-bottom: 0.5rem; }
-    #study-jumps button { flex: none; border: 0; background: transparent; color: #305443; text-decoration: underline; font: inherit; padding: 0.45rem 0; }
-    #study-text strong { display: block; font: 600 0.9rem system-ui; margin-bottom: 0.25rem; }
-    #study-text section + section { margin-top: 1rem; }
+    #study-jumps:not([hidden]) {
+      display:flex; justify-content:safe center; overflow-x:auto; scrollbar-width:none;
+    }
+    #study-jumps button {
+      display:grid; place-items:center; flex:0 0 30px; height:34px;
+      padding:0; background:transparent; border:0;
+    }
+    #study-jumps button::before {
+      content:""; width:7px; height:7px; border-radius:50%; background:#b5b7ae;
+    }
+    #study-jumps button[aria-current=true]::before {
+      background:#305443; transform:scale(1.3);
+    }
+    .study-reference {
+      display:block; padding:0.25rem 0; border:0; background:transparent;
+      color:#305443; text-align:left; font:600 0.92rem system-ui;
+      text-decoration:underline; text-underline-offset:0.18em;
+    }
+    #study-title .study-reference { font:inherit; text-decoration-thickness:1px; }
     .study-label { display: flex; align-items: center; flex-wrap: wrap; gap: 0.45rem; }
     .optional-chip {
       padding: 0.05rem 0.3rem;
@@ -929,10 +944,17 @@
     #study-list small { display: block; margin-top: 0.25rem; color: #606c62; overflow-wrap: anywhere; }
     #study-list button::after { content: '›'; font-size: 1.3rem; }
     #study-text {
-      max-height: min(26dvh, 16rem);
-      overflow-y: auto;
-      font: 1.1rem/1.55 Georgia, serif;
-      white-space: pre-line;
+      display:flex; overflow-x:auto; scroll-snap-type:x mandatory;
+      overscroll-behavior-x:contain; scrollbar-width:none;
+      font:1.1rem/1.55 Georgia,serif;
+    }
+    #study-text::-webkit-scrollbar, #study-jumps::-webkit-scrollbar { display:none; }
+    #study-text section {
+      flex:0 0 100%; min-width:0; scroll-snap-align:start; scroll-snap-stop:always;
+      display:flex; flex-direction:column;
+    }
+    #study-text .study-lines {
+      white-space:pre-line; overflow-y:auto; max-height:min(26dvh,16rem);
     }
     #study-reminder { color: #526557; font-style: italic; overflow-wrap: anywhere; }
     #study-reminder:empty { display: none; }
@@ -1332,8 +1354,8 @@
         <button class="tab" id="study-back" type="button" aria-label="Back to Study">‹</button>
         <h1 id="study-title"></h1>
       </header>
-      <div id="study-jumps" hidden></div>
-      <article id="study-text" tabindex="0" aria-label="Saved passage"></article>
+      <article id="study-text" aria-label="Saved passages"></article>
+      <div id="study-jumps" role="group" aria-label="Choose passage" hidden></div>
       <p id="study-reminder"></p>
       <div class="notes-heading">
         <h2>Notes</h2>
@@ -3187,40 +3209,68 @@
       const entries = studyPassages(item);
       const article = document.querySelector('#study-text');
       const jumps = document.querySelector('#study-jumps');
-      document.querySelector('#study-title').textContent = entries.length === 1
-        ? entries[0].reference : entries.length + ' passages (KJV)';
+      const heading = document.querySelector('#study-title');
+      const multiple = entries.length > 1;
+      heading.textContent = multiple ? entries.length + ' passages (KJV)' : '';
       article.replaceChildren();
       jumps.replaceChildren();
-      jumps.hidden = entries.length === 1;
-      for (const entry of entries) {
+      jumps.hidden = !multiple;
+      for (const [i, entry] of entries.entries()) {
         const section = document.createElement('section');
-        if (entries.length > 1) {
-          const title = entry.reference.replace(' (KJV)', '');
-          const heading = document.createElement('strong');
-          heading.textContent = title;
-          section.append(heading);
-          const jump = document.createElement('button');
-          jump.type = 'button';
-          jump.textContent = title;
-          jump.addEventListener('click', () => {
-            article.scrollTop += section.getBoundingClientRect().top - article.getBoundingClientRect().top;
-          });
-          jumps.append(jump);
-        }
+        const title = entry.reference.replace(' (KJV)', '');
+        const link = document.createElement('button');
+        link.type = 'button';
+        link.className = 'study-reference';
+        link.textContent = multiple ? title : entry.reference;
+        link.setAttribute('aria-label', 'Read ' + title + ' in context');
+        link.addEventListener('click', () => {
+          openMainPage('read');
+          void loadSelection(Number(entry.chapter), { id: entry.book, number: Number(entry.numbers[0]) });
+        });
+        if (multiple) {
+          section.append(link);
+          section.setAttribute('aria-label', (i + 1) + ' of ' + entries.length);
+          const dot = document.createElement('button');
+          dot.type = 'button';
+          dot.setAttribute('aria-label', 'Show ' + title);
+          dot.setAttribute('aria-current', String(i === 0));
+          dot.addEventListener('click', () => article.scrollTo({
+            left: i * article.clientWidth,
+            behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+          }));
+          jumps.append(dot);
+        } else heading.append(link);
+        const lines = document.createElement('div');
+        lines.className = 'study-lines';
         for (const [index, line] of entry.text.split('\n').entries()) {
-          if (index) section.append('\n');
+          if (index) lines.append('\n');
           const number = line.match(/^\d+ /);
           if (number) {
             const sup = document.createElement('sup');
             sup.textContent = number[0];
-            section.append(sup);
+            lines.append(sup);
           }
-          section.append(line.slice(number?.[0].length ?? 0));
+          lines.append(line.slice(number?.[0].length ?? 0));
         }
+        section.append(lines);
         article.append(section);
       }
       jumps.scrollLeft = 0;
-      article.scrollTop = 0;
+      article.scrollLeft = 0;
+      let current = 0;
+      article.onscroll = () => {
+        if (!multiple || !article.clientWidth) return;
+        const next = Math.max(0, Math.min(entries.length - 1, Math.round(article.scrollLeft / article.clientWidth)));
+        if (next === current) return;
+        jumps.children[current].setAttribute('aria-current', 'false');
+        current = next;
+        const dot = jumps.children[next];
+        dot.setAttribute('aria-current', 'true');
+        if (jumps.scrollWidth > jumps.clientWidth) {
+          jumps.scrollLeft += dot.getBoundingClientRect().left - jumps.getBoundingClientRect().left
+            + (dot.offsetWidth - jumps.clientWidth) / 2;
+        }
+      };
     }
 
     function refreshStudyMarks() {

@@ -65,12 +65,27 @@
       border-radius: 0.45rem;
     }
 
+    .book-search-field {
+      grid-template-columns: 1.1rem minmax(0, 1fr);
+      column-gap: 0.35rem;
+    }
+
+    .book-search-field svg {
+      width: 100%;
+      color: #365543;
+      pointer-events: none;
+    }
+
     .selector-number { min-width: 2rem; text-align: center; }
     .selector-divider {
       align-self: center;
       margin-inline: 0.5rem;
       color: var(--navigator-border);
       font-size: 0.8125rem;
+    }
+
+    @media (max-width: 390px) {
+      .selector-divider { margin-inline: 0.15rem; }
     }
 
     .selector-value {
@@ -864,7 +879,11 @@
     <div class="selectors">
       <div class="passage-picker">
         <div class="selector-group">
-          <div class="selector-field">
+          <div class="selector-field book-search-field">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="10" cy="10" r="7"/>
+              <path d="m15.2 15.2 5.8 5.8"/>
+            </svg>
             <span class="selector-value" aria-hidden="true"></span>
             <select id="book" aria-label="Book" disabled></select>
           </div>
@@ -1146,7 +1165,8 @@
       const option = select.selectedOptions[0];
       const value = option?.disabled ? '' : option?.textContent;
       trigger.textContent = value || '—';
-      trigger.setAttribute('aria-label', value ? label + ', ' + value : label);
+      const action = select === book ? 'Search books and chapters' : label;
+      trigger.setAttribute('aria-label', value ? action + ', ' + value : action);
     }
 
     function positionSearchPicker(reveal = false) {
@@ -1251,7 +1271,7 @@
         pickerInput = input;
       }
       pickerInput.setAttribute('aria-label', 'Search ' + label.toLowerCase());
-      pickerInput.placeholder = placeholder;
+      pickerInput.placeholder = select === book ? 'Search books' : placeholder;
       pickerInput.value = '';
       renderPickerOptions();
       if (!searchPicker.matches(':popover-open')) searchPicker.showPopover();

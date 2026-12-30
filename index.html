@@ -553,8 +553,21 @@
     }
 
     .picker-search:popover-open { display: flex; flex-direction: column; gap: 0.25rem; }
+    .picker-query { display: flex; flex: 0 0 auto; gap: 0.3rem; }
+    .picker-query .picker-go {
+      min-width: 44px;
+      padding: 0 0.6rem;
+      border: 0;
+      border-radius: 0.45rem;
+      background: #e2e9df;
+      color: inherit;
+      font: inherit;
+    }
+    .picker-query .picker-go:disabled { opacity: 0.45; }
+
     .picker-search input {
-      flex: 0 0 auto;
+      flex: 1 1 auto;
+      min-width: 0;
       width: 100%;
       min-height: 40px;
       padding: 0.45rem 0.55rem;
@@ -911,8 +924,11 @@
   </nav>
 
   <div class="picker-search" id="picker-search" role="dialog" tabindex="-1" popover>
-    <input id="picker-input" type="search" inputmode="search" placeholder="Search" autocomplete="off">
-    <input id="picker-number" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Search" autocomplete="off" hidden>
+    <div class="picker-query">
+      <input id="picker-input" type="search" inputmode="search" placeholder="Search" autocomplete="off">
+      <input id="picker-number" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Search" autocomplete="off" hidden>
+      <button class="picker-go" id="picker-go" type="button" hidden disabled>Go</button>
+    </div>
     <div class="picker-options" id="picker-options"></div>
   </div>
   <script>
@@ -986,6 +1002,7 @@
     const searchPicker = document.querySelector('#picker-search');
     const pickerTextInput = document.querySelector('#picker-input');
     const pickerNumberInput = document.querySelector('#picker-number');
+    const pickerGo = document.querySelector('#picker-go');
     let pickerInput = pickerTextInput;
     let pendingBookName = '';
     const pickerOptions = document.querySelector('#picker-options');
@@ -1038,12 +1055,15 @@
       searchPicker.style.top = (opensAbove ? anchor.top - searchPicker.offsetHeight - 4 : anchor.bottom + 4) + 'px';
     }
 
-    function renderPickerOptions() {
+    function renderPickerOptions(event) {
       if (!activePicker) return;
-      const { select, trigger, label, choose } = activePicker;
+      const { select, trigger, label, choose, numeric } = activePicker;
       const query = pickerInput.value.trim().toLocaleLowerCase();
-      const matches = Array.from(select.options).filter(option =>
-        !option.disabled && option.textContent.toLocaleLowerCase().includes(query));
+      const matches = Array.from(select.options).filter(option => !option.disabled && (numeric
+        ? option.value.startsWith(query)
+        : option.textContent.toLocaleLowerCase().includes(query)));
+      const exactNumber = numeric && matches.some(option => option.value === query);
+      pickerGo.disabled = !exactNumber;
       const choices = matches.map(option => {
         const button = document.createElement('button');
         button.type = 'button';
@@ -1074,11 +1094,23 @@
       pickerOptions.replaceChildren(...choices);
       pickerOptions.scrollTop = 0;
       positionSearchPicker();
+      if (exactNumber && matches.length === 1 && event?.target === pickerNumberInput && !event.isComposing) {
+        choices[0].click();
+      }
+    }
+
+    function confirmPickerChoice() {
+      const choices = Array.from(pickerOptions.querySelectorAll('button'));
+      const query = pickerInput.value.trim().toLocaleLowerCase();
+      const exact = choices.find(choice => choice.textContent.toLocaleLowerCase() === query);
+      const match = exact ?? (!activePicker?.numeric && choices.length === 1 ? choices[0] : null);
+      match?.click();
     }
 
     function openSearchPicker({ select, trigger, label, numeric = false, choose, placeholder = 'Search', bookTitle = '' }) {
       activePicker?.trigger.setAttribute('aria-expanded', 'false');
-      activePicker = { select, trigger, label, choose };
+      activePicker = { select, trigger, label, choose, numeric };
+      pickerGo.hidden = !numeric;
       pendingBookName = bookTitle;
       syncNavigator();
       searchPicker.setAttribute('aria-label', 'Choose ' + label.toLowerCase());
@@ -1160,6 +1192,7 @@
       }
       pickerTextInput.addEventListener('input', renderPickerOptions);
       pickerNumberInput.addEventListener('input', renderPickerOptions);
+      pickerGo.addEventListener('click', confirmPickerChoice);
       searchPicker.addEventListener('toggle', event => {
         if (event.newState === 'closed' && !searchPicker.matches(':popover-open')) {
           activePicker?.trigger.setAttribute('aria-expanded', 'false');
@@ -1176,14 +1209,8 @@
           event.preventDefault();
           event.stopPropagation();
         } else if (event.key === 'Enter' && event.target === pickerInput && !event.isComposing) {
-          const choices = Array.from(pickerOptions.querySelectorAll('button'));
-          const query = pickerInput.value.trim().toLocaleLowerCase();
-          const exact = choices.find(choice => choice.textContent.toLocaleLowerCase() === query);
-          const match = exact ?? (choices.length === 1 ? choices[0] : null);
-          if (match) {
-            event.preventDefault();
-            match.click();
-          }
+          event.preventDefault();
+          confirmPickerChoice();
         } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
           const choices = Array.from(pickerOptions.querySelectorAll('button'));
           const index = choices.indexOf(document.activeElement);

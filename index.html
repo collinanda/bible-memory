@@ -200,14 +200,16 @@
     }
 
     .auto-scroll-notice {
-      position: absolute;
-      top: 100%;
-      right: 0;
-      padding: 0.45rem 0.65rem;
-      border: 1px solid #cfcbbe;
-      border-radius: 0.65rem;
-      background: #fffdf8;
+      margin: 0.75rem 0 0;
+      text-align: center;
+      color: #636f65;
       font-size: 0.875rem;
+      font-style: italic;
+    }
+
+    .reader:has(#auto-scroll[aria-pressed="true"]):has(#next-chapter:enabled) .auto-scroll-notice[hidden] {
+      display: block;
+      visibility: hidden;
     }
 
     #passage { position: relative; isolation: isolate; font: 1.25rem/1.65 Georgia, serif; }
@@ -382,15 +384,15 @@
         </button>
         <button id="next-chapter" type="button" aria-label="Next chapter" disabled><span aria-hidden="true">›</span></button>
       </div>
-      <div class="auto-scroll-notice" id="auto-scroll-notice" role="status" aria-atomic="true" hidden>
-        Next chapter in <span id="auto-scroll-seconds">5</span>s. Tap anywhere to cancel.
-      </div>
     </div>
     <article id="passage" aria-label="Passage">
       <div class="selection-highlight" id="selection-highlight" aria-hidden="true"></div>
       <button class="verse-handle" id="selection-start" type="button" aria-label="Adjust start of verse selection" hidden></button>
       <button class="verse-handle" id="selection-end" type="button" aria-label="Adjust end of verse selection" hidden></button>
     </article>
+    <p class="auto-scroll-notice" id="auto-scroll-notice" role="status" aria-atomic="true" hidden>
+      Next page in <span id="auto-scroll-seconds">5</span>s. Tap anywhere to cancel.
+    </p>
     <button id="retry" type="button" hidden>Retry</button>
   </main>
 

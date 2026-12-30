@@ -428,6 +428,72 @@
       backface-visibility: hidden;
     }
 
+
+    .shelf-item { position: relative; width: min(100%, 10rem); }
+    .shelf-book { width: 100%; -webkit-touch-callout: none; user-select: none; }
+
+    .book-cover {
+      position: relative;
+      align-content: center;
+      gap: 0.55rem;
+      padding-block: 0.7rem 1rem;
+      box-shadow: inset -0.22rem 0 0 #e9ddbd, 0.14rem 0.25rem 0 #d8cdb1;
+    }
+
+    .book-cover::before {
+      content: '✝';
+      color: #edda9c;
+      font: 1.25rem/1 Georgia, serif;
+      text-shadow: 0 1px 1px #24362b;
+    }
+
+    .book-cover::after {
+      content: "";
+      position: absolute;
+      bottom: -0.46rem;
+      right: 1rem;
+      width: 0.32rem;
+      height: 0.72rem;
+      background: #bb8063;
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+    }
+
+    .book-cover.book-flap { position: fixed; }
+    .book-flap[hidden] { display: none; }
+
+    .shelf-menu {
+      position: absolute;
+      top: -0.15rem;
+      right: -0.15rem;
+      min-width: 36px;
+      min-height: 36px;
+      border: 0;
+      border-radius: 0.55rem;
+      background: #faf8f1;
+      color: #46554b;
+      font: 1.15rem/1 system-ui, sans-serif;
+    }
+
+    .folder-dialog {
+      width: min(18rem, calc(100% - 2rem));
+      padding: 0.9rem;
+      border: 1px solid #cfcbbe;
+      border-radius: 0.8rem;
+      background: #fffdf8;
+      color: #26382d;
+    }
+
+    .folder-dialog::backdrop { background: #26382d44; }
+    .folder-dialog h2 { margin: 0 0 0.65rem; font: 1.2rem/1.25 Georgia, serif; overflow-wrap: anywhere; }
+    .folder-dialog label { display: grid; gap: 0.3rem; margin-bottom: 0.6rem; }
+    .folder-dialog label[hidden] { display: none; }
+    .folder-dialog input { width: 100%; padding: 0.45rem; border: 1px solid #cfcbbe; border-radius: 0.4rem; font: inherit; }
+    .folder-dialog-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .folder-dialog button { min-height: 40px; padding: 0.3rem 0.55rem; border: 0; border-radius: 0.4rem; background: #e2e9df; color: inherit; font: inherit; }
+    .folder-dialog .negative-action, .folder-dialog-status { color: #a23c39; }
+    .folder-dialog-status { margin: 0; font-size: 0.9rem; }
+    .folder-dialog-status:not(:empty) { margin-top: 0.55rem; }
+
     .tabs {
       --tab-inset: 0.25rem;
       --tab-gap: 0.25rem;
@@ -472,6 +538,7 @@
       transform: translateX(calc(100% + var(--tab-gap)));
     }
 
+    .tabs, .tabs .tab { -webkit-tap-highlight-color: transparent; }
     .tabs .tab { position: relative; }
 
     @media (prefers-reduced-motion: reduce) {
@@ -582,6 +649,25 @@
     </div>
   </section>
 
+  <dialog class="folder-dialog" id="folder-dialog" aria-labelledby="folder-dialog-title">
+    <h2 id="folder-dialog-title"></h2>
+    <div id="folder-dialog-commands">
+      <div class="folder-dialog-actions">
+        <button type="button" id="folder-rename">Rename</button>
+        <button type="button" id="folder-delete" class="negative-action">Delete</button>
+        <button type="button" id="folder-dialog-close">Cancel</button>
+      </div>
+    </div>
+    <form id="edit-folder-form" hidden>
+      <label id="edit-folder-field">Collection title <input id="edit-folder-name" type="text" autocomplete="off"></label>
+      <p id="delete-folder-notice" hidden>Saved passages will move to Unfiled.</p>
+      <div class="folder-dialog-actions">
+        <button type="submit" id="folder-edit-confirm">Save title</button>
+        <button type="button" id="folder-edit-cancel">Cancel</button>
+      </div>
+    </form>
+    <p class="folder-dialog-status" id="folder-dialog-status" role="status"></p>
+  </dialog>
   <nav class="tabs" aria-label="App navigation">
     <button class="tab" id="read-tab" type="button" aria-label="Read" aria-current="page">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -622,7 +708,20 @@
     const memorizeCollectionBack = document.querySelector('#memorize-collection-back');
     let openedBook = null;
     let closingBook = false;
-    let bookAnimations = [];
+    let bookTransition = null;
+    const folderDialog = document.querySelector('#folder-dialog');
+    const folderDialogTitle = document.querySelector('#folder-dialog-title');
+    const folderDialogStatus = document.querySelector('#folder-dialog-status');
+    const folderCommands = document.querySelector('#folder-dialog-commands');
+    const folderForm = document.querySelector('#edit-folder-form');
+    const editFolderField = document.querySelector('#edit-folder-field');
+    const editFolderName = document.querySelector('#edit-folder-name');
+    const deleteFolderNotice = document.querySelector('#delete-folder-notice');
+    const folderConfirm = document.querySelector('#folder-edit-confirm');
+    const folderCancel = document.querySelector('#folder-edit-cancel');
+    let folderToEdit;
+    let folderEditMode;
+    let folderMenuTrigger;
     const memorizeTab = document.querySelector('#memorize-tab');
     const readTab = document.querySelector('#read-tab');
     const memorizeForm = document.querySelector('#memorize-form');
@@ -832,9 +931,25 @@
     }
 
 
+
     function clearBookAnimation() {
-      for (const animation of bookAnimations) animation.cancel();
-      bookAnimations = [];
+      const previous = bookTransition;
+      bookTransition = null;
+      previous?.animation?.cancel();
+      previous?.flap.remove();
+      memorizeCollection.style.clipPath = '';
+    }
+
+    async function playBookPhase(transition, element, frames, duration, direction) {
+      transition.animation = element.animate(frames, {
+        duration, direction, easing: 'cubic-bezier(.25,.65,.25,1)', fill: 'both'
+      });
+      try {
+        await transition.animation.finished;
+        return bookTransition === transition;
+      } catch {
+        return false;
+      }
     }
 
     async function animateCollection(cover, opening) {
@@ -842,24 +957,36 @@
       const rect = cover.getBoundingClientRect();
       const panel = memorizeCollection.getBoundingClientRect();
       if (!rect.width || !rect.height || rect.bottom <= panel.top || rect.top >= panel.bottom) return;
+
       const clip = `inset(${rect.top - panel.top}px ${panel.right - rect.right}px ${panel.bottom - rect.bottom}px ${rect.left - panel.left}px round 9px)`;
-      const clipFrames = [{ clipPath: clip }, { clipPath: 'inset(0px round 0px)' }];
+      const zoom = [{ clipPath: clip }, { clipPath: 'inset(0px round 0px)' }];
+      const turn = [
+        { transform: 'perspective(650px) rotateY(0deg)' },
+        { transform: 'perspective(650px) rotateY(-115deg)' }
+      ];
       const flap = cover.cloneNode(true);
       flap.classList.add('book-flap');
       flap.setAttribute('aria-hidden', 'true');
+      flap.hidden = !opening;
       Object.assign(flap.style, { left: rect.left + 'px', top: rect.top + 'px', width: rect.width + 'px', height: rect.height + 'px' });
       document.body.append(flap);
-      const openFlap = `perspective(700px) translate(${panel.left - rect.left}px, ${panel.top - rect.top}px) scale(${panel.width / rect.width}, ${panel.height / rect.height}) rotateY(-105deg)`;
-      const flapFrames = [
-        { transform: 'perspective(700px) rotateY(0deg)', opacity: 1 },
-        { transform: openFlap, opacity: 0 }
-      ];
-      const options = { duration: 350, easing: 'cubic-bezier(.25,.65,.25,1)', fill: 'both', direction: opening ? 'normal' : 'reverse' };
-      const animations = [memorizeCollection.animate(clipFrames, options), flap.animate(flapFrames, options)];
-      bookAnimations = animations;
-      await Promise.allSettled(animations.map(animation => animation.finished));
-      flap.remove();
-      if (bookAnimations === animations) clearBookAnimation();
+      memorizeCollection.style.clipPath = clip;
+
+      const transition = { flap, animation: null };
+      bookTransition = transition;
+      if (opening) {
+        if (!await playBookPhase(transition, flap, turn, 320, 'normal')) return;
+        flap.hidden = true;
+        transition.animation.cancel();
+        if (!await playBookPhase(transition, memorizeCollection, zoom, 400, 'normal')) return;
+      } else {
+        if (!await playBookPhase(transition, memorizeCollection, zoom, 400, 'reverse')) return;
+        transition.animation.cancel();
+        flap.hidden = false;
+        if (!await playBookPhase(transition, flap, turn, 320, 'reverse')) return;
+      }
+      // On close the caller hides the panel before clearing the final frame.
+      if (opening) clearBookAnimation();
     }
 
     async function openMemorizeFolder(button, folder, entries) {
@@ -898,6 +1025,114 @@
       if (openedBook !== button) return;
       dismissMemorizeFolder();
       button.focus({ preventScroll: true });
+    }
+
+
+    function memorizePassageKey(bookId, chapterNumber, ranges, folder) {
+      return JSON.stringify([bookId, chapterNumber, ranges, folder]);
+    }
+
+    function showFolderMenu(folder, trigger) {
+      if (folderDialog.open) return;
+      folderToEdit = folder;
+      folderMenuTrigger = trigger;
+      folderDialogTitle.textContent = folderDisplayName(folder);
+      folderDialogStatus.textContent = '';
+      folderForm.hidden = true;
+      folderCommands.hidden = false;
+      folderDialog.showModal();
+    }
+
+    function beginFolderEdit(mode) {
+      folderEditMode = mode;
+      folderCommands.hidden = true;
+      folderForm.hidden = false;
+      folderDialogStatus.textContent = '';
+      const renaming = mode === 'rename';
+      folderDialogTitle.textContent = renaming ? 'Rename collection' : 'Delete collection';
+      editFolderField.hidden = !renaming;
+      editFolderName.required = renaming;
+      editFolderName.value = renaming && validFolderTitle(folderToEdit) ? folderToEdit : '';
+      deleteFolderNotice.hidden = renaming;
+      folderConfirm.textContent = renaming ? 'Save title' : 'Delete collection';
+      folderConfirm.classList.toggle('negative-action', !renaming);
+      (renaming ? editFolderName : folderCancel).focus();
+    }
+
+    function editMemorizeFolder(event) {
+      event.preventDefault();
+      const deleting = folderEditMode === 'delete';
+      const title = deleting ? '' : editFolderName.value.trim();
+      if (!deleting && !validFolderTitle(title)) {
+        folderDialogStatus.textContent = 'Choose a different title.';
+        editFolderName.focus();
+        return;
+      }
+
+      try {
+        const library = readMemorizeLibrary();
+        if (!library.folders.includes(folderToEdit)) throw new Error('Missing collection');
+        if (!deleting && library.folders.some(name => name !== folderToEdit && name.toLocaleLowerCase() === title.toLocaleLowerCase())) {
+          folderDialogStatus.textContent = 'A collection already has that title.';
+          editFolderName.focus();
+          return;
+        }
+
+        library.folders = deleting
+          ? library.folders.filter(name => name !== folderToEdit)
+          : library.folders.map(name => name === folderToEdit ? title : name);
+
+        const existing = new Set(library.passages.filter(entry => entry.folder !== folderToEdit).map(entry => entry.key));
+        library.passages = library.passages.flatMap(entry => {
+          if (entry.folder !== folderToEdit) return [entry];
+          const key = memorizePassageKey(entry.book, entry.chapter, entry.ranges, title);
+          if (existing.has(key)) return [];
+          existing.add(key);
+          return [{ ...entry, key, folder: title }];
+        });
+        localStorage.setItem('bible-memory.memorize.v1', JSON.stringify(library));
+        folderMenuTrigger = null;
+        folderDialog.close();
+        renderMemorizePage();
+        memorizeList.querySelector('.shelf-book')?.focus({ preventScroll: true });
+      } catch {
+        folderDialogStatus.textContent = 'Couldn’t update this collection.';
+      }
+    }
+
+    function bindBookLongPress(button, openMenu) {
+      let timer;
+      let origin;
+      let held = false;
+      const cancelHold = () => clearTimeout(timer);
+
+      button.addEventListener('pointerdown', event => {
+        if (!event.isPrimary || event.button !== 0) return;
+        held = false;
+        origin = { x: event.clientX, y: event.clientY };
+        timer = setTimeout(() => {
+          held = true;
+          openMenu();
+        }, 500);
+      });
+      button.addEventListener('pointermove', event => {
+        if (origin && Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 10) cancelHold();
+      });
+      for (const event of ['pointerup', 'pointercancel', 'pointerleave']) {
+        button.addEventListener(event, cancelHold);
+      }
+      button.addEventListener('contextmenu', event => {
+        event.preventDefault();
+        cancelHold();
+        held = true;
+        openMenu();
+      });
+      button.addEventListener('click', event => {
+        if (!held || event.detail === 0) return;
+        held = false;
+        event.stopImmediatePropagation();
+        event.preventDefault();
+      }, true);
     }
 
     function memorizeFolderOptions(folders) {
@@ -974,7 +1209,7 @@
         const { reference, text } = exportSelection();
         const ranges = selectionRanges();
         const chapterNumber = Number(chapter.value);
-        const key = JSON.stringify([book.value, chapterNumber, ranges, folder]);
+        const key = memorizePassageKey(book.value, chapterNumber, ranges, folder);
         const alreadySaved = library.passages.some(entry => entry.key === key);
         if (!alreadySaved) {
           library.passages.push({ key, book: book.value, chapter: chapterNumber, ranges, reference, text, folder });
@@ -1020,7 +1255,20 @@
         cover.append(title);
         button.append(cover);
         button.addEventListener('click', () => openMemorizeFolder(button, folder, entries));
-        shelf.append(button);
+        const item = document.createElement('div');
+        item.className = 'shelf-item';
+        item.append(button);
+        if (folder) {
+          const menu = document.createElement('button');
+          menu.type = 'button';
+          menu.className = 'shelf-menu';
+          menu.setAttribute('aria-label', 'Options for ' + folderDisplayName(folder));
+          menu.textContent = '⋯';
+          menu.addEventListener('click', () => showFolderMenu(folder, menu));
+          bindBookLongPress(button, () => showFolderMenu(folder, button));
+          item.append(menu);
+        }
+        shelf.append(item);
       }
       memorizeList.append(shelf);
     }
@@ -1567,6 +1815,12 @@
     });
     memorizeFolder.addEventListener('change', chooseMemorizeFolder);
     memorizeForm.addEventListener('submit', saveMemorizePassage);
+    document.querySelector('#folder-rename').addEventListener('click', () => beginFolderEdit('rename'));
+    document.querySelector('#folder-delete').addEventListener('click', () => beginFolderEdit('delete'));
+    document.querySelector('#folder-dialog-close').addEventListener('click', () => folderDialog.close());
+    folderCancel.addEventListener('click', () => folderDialog.close());
+    folderForm.addEventListener('submit', editMemorizeFolder);
+    folderDialog.addEventListener('close', () => folderMenuTrigger?.focus({ preventScroll: true }));
     memorizeCollectionBack.addEventListener('click', returnToMemorizeShelf);
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape' && openedBook) void returnToMemorizeShelf();

@@ -331,7 +331,7 @@
     .selection-action-row[hidden], .memorize-form[hidden], .folder-name-field[hidden] { display: none; }
     .selection-actions.is-saving { width: min(15rem, 100%); }
     .reader:has(.selection-actions.is-saving) {
-      padding-bottom: max(calc(16rem + env(safe-area-inset-bottom)), var(--auto-scroll-tail, 0px));
+      padding-bottom: max(calc(19rem + env(safe-area-inset-bottom)), var(--auto-scroll-tail, 0px));
     }
 
     .memorize-form { width: 100%; padding: 0 0.35rem 0.35rem; font-size: 0.9375rem; }
@@ -351,6 +351,10 @@
       font: inherit;
       font-size: 1rem;
     }
+
+    .memorize-form .memorize-save { min-height: 44px; }
+    .memorize-form .save-later { background: transparent; color: #365543; }
+    .memorize-form .save-later:active { background: #eeebe2; }
 
     .memorize-save {
       width: 100%;
@@ -1009,7 +1013,8 @@
             <label class="folder-name-field" id="folder-name-field" for="memorize-folder-name" hidden>Collection title
               <input id="memorize-folder-name" type="text" maxlength="32" autocomplete="off">
             </label>
-            <button class="memorize-save" type="submit">Save passage</button>
+            <button class="memorize-save" type="submit" value="now">Save &amp; memorize</button>
+            <button class="memorize-save save-later" type="submit" value="later">Save for later</button>
             <p class="memorize-status" id="memorize-status" role="status"></p>
           </div>
         </form>
@@ -2168,11 +2173,12 @@
       if (restoreFocus) trigger.focus({ preventScroll: true });
     }
 
-    async function openMemorizeFolder(button, folder, entries) {
+    async function openMemorizeFolder(button, folder, entries, recitalKey) {
       if (openedBook) return;
       openedBook = button;
       memorizeCollectionTitle.textContent = folderDisplayName(folder);
       openedPassageRows = [];
+      let recital;
       const list = document.createElement('ul');
       for (const entry of entries) {
         const item = document.createElement('li');
@@ -2191,6 +2197,7 @@
         button.append(label);
         openedPassageRows.push({ entry, crown });
         button.insertAdjacentHTML('beforeend', '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>');
+        if (recitalKey && entry.key === recitalKey) recital = { entry, button };
         button.addEventListener('click', () => beginRecital(entry, button));
         item.append(button);
         list.append(item);
@@ -2205,6 +2212,10 @@
       memorizeCollection.hidden = false;
       memorizeCollection.scrollTop = 0;
       memorizePage.inert = true;
+      if (recital) {
+        beginRecital(recital.entry, recital.button);
+        return;
+      }
       await animateCollection(button.firstElementChild, true);
       if (openedBook === button && !closingBook) memorizeCollectionBack.focus({ preventScroll: true });
     }
@@ -2444,7 +2455,7 @@
     function saveMemorizePassage(event) {
       event.preventDefault();
       if (!selectedVerses.size) return;
-
+      let savedKey;
       try {
         const library = readMemorizeLibrary();
         let folder = library.folders[Number(memorizeFolder.value)];
@@ -2481,11 +2492,18 @@
           library.passages.push({ key, book: book.value, chapter: chapterNumber, ranges, reference, text, folder });
           localStorage.setItem('bible-memory.memorize.v1', JSON.stringify(library));
         }
-        closeMemorizeForm();
-        layoutVerseSelection();
+        savedKey = key;
         selectionStatus.textContent = alreadySaved ? 'Already saved in this collection' : 'Saved to Memorize';
       } catch {
         memorizeStatus.textContent = 'Couldn’t save this passage on this device.';
+        return;
+      }
+      closeMemorizeForm();
+      if (event.submitter?.value === 'now') {
+        applyVerseSelection(new Set());
+        openMainPage('memorize', savedKey);
+      } else {
+        layoutVerseSelection();
       }
     }
 
@@ -2508,7 +2526,7 @@
       return action;
     }
 
-    function renderMemorizePage() {
+    function renderMemorizePage(recitalKey) {
       memorizeList.replaceChildren();
       shelfEdit.hidden = true;
       let library;
@@ -2528,12 +2546,16 @@
       }
       const shelf = document.createElement('div');
       shelf.className = 'memorize-shelf';
+      let destination;
       for (const folder of ['', ...library.folders]) {
         const entries = library.passages.filter(entry => entry.folder === folder);
         if (!entries.length) continue;
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'shelf-book';
+        if (recitalKey && entries.some(entry => entry.key === recitalKey)) {
+          destination = { button, folder, entries };
+        }
         const cover = document.createElement('span');
         cover.className = 'book-cover';
         cover.dataset.tone = shelf.children.length % 10;
@@ -2556,9 +2578,13 @@
       }
       memorizeList.append(shelf);
       shelfEdit.hidden = shelf.children.length === 0;
+      if (destination) {
+        const { button, folder, entries } = destination;
+        void openMemorizeFolder(button, folder, entries, recitalKey);
+      }
     }
 
-    function showMainPage(page) {
+    function showMainPage(page, recitalKey) {
       const show = page === 'memorize';
       const reading = page === 'read';
       if (show && !memorizePage.hidden) {
@@ -2576,7 +2602,6 @@
         readerScrollPosition = window.scrollY;
         closeMemorizeForm();
       }
-      if (show) renderMemorizePage();
       closeMasteryList();
       reader.hidden = !reading;
       memorizePage.hidden = !show;
@@ -2587,12 +2612,13 @@
       }
       window.scrollTo({ top: reading ? readerScrollPosition : 0, behavior: 'instant' });
       if (reading) layoutVerseSelection();
+      if (show) renderMemorizePage(recitalKey);
     }
 
-    function openMainPage(page) {
+    function openMainPage(page, recitalKey) {
       const route = '#/' + page;
       if (window.location.hash !== route) window.history.pushState(null, '', route);
-      showMainPage(page);
+      showMainPage(page, recitalKey);
     }
 
     function restoreMainPage() {

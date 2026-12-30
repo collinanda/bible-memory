@@ -645,6 +645,7 @@
     .practice-status { margin: 0.75rem 0 0.5rem; font-size: 0.95rem; }
     .practice-encouragement {
       position: fixed;
+      z-index: 10;
       inset: 0;
       width: 100%;
       height: 100%;
@@ -656,6 +657,9 @@
       background: #f6f3eb;
       color: #26382d;
     }
+
+    .practice-encouragement[hidden] { display: none; }
+    .practice-page.is-showing-score .reader > :not(.practice-input) { visibility: hidden; }
 
     .practice-encouragement button {
       display: flex;
@@ -847,12 +851,12 @@
     </div>
   </section>
 
-  <dialog class="practice-encouragement" id="practice-encouragement" aria-labelledby="practice-encouragement-message">
+  <section class="practice-encouragement" id="practice-encouragement" aria-labelledby="practice-encouragement-message" hidden>
     <button type="button" id="practice-next">
-      <span id="practice-encouragement-message"></span>
+      <span id="practice-encouragement-message" role="status"></span>
       <span class="practice-encouragement-hint">Round 2 starts automatically. Tap to start now.</span>
     </button>
-  </dialog>
+  </section>
 
   <dialog class="folder-dialog" id="folder-dialog" aria-labelledby="folder-dialog-title">
     <h2 id="folder-dialog-title"></h2>
@@ -1424,17 +1428,23 @@
       });
     }
 
+    function showPracticeEncouragement(show) {
+      practicePage.classList.toggle('is-showing-score', show);
+      document.querySelector('.tabs').inert = show;
+      practiceEncouragement.hidden = !show;
+    }
+
     function finishPracticeRound() {
       const percentage = Math.round(100 * practice.correct / practice.targets.length);
       const encouragement = percentage >= 80 ? 'Great work!' : 'Keep going!';
       const score = encouragement + ' ' + percentage + '% correct.';
       practicePrompt.hidden = true;
-      practiceInput.blur();
       if (practice.round === 1) {
+        showPracticeEncouragement(true);
         practiceEncouragementMessage.textContent = score;
-        practiceEncouragement.showModal();
         practice.advanceTimer = window.setTimeout(startMissingWordRound, 5000);
       } else {
+        practiceInput.blur();
         practiceStatus.textContent = score;
         practicePage.scrollTop = practicePage.scrollHeight;
       }
@@ -1458,7 +1468,7 @@
         }
       }
       practiceStatus.textContent = '';
-      practiceEncouragement.close();
+      showPracticeEncouragement(false);
       practicePrompt.textContent = 'Type the first letter of every word, including the blanks';
       practicePrompt.hidden = false;
       practicePage.scrollTop = 0;
@@ -1546,7 +1556,7 @@
       practice = null;
       practiceInput.blur();
       practicePage.hidden = true;
-      if (practiceEncouragement.open) practiceEncouragement.close();
+      if (!practiceEncouragement.hidden) showPracticeEncouragement(false);
       practicePage.style.height = '';
       practicePage.style.top = '';
       memorizeCollection.inert = false;
@@ -2442,7 +2452,14 @@
     folderDialog.addEventListener('close', () => folderMenuTrigger?.focus({ preventScroll: true }));
     document.querySelector('#practice-back').addEventListener('click', () => closePractice());
     practicePrompt.addEventListener('click', focusPracticeInput);
+    practiceNext.addEventListener('pointerdown', event => event.preventDefault());
     practiceNext.addEventListener('click', startMissingWordRound);
+    practiceInput.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && !practiceEncouragement.hidden) {
+        event.preventDefault();
+        startMissingWordRound();
+      }
+    });
     practicePassage.addEventListener('click', focusPracticeInput);
     practiceInput.addEventListener('input', event => {
       if (event.isComposing) return;

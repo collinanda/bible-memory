@@ -872,25 +872,31 @@
 
     #study-save { width: min(22rem, calc(100% - 2rem)); }
     #study-save label { gap: 0.65rem; }
-    .draft-row { display:flex; align-items:center; gap:0.15rem; font:1.1rem Georgia,serif; }
+    #study-save { border:0; outline:none; }
+    #draft-passages { list-style:none; margin:0; padding:0; max-height:9rem; overflow:auto; }
+    #draft-passages li, #reference-box:not([hidden]) { display:flex; align-items:center; }
+    #draft-passages li { font:1.1rem Georgia,serif; overflow-wrap:anywhere; }
+    #draft-passages li + li { border-top:1px solid #ddd9ce; }
+    #draft-passages button, #add-reference, #confirm-reference { flex:none; width:40px; padding:0; background:transparent; }
+    #draft-passages .remove-reference { margin-left:auto; font:1.2rem system-ui; color:#aa514d; }
+    #study-form > label { margin-top:0.75rem; }
     #add-reference { display:grid; place-items:center; background:transparent; color:#305443; }
     #add-reference svg { width:28px; height:28px; border:1px solid currentColor; border-radius:50%; }
-    #add-reference[aria-expanded=true] svg { transform:rotate(45deg); }
-        #draft-passages { flex: 1; list-style: none; margin: 0; padding: 0; max-height: 8rem; overflow: auto; }
-    #draft-passages li { display: flex; align-items: center; justify-content: space-between; min-height: 42px; font: 1.1rem Georgia, serif; }
-    #draft-passages li + li { border-top: 1px solid #ddd9ce; }
-    #draft-passages button, #add-reference { min-width: 42px; min-height: 42px; padding: 0; font-size: 1.3rem; }
-    #draft-passages button { background: transparent; color: #a23c39; }
-    #study-form > .draft-row + ul { margin-bottom:0.7rem; }
-    #reference-box { margin-bottom:1rem; }
-    .reference-fields { display:flex; align-items:center; width:fit-content; max-width:100%; padding:0 0.25rem; margin-bottom:0.55rem; }
+    #add-reference[aria-expanded=true] svg { transform:rotate(45deg); border:none; width:22px; height:22px; color:#69746b; }
+    #reference-box { margin-top:0.4rem; }
+    .reference-fields { display:flex; align-items:center; min-width:0; margin:0; padding:0 0.125rem; }
+    #end-verse[value=""] { color:#687369; }
+    #end-verse:not([value=""])::before { content:"–"; margin-right:0.3rem; }
+    .reference-fields button:not(#reference-input) { width:auto; min-width:1.9rem; padding:0 0.14rem; }
+    #confirm-reference { color:#305443; display:grid; place-items:center; }
+    #confirm-reference svg { width:22px; height:22px; }
     .reference-fields button { background:transparent; padding:0; min-height:36px; width:2.25rem; flex:none; font:inherit; }
     .reference-fields button[aria-expanded=true] { background:#eeece2; }
     .reference-fields button:disabled { opacity:0.58; }
     #reference-input { display:flex; align-items:center; gap:0.32rem; padding:0 0.35rem; width:auto; min-width:0; flex:0 1 auto; }
     #reference-input svg { width:1.1rem; flex:none; }
     #reference-input span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    #confirm-reference { width:100%; }
+
         #study-jumps:not([hidden]) { display: flex; gap: 0.6rem; overflow: auto; margin-bottom: 0.5rem; }
     #study-jumps button { flex: none; border: 0; background: transparent; color: #305443; text-decoration: underline; font: inherit; padding: 0.45rem 0; }
     #study-text strong { display: block; font: 600 0.9rem system-ui; margin-bottom: 0.25rem; }
@@ -1276,13 +1282,11 @@
   </dialog>
   <dialog class="folder-dialog" id="study-save">
     <form id="study-form">
-      <div class="draft-row">
-        <span id="first-reference"></span>
+      <ul id="draft-passages" aria-label="Passages"></ul>
         <button id="add-reference" type="button" aria-label="Add passage" aria-controls="reference-box" aria-expanded="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
         </button>
-      </div>
-      <ul id="draft-passages" aria-label="Additional passages"></ul>
+
       <div id="reference-box" hidden>
         <div class="passage-picker reference-fields" role="group" aria-label="Passage">
           <button type="button" id="reference-input"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -1290,10 +1294,12 @@
               <path d="m15.2 15.2 5.8 5.8"/>
             </svg><span>Book</span></button>
           <button type="button" id="ref-chapter">Ch</button>:
-          <button type="button" id="ref-verse">V</button>–
-          <button type="button" id="end-verse">End</button>
+          <button type="button" id="ref-verse">V</button>
+          <button type="button" id="end-verse">–</button>
         </div>
-        <button type="button" id="confirm-reference">Add passage</button>
+        <button type="button" id="confirm-reference" aria-label="Confirm passage">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
       </div>
       <label>
         <span class="study-label">Why study this? <span class="optional-chip">Optional</span></span>
@@ -3016,34 +3022,38 @@
       draftPassages.forEach((entry, index) => {
         const row = document.createElement('li');
         row.textContent = entry.reference.replace(' (KJV)', '');
-        if (!index) {
-          document.querySelector('#first-reference').textContent = row.textContent;
-          return;
-        } else {
-          const remove = document.createElement('button');
-          remove.type = 'button';
-          remove.textContent = '×';
-          remove.setAttribute('aria-label', 'Remove ' + row.textContent);
-          remove.addEventListener('click', () => {
-            draftPassages.splice(index, 1);
-            renderDraft();
-            studyError.textContent = '';
-          });
-          row.append(remove);
-        }
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'remove-reference';
+        remove.textContent = '×';
+        remove.setAttribute('aria-label', 'Remove ' + row.textContent);
+        remove.addEventListener('click', () => {
+          draftPassages.splice(index, 1);
+          renderDraft();
+          studyError.textContent = '';
+        });
+        row.append(remove);
         draftList.append(row);
       });
+      placeReferenceAction();
       draftList.scrollTop = draftList.scrollHeight;
+    }
+
+    function placeReferenceAction() {
+      if (!referenceBox.hidden) referenceBox.append(addReference);
+      else if (draftList.firstElementChild) draftList.firstElementChild.lastElementChild.before(addReference);
+      else draftList.after(addReference);
     }
 
     function toggleReferenceSearch(open) {
       searchVersion++;
       referenceBox.hidden = !open;
       addReference.setAttribute('aria-expanded', String(open));
-      addReference.setAttribute('aria-label', open ? 'Close passage search' : 'Add passage');
+      addReference.setAttribute('aria-label', open ? 'Discard unconfirmed passage' : 'Add passage');
       refFields.forEach((field, i) => setRefField(i, ''));
       if (activePicker && referenceBox.contains(activePicker.trigger)) searchPicker.hidePopover();
       studyError.textContent = '';
+      placeReferenceAction();
       if (open) openRefField(0);
     }
 
@@ -3069,7 +3079,7 @@
     };
 
     const refLabels = ['Book', 'Chapter', 'Verse', 'End verse (optional)'];
-    const refHints = ['Book', 'Ch', 'V', 'End'];
+    const refHints = ['Book', 'Ch', 'V', '–'];
     function setRefField(i, value) {
       const field = refFields[i];
       field.value = value;
@@ -3271,8 +3281,12 @@
     document.querySelector('#study-form').addEventListener('submit', event => {
       event.preventDefault();
       if (!selectedVerses.size) return;
+      if (!draftPassages.length) {
+        studyError.textContent = 'Confirm at least one passage before saving.';
+        return;
+      }
       if (!referenceBox.hidden && referenceInput.value.trim()) {
-        studyError.textContent = 'Add the passage or close search before saving.';
+        studyError.textContent = 'Confirm or discard the new passage before saving.';
         return;
       }
       const reason = studyReason.value.trim();

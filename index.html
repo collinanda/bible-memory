@@ -382,8 +382,6 @@
       --book-ink: #edcca3;
       --stamp-shadow: #241709;
       --stamp-light: #f6d6a655;
-      --crease-x: 65%;
-      --crease-y: 18%;
       position: relative;
       display: grid;
       place-items: center;
@@ -406,11 +404,8 @@
     }
 
     .book-cover:is([data-tone="0"], [data-tone="2"], [data-tone="4"], [data-tone="6"]) {
-      --book-texture:
-        radial-gradient(circle at 30% 58%, #29100b59 0 0.36px, transparent 0.74px) 0 0 / 3px 4px,
-        radial-gradient(circle at 61% 20%, #f7d5af38 0 0.37px, transparent 0.72px) 0 0 / 5px 7px,
-        radial-gradient(ellipse 145% 40% at var(--crease-x) var(--crease-y), transparent 67%, #2e130f36 68% 69%, #efba8432 69.5%, transparent 71%),
-        radial-gradient(ellipse 39% 115% at 12% 93%, transparent 74%, #35150e31 75% 76%, transparent 78%);
+      --book-texture: url("./assets/leather-grain.webp") center / cover no-repeat;
+      background-blend-mode: normal, soft-light, normal, normal;
     }
 
     .book-cover:is([data-tone="1"], [data-tone="5"]) {
@@ -436,11 +431,11 @@
     }
 
     .book-cover[data-tone="1"] { --book-color: #4d5847; }
-    .book-cover[data-tone="2"] { --book-color: #653833; --crease-x: 32%; --crease-y: 30%; }
+    .book-cover[data-tone="2"] { --book-color: #653833; }
     .book-cover[data-tone="3"] { --book-color: #b5a37e; }
-    .book-cover[data-tone="4"] { --book-color: #88553a; --crease-x: 10%; --crease-y: 76%; }
+    .book-cover[data-tone="4"] { --book-color: #88553a; }
     .book-cover[data-tone="5"] { --book-color: #3d4e58; }
-    .book-cover[data-tone="6"] { --book-color: #4e362d; --crease-x: 83%; --crease-y: 57%; }
+    .book-cover[data-tone="6"] { --book-color: #4e362d; }
     .book-cover[data-tone="7"] { --book-color: #9ba18a; }
     .book-cover[data-tone="8"] { --book-color: #65505b; }
     .book-cover[data-tone="9"] { --book-color: #484946; }

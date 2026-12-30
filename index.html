@@ -22,7 +22,7 @@
       margin: 0 auto;
       padding: 0
         max(1rem, env(safe-area-inset-right))
-        calc(5.5rem + env(safe-area-inset-bottom))
+        max(calc(5.5rem + env(safe-area-inset-bottom)), var(--auto-scroll-tail, 0px))
         max(1rem, env(safe-area-inset-left));
     }
 
@@ -207,7 +207,7 @@
       font-style: italic;
     }
 
-    .reader:has(#auto-scroll[aria-pressed="true"]):has(#next-chapter:enabled) .auto-scroll-notice[hidden] {
+    .reader.has-auto-scroll-tail:has(#next-chapter:enabled) .auto-scroll-notice[hidden] {
       display: block;
       visibility: hidden;
     }
@@ -424,6 +424,8 @@
     const verseToggle = document.querySelector('#verse-toggle');
     const verseMenu = document.querySelector('#verse-menu');
     const passage = document.querySelector('#passage');
+    const reader = passage.parentElement;
+    const readerHeader = document.querySelector('.selectors');
     const selectionHighlight = document.querySelector('#selection-highlight');
     const selectionActions = document.querySelector('#selection-actions');
     const selectionStatus = document.querySelector('#selection-status');
@@ -772,6 +774,30 @@
       autoScrollLevel.textContent = level || '';
     }
 
+    function updateReadingTail() {
+      if (!reader.classList.contains('has-auto-scroll-tail')) return;
+      const paragraph = passage.querySelector('p:last-of-type');
+      if (!paragraph) return;
+
+      const viewport = window.visualViewport;
+      const viewportBottom = (viewport?.offsetTop ?? 0) + (viewport?.height ?? window.innerHeight);
+      const lastLineTop = paragraph.getBoundingClientRect().bottom - parseFloat(getComputedStyle(paragraph).lineHeight);
+      const readerEnd = reader.getBoundingClientRect().bottom - parseFloat(getComputedStyle(reader).paddingBottom);
+      const readingLine = readerHeader.getBoundingClientRect().bottom + 16;
+      const tail = Math.max(0, viewportBottom - readingLine - (readerEnd - lastLineTop));
+      reader.style.setProperty('--auto-scroll-tail', Math.ceil(tail) + 'px');
+    }
+
+    function prepareReadingTail() {
+      reader.classList.add('has-auto-scroll-tail');
+      updateReadingTail();
+    }
+
+    function clearReadingTail() {
+      reader.classList.remove('has-auto-scroll-tail');
+      reader.style.removeProperty('--auto-scroll-tail');
+    }
+
     function paintAutoScroll(position) {
       const scale = (window.devicePixelRatio || 1) * (window.visualViewport?.scale ?? 1);
       const visualPosition = Math.round(position * scale) / scale;
@@ -808,6 +834,7 @@
         stopAutoScroll();
         return;
       }
+      prepareReadingTail();
       session.deadline = null;
       session.lastTime = null;
       session.position = window.scrollY;
@@ -857,6 +884,7 @@
         }
         autoScroll.level++;
       } else {
+        prepareReadingTail();
         autoScroll = { level: 0, position: Math.max(0, window.scrollY), lastTime: null, deadline: null };
         passage.style.willChange = 'transform';
         autoScroll.frame = requestAnimationFrame(scrollReadingPage);
@@ -925,6 +953,7 @@
     }
 
     function renderChapter() {
+      clearReadingTail();
       resetVerseSelection();
       const blocks = chapters[Number(chapter.value) - 1];
       let verseCount = 0;
@@ -967,6 +996,7 @@
     }
 
     function showPassageLoading() {
+      clearReadingTail();
       clearPassageFade();
       passage.style.paddingBlock = '';
       resetVerseSelection();
@@ -1071,6 +1101,8 @@
       }
     }, true);
     window.addEventListener('wheel', stopAutoScroll, { passive: true });
+    window.addEventListener('resize', updateReadingTail);
+    window.visualViewport?.addEventListener('resize', updateReadingTail);
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape') stopAutoScroll();
     });

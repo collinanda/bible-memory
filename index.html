@@ -3708,6 +3708,40 @@
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape') stopAutoScroll();
     });
+    let chapterSwipe = null;
+    reader.addEventListener('touchstart', event => {
+      chapterSwipe = null;
+      if (event.touches.length !== 1 || handleDrag || autoScrollButton.disabled ||
+          event.target.closest('.selectors, .selection-actions, .verse-handle')) return;
+      const { clientX, clientY } = event.touches[0];
+      // Leave edge gestures to the browser.
+      if (clientX < 24 || clientX > window.innerWidth - 24) return;
+      chapterSwipe = { x: clientX, y: clientY, started: event.timeStamp };
+    }, { passive: true });
+
+    reader.addEventListener('touchmove', event => {
+      if (!chapterSwipe) return;
+      const touch = event.touches[0];
+      const dx = Math.abs(touch.clientX - chapterSwipe.x);
+      const dy = Math.abs(touch.clientY - chapterSwipe.y);
+      if (event.touches.length !== 1 || (dy > 12 && dy > dx)) chapterSwipe = null;
+    }, { passive: true });
+
+    reader.addEventListener('touchcancel', () => { chapterSwipe = null; });
+    reader.addEventListener('touchend', event => {
+      const start = chapterSwipe;
+      chapterSwipe = null;
+      if (!start || event.touches.length || event.timeStamp - start.started > 800 ||
+          handleDrag || autoScrollButton.disabled || reader.hidden) return;
+      const touch = event.changedTouches[0];
+      const dx = touch.clientX - start.x;
+      const dy = touch.clientY - start.y;
+      if (Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy)) return;
+      if (event.cancelable) event.preventDefault();
+      const next = dx < 0;
+      if (!(next ? nextChapter : previousChapter).disabled) void moveChapter(next ? 1 : -1);
+    }, { passive: false });
+
     previousChapter.addEventListener('click', () => moveChapter(-1));
     nextChapter.addEventListener('click', () => moveChapter(1));
     memorizeAction.addEventListener('click', openMemorizeForm);

@@ -975,6 +975,17 @@
     #study-text .study-lines {
       white-space:pre-line; overflow-y:auto; max-height:min(26dvh,16rem);
     }
+    .study-lines { scrollbar-color: currentColor transparent; scrollbar-width:thin; }
+    @media (pointer:coarse) {
+      .study-scroll { position:relative; min-height:0; }
+      .study-lines { scrollbar-width:none; padding-right:10px; }
+      .study-lines::-webkit-scrollbar { display:none; }
+      .study-scroll::after {
+        content:""; position:absolute; right:1px; top:0; width:3px;
+        height:var(--thumb-height,0px); transform:translateY(var(--thumb-y,0px));
+        background:currentColor; border-radius:3px; pointer-events:none;
+      }
+    }
     #study-reminder { color: #526557; font-style: italic; overflow-wrap: anywhere; }
     #study-reminder:empty { display: none; }
     .notes-heading { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.7rem; }
@@ -3239,7 +3250,21 @@
       field.addEventListener('click', () => openRefField(i));
     });
 
+    // Keep the scroll cue visible even when the phone hides native scrollbars.
+    function syncStudyThumb(lines) {
+      const height = lines.clientHeight;
+      const range = lines.scrollHeight - height;
+      const size = range > 0 ? Math.min(height, Math.max(20, height * height / lines.scrollHeight)) : 0;
+      const progress = range > 0 ? Math.max(0, Math.min(1, lines.scrollTop / range)) : 0;
+      lines.parentElement.style.setProperty('--thumb-height', size + 'px');
+      lines.parentElement.style.setProperty('--thumb-y', progress * (height - size) + 'px');
+    }
+    const studyScrollObserver = new ResizeObserver(entries => {
+      for (const entry of entries) syncStudyThumb(entry.target);
+    });
+
     function renderStudyPassages(item) {
+      studyScrollObserver.disconnect();
       const entries = studyPassages(item);
       const article = document.querySelector('#study-text');
       const jumps = document.querySelector('#study-jumps');
@@ -3295,7 +3320,12 @@
           }
           lines.append(line.slice(number?.[0].length ?? 0));
         }
-        section.append(lines);
+        const viewport = document.createElement('div');
+        viewport.className = 'study-scroll';
+        viewport.append(lines);
+        section.append(viewport);
+        lines.addEventListener('scroll', () => syncStudyThumb(lines), { passive:true });
+        studyScrollObserver.observe(lines);
         article.append(section);
       }
       jumps.scrollLeft = 0;

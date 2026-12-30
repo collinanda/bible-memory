@@ -514,18 +514,24 @@
       clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
     }
 
-    .shelf-menu {
-      position: absolute;
-      top: -0.15rem;
-      right: -0.15rem;
-      min-width: 36px;
-      min-height: 36px;
-      border: 0;
-      border-radius: 0.55rem;
-      background: #faf8f1;
-      color: #46554b;
-      font: 1.15rem/1 system-ui, sans-serif;
+    .memorize-shelf-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
     }
+
+    .memorize-shelf-header h1 { margin: 0; }
+    .memorize-shelf-header .shelf-edit { flex: 0 0 44px; }
+    .shelf-edit[hidden] { display: none; }
+    .shelf-edit[aria-pressed="true"] { background: #e2e9df; }
+
+    .shelf-actions { display: none; justify-content: center; gap: 0.35rem; margin-top: 0.35rem; }
+    .memorize-page.is-editing .shelf-actions { display: flex; }
+    .shelf-actions .tab { flex: 0 0 44px; background: #faf8f1; }
+    .shelf-actions .shelf-delete { color: #a23c39; }
+    .shelf-actions svg { width: 20px; height: 20px; }
 
     .folder-dialog {
       width: min(18rem, calc(100% - 2rem));
@@ -899,7 +905,10 @@
   </main>
 
   <main class="reader memorize-page" id="memorize-page" hidden>
-    <h1>Memorize</h1>
+    <div class="memorize-shelf-header">
+      <h1>Memorize</h1>
+      <button class="tab shelf-edit" id="shelf-edit" type="button" aria-label="Edit collections" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m14 5 5 5M5 19l4.3-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L5 19Z"/></svg></button>
+    </div>
     <p class="memorize-count">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m3 7 4 4 5-6 5 6 4-4-2 11H5L3 7Z"/></svg>
         <span id="memorize-total"></span>
@@ -1006,6 +1015,7 @@
     const memorizeAction = document.querySelector('#memorize-selection');
     const memorizePage = document.querySelector('#memorize-page');
     const memorizeList = document.querySelector('#memorize-list');
+    const shelfEdit = document.querySelector('#shelf-edit');
     const memorizeCollection = document.querySelector('#memorize-collection');
     const memorizeCollectionTitle = document.querySelector('#memorize-collection-title');
     const memorizeCollectionList = document.querySelector('#memorize-collection-list');
@@ -2176,8 +2186,28 @@
       }
     }
 
+    function setShelfEditing(editing) {
+      memorizePage.classList.toggle('is-editing', editing);
+      shelfEdit.setAttribute('aria-pressed', String(editing));
+      shelfEdit.setAttribute('aria-label', editing ? 'Done editing collections' : 'Edit collections');
+    }
+
+    function collectionActionButton(folder, mode, svg) {
+      const action = document.createElement('button');
+      action.type = 'button';
+      action.className = mode === 'delete' ? 'tab shelf-delete' : 'tab';
+      action.setAttribute('aria-label', (mode === 'delete' ? 'Delete ' : 'Rename ') + folderDisplayName(folder));
+      action.innerHTML = svg;
+      action.addEventListener('click', () => {
+        showFolderMenu(folder, action);
+        beginFolderEdit(mode);
+      });
+      return action;
+    }
+
     function renderMemorizePage() {
       memorizeList.replaceChildren();
+      shelfEdit.hidden = true;
       let library;
       try {
         library = readMemorizeLibrary();
@@ -2187,6 +2217,7 @@
       }
       updateMasteryDisplays(new Set(library.memorizedVerses));
       if (!library.passages.length) {
+        setShelfEditing(false);
         const empty = document.createElement('p');
         empty.textContent = 'Select a verse in Read and tap the brain icon to save it here.';
         memorizeList.append(empty);
@@ -2212,17 +2243,16 @@
         const item = document.createElement('div');
         item.className = 'shelf-item';
         item.append(button);
-        const menu = document.createElement('button');
-        menu.type = 'button';
-        menu.className = 'shelf-menu';
-        menu.setAttribute('aria-label', 'Options for ' + folderDisplayName(folder));
-        menu.textContent = '⋯';
-        menu.addEventListener('click', () => showFolderMenu(folder, menu));
+        const actions = document.createElement('div');
+        actions.className = 'shelf-actions';
+        if (folder) actions.append(collectionActionButton(folder, 'rename', '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9M8.5 6v10m-2 0h4m2.5 2 2.8-.7 5-5a1.4 1.4 0 0 0-2-2l-5 5-.8 2.7Z"/></svg>'));
+        actions.append(collectionActionButton(folder, 'delete', '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13m-8 4v5m4-5v5"/></svg>'));
         bindBookLongPress(button, () => showFolderMenu(folder, button));
-        item.append(menu);
+        item.append(actions);
         shelf.append(item);
       }
       memorizeList.append(shelf);
+      shelfEdit.hidden = shelf.children.length === 0;
     }
 
     function showMemorizePage(show) {
@@ -2231,7 +2261,10 @@
         else if (show && openedBook) void returnToMemorizeShelf();
         return;
       }
-      if (!show) dismissMemorizeFolder();
+      if (!show) {
+        setShelfEditing(false);
+        dismissMemorizeFolder();
+      }
       stopAutoScroll();
       if (show) {
         readerScrollPosition = window.scrollY;
@@ -2817,6 +2850,7 @@
       if (practice) closePractice();
       else if (openedBook) void returnToMemorizeShelf();
     });
+    shelfEdit.addEventListener('click', () => setShelfEditing(shelfEdit.getAttribute('aria-pressed') !== 'true'));
     memorizeTab.addEventListener('click', () => openMainPage('memorize'));
     readTab.addEventListener('click', () => openMainPage('read'));
     window.addEventListener('popstate', restoreMainPage);

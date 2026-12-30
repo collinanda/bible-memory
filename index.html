@@ -701,6 +701,29 @@
       text-align: left;
     }
 
+    #practice-guide {
+      width: min(22rem, calc(100% - 2rem));
+      padding: 1.25rem;
+      border: 1px solid #cfcbbe;
+      border-radius: 1rem;
+      background: #fffdf8;
+      color: #26382d;
+      line-height: 1.5;
+    }
+    #practice-guide::backdrop { background: #18291f55; }
+    #practice-guide h2 { margin: 0; font: 1.45rem Georgia, serif; }
+    #practice-guide p { margin: 0.8rem 0; }
+    #practice-guide .guide-example {
+      padding: 0.75rem;
+      background: #f6f3eb;
+      border-radius: 0.6rem;
+      text-align: center;
+      font: 1.3rem/1.5 Georgia, serif;
+    }
+    .guide-example b { color: #305443; text-decoration: underline; text-underline-offset: 3px; }
+    #practice-guide .guide-settings { font-size: 0.9rem; color: #505e54; }
+    #practice-guide button { min-height: 44px; }
+
     .practice-input {
       position: absolute;
       top: 3rem;
@@ -1027,6 +1050,19 @@
       <div id="memorize-collection-list"></div>
     </div>
   </section>
+
+  <dialog id="practice-guide" aria-labelledby="guide-title">
+    <h2 id="guide-title">Your first recital</h2>
+    <p id="guide-instruction"></p>
+    <div class="guide-example">
+      <span id="guide-initials"><b>I</b>n <b>t</b>he <b>b</b>eginning</span>
+      <span id="guide-full" hidden>In the beginning</span>
+    </div>
+    <p id="guide-example-text"></p>
+    <p>More words disappear each round. Keep typing in order, even when the words are hidden.</p>
+    <p class="guide-settings" id="guide-settings"></p>
+    <button class="memorize-save" type="button" id="guide-start">Start recital</button>
+  </dialog>
 
   <section class="memorize-collection memorize-page practice-page" id="practice-page" aria-labelledby="practice-title" hidden>
     <div class="reader">
@@ -2040,6 +2076,45 @@
       }
     }
 
+    const practiceGuide = document.querySelector('#practice-guide');
+    const guideKey = 'bible-memory.practice-guide-seen';
+    let guideSeen = false;
+    let pendingRecital = null;
+    try {
+      guideSeen = localStorage.getItem(guideKey) === 'yes';
+    } catch { /* Keep the walkthrough state for this visit. */ }
+
+    function beginRecital(entry, trigger) {
+      if (guideSeen) return openPractice(entry, trigger);
+      pendingRecital = { entry, trigger };
+      const full = fullTyping.checked;
+      document.querySelector('#guide-initials').hidden = full;
+      document.querySelector('#guide-full').hidden = !full;
+      document.querySelector('#guide-instruction').textContent = full
+        ? 'Type every word. Press space or Return after each one.'
+        : 'Type just the first letter of each word, starting with the first word.';
+      document.querySelector('#guide-example-text').textContent = full
+        ? 'Type “In the beginning” and press space. Capitalization and punctuation are optional.'
+        : 'Press I, then T, then B. Each letter reveals a word. No spaces needed.';
+      document.querySelector('#guide-settings').textContent = full
+        ? 'Prefer first letters? Choose First letter of each word in Settings → Memorize.'
+        : 'Prefer typing every word? Choose Entire passage in Settings → Memorize.';
+      practiceGuide.showModal();
+    }
+
+    document.querySelector('#guide-start').addEventListener('click', () => {
+      if (!pendingRecital) return;
+      const { entry, trigger } = pendingRecital;
+      pendingRecital = null;
+      practiceGuide.close();
+      guideSeen = true;
+      try {
+        localStorage.setItem(guideKey, 'yes');
+      } catch { /* The in-memory flag still applies for this visit. */ }
+      openPractice(entry, trigger);
+    });
+    practiceGuide.addEventListener('cancel', () => { pendingRecital = null; });
+
     async function openPractice(entry, trigger) {
       const session = { full: fullTyping.checked, entry, trigger, words: [], targets: [], round: 1, correct: 0, index: 0, loading: true, pending: [] };
       practice = session;
@@ -2116,7 +2191,7 @@
         button.append(label);
         openedPassageRows.push({ entry, crown });
         button.insertAdjacentHTML('beforeend', '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>');
-        button.addEventListener('click', () => openPractice(entry, button));
+        button.addEventListener('click', () => beginRecital(entry, button));
         item.append(button);
         list.append(item);
       }
@@ -2135,6 +2210,10 @@
     }
 
     function dismissMemorizeFolder() {
+      if (practiceGuide.open) {
+        practiceGuide.close();
+        pendingRecital = null;
+      }
       closePractice(false);
       openedBook = null;
       openedPassageRows = [];
@@ -3070,7 +3149,7 @@
     window.visualViewport?.addEventListener('scroll', sizePracticePage);
     memorizeCollectionBack.addEventListener('click', returnToMemorizeShelf);
     document.addEventListener('keydown', event => {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || practiceGuide.open) return;
       if (practice) closePractice();
       else if (openedBook) void returnToMemorizeShelf();
     });

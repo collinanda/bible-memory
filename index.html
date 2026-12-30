@@ -556,7 +556,8 @@
       clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
     }
 
-    .memorize-shelf-header {
+    .main-page-header {
+      min-height: 44px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -564,8 +565,8 @@
       margin-bottom: 1rem;
     }
 
-    .memorize-shelf-header h1 { margin: 0; }
-    .memorize-shelf-header .shelf-edit { flex: 0 0 44px; }
+    .main-page-header h1 { margin: 0; }
+    .main-page-header .shelf-edit { flex: 0 0 44px; }
     .shelf-edit[hidden] { display: none; }
     .shelf-edit[aria-pressed="true"] { background: #e2e9df; }
 
@@ -1229,7 +1230,7 @@
   </main>
 
   <main class="reader memorize-page" id="memorize-page" hidden>
-    <div class="memorize-shelf-header">
+    <div class="main-page-header">
       <h1>Memorize</h1>
       <button class="tab shelf-edit" id="shelf-edit" type="button" aria-label="Edit collections" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m14 5 5 5M5 19l4.3-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L5 19Z"/></svg></button>
     </div>
@@ -1348,7 +1349,7 @@
 
   <main class="reader memorize-page" id="study-page" hidden>
     <section id="study-index">
-      <h1>Study</h1>
+      <div class="main-page-header"><h1>Study</h1></div>
       <div id="study-list"></div>
     </section>
     <section id="study-detail" hidden>
@@ -1404,7 +1405,7 @@
   </dialog>
 
   <main class="reader memorize-page" id="settings-page" hidden>
-    <h1>Settings</h1>
+    <div class="main-page-header"><h1>Settings</h1></div>
     <fieldset class="typing-settings">
       <legend>Memorize</legend>
       <label>First letter of each word <input type="radio" name="typing" value="initials" checked></label>

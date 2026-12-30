@@ -850,7 +850,7 @@
   <dialog class="practice-encouragement" id="practice-encouragement" aria-labelledby="practice-encouragement-message">
     <button type="button" id="practice-next">
       <span id="practice-encouragement-message"></span>
-      <span class="practice-encouragement-hint">Tap anywhere to start round 2</span>
+      <span class="practice-encouragement-hint">Round 2 starts automatically. Tap to start now.</span>
     </button>
   </dialog>
 
@@ -1433,6 +1433,7 @@
       if (practice.round === 1) {
         practiceEncouragementMessage.textContent = score;
         practiceEncouragement.showModal();
+        practice.advanceTimer = window.setTimeout(startMissingWordRound, 5000);
       } else {
         practiceStatus.textContent = score;
         practicePage.scrollTop = practicePage.scrollHeight;
@@ -1441,6 +1442,7 @@
 
     function startMissingWordRound() {
       if (!practice || practice.round !== 1 || practice.index !== practice.targets.length || !practice.words.length) return;
+      window.clearTimeout(practice.advanceTimer);
       practice.round = 2;
       practice.index = 0;
       practice.correct = 0;
@@ -1541,7 +1543,8 @@
 
     function closePractice(restoreFocus = true) {
       if (!practice) return;
-      const { trigger } = practice;
+      const { trigger, advanceTimer } = practice;
+      window.clearTimeout(advanceTimer);
       practice = null;
       practiceInput.blur();
       practicePage.hidden = true;

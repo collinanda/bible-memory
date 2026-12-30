@@ -1607,6 +1607,7 @@
       if (folderDialog.open) return;
       folderToEdit = folder;
       folderMenuTrigger = trigger;
+      document.querySelector('#folder-rename').hidden = folder === '';
       folderDialogTitle.textContent = folderDisplayName(folder);
       folderDialogStatus.textContent = '';
       folderForm.hidden = true;
@@ -1642,7 +1643,8 @@
 
       try {
         const library = readMemorizeLibrary();
-        if (!library.folders.includes(folderToEdit)) throw new Error('Missing collection');
+        const deletingPreviouslySaved = deleting && folderToEdit === '' && library.passages.some(entry => entry.folder === '');
+        if (!deletingPreviouslySaved && !library.folders.includes(folderToEdit)) throw new Error('Missing collection');
         if (!deleting && library.folders.some(name => name !== folderToEdit && name.toLocaleLowerCase() === title.toLocaleLowerCase())) {
           folderDialogStatus.textContent = 'A collection already has that title.';
           editFolderName.focus();
@@ -1875,16 +1877,14 @@
         const item = document.createElement('div');
         item.className = 'shelf-item';
         item.append(button);
-        if (folder) {
-          const menu = document.createElement('button');
-          menu.type = 'button';
-          menu.className = 'shelf-menu';
-          menu.setAttribute('aria-label', 'Options for ' + folderDisplayName(folder));
-          menu.textContent = '⋯';
-          menu.addEventListener('click', () => showFolderMenu(folder, menu));
-          bindBookLongPress(button, () => showFolderMenu(folder, button));
-          item.append(menu);
-        }
+        const menu = document.createElement('button');
+        menu.type = 'button';
+        menu.className = 'shelf-menu';
+        menu.setAttribute('aria-label', 'Options for ' + folderDisplayName(folder));
+        menu.textContent = '⋯';
+        menu.addEventListener('click', () => showFolderMenu(folder, menu));
+        bindBookLongPress(button, () => showFolderMenu(folder, button));
+        item.append(menu);
         shelf.append(item);
       }
       memorizeList.append(shelf);

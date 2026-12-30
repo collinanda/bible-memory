@@ -959,6 +959,7 @@
     #delete-study-name { font-weight:600; overflow-wrap:anywhere; }
     #study-delete button:disabled { opacity:0.45; }
     #study-delete .negative-action { background:#a23c39; color:#fffdf8; }
+    .study-divider { color: #d9d4c9; font-weight: 400; margin-inline: 0.12em; }
     #study-list strong { font-weight: 550; }
     #study-list small { display: block; margin-top: 0.25rem; color: #606c62; overflow-wrap: anywhere; }
     #study-list .saved-passage-button::after { content: '›'; font-size: 1.3rem; }
@@ -3475,7 +3476,15 @@
       button.className = 'saved-passage-button';
       const label = document.createElement('span');
       const reference = document.createElement('strong');
-      reference.textContent = studySummary(item);
+      const [first, second] = studySummary(item).split(' · ');
+      reference.textContent = first;
+      if (second) {
+        const divider = document.createElement('span');
+        divider.className = 'study-divider';
+        divider.setAttribute('aria-hidden', 'true');
+        divider.textContent = '|';
+        reference.append(' ', divider, ' ' + second);
+      }
       label.append(reference);
       if (item.reason) {
         const hint = document.createElement('small');

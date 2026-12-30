@@ -624,7 +624,7 @@
       font-size: 1rem;
     }
 
-    .practice-passage { color: #9ca698; font: 1.25rem/1.65 Georgia, serif; }
+    .practice-passage { --practice-muted: #9ca698; color: var(--practice-muted); font: 1.25rem/1.65 Georgia, serif; }
     .practice-passage p { margin: 0.75em 0; color: inherit; }
     .practice-passage sup { margin-inline-end: 0.22em; font-size: 0.65em; line-height: 0; }
     .practice-word.is-correct { color: #26382d; }
@@ -636,7 +636,7 @@
       box-decoration-break: clone;
     }
     .practice-word.is-missing {
-      border-bottom: 1.5px solid #899487;
+      border-bottom: 1.5px solid var(--practice-muted);
       -webkit-box-decoration-break: clone;
       box-decoration-break: clone;
     }
@@ -1455,8 +1455,6 @@
           word.element.classList.add('is-missing');
           word.element.setAttribute('role', 'img');
           word.element.setAttribute('aria-label', 'Missing word');
-        } else {
-          word.element.classList.add('is-correct');
         }
       }
       practiceStatus.textContent = '';

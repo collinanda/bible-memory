@@ -879,7 +879,12 @@
     #draft-passages li + li { border-top:1px solid #ddd9ce; }
     #draft-passages button, #add-reference, #confirm-reference { flex:none; width:40px; padding:0; background:transparent; }
     #draft-passages .remove-reference { margin-left:auto; font:1.2rem system-ui; color:#aa514d; }
-    #study-form > label { margin-top:0.75rem; }
+    #study-form .study-reason-section {
+      margin-top: 0.75rem;
+      padding: 0.75rem;
+      border-radius: 0.65rem;
+      background: #f5f2ea;
+    }
     #add-reference { display:grid; place-items:center; background:transparent; color:#305443; }
     #add-reference svg { width:28px; height:28px; border:1px solid currentColor; border-radius:50%; }
     #add-reference[aria-expanded=true] svg { transform:rotate(45deg); border:none; width:22px; height:22px; color:#69746b; }
@@ -1301,7 +1306,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </div>
-      <label>
+      <label class="study-reason-section">
         <span class="study-label">Why study this? <span class="optional-chip">Optional</span></span>
         <input id="study-reason" type="text" placeholder="Add a reminder">
       </label>

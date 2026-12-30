@@ -637,6 +637,13 @@
 
     .picker-search:popover-open { display: flex; flex-direction: column; gap: 0.25rem; }
     .picker-query { display: flex; flex: 0 0 auto; gap: 0.3rem; }
+    #picker-close {
+      flex: 0 0 40px;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font-size: 1.4rem;
+    }
     .picker-query .picker-go {
       min-width: 44px;
       padding: 0 0.6rem;
@@ -1163,6 +1170,7 @@
     <div class="picker-query">
       <input id="picker-input" type="search" inputmode="search" placeholder="Search" autocomplete="off">
       <input id="picker-number" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Search" autocomplete="off" hidden>
+      <button id="picker-close" type="button" aria-label="Close collection list" hidden>×</button>
       <button class="picker-go" id="picker-go" type="button" hidden disabled>Go</button>
     </div>
     <div class="picker-options" id="picker-options"></div>
@@ -1385,6 +1393,7 @@
       activePicker?.trigger.setAttribute('aria-expanded', 'false');
       activePicker = { select, trigger, label, choose, numeric };
       pickerGo.hidden = !numeric;
+      pickerClose.hidden = select !== memorizeFolder;
       pendingBookName = bookTitle;
       syncNavigator();
       searchPicker.setAttribute('aria-label', 'Choose ' + label.toLowerCase());
@@ -1452,13 +1461,30 @@
       const sync = () => syncPickerTrigger(select, trigger, label);
       new MutationObserver(sync).observe(select, { childList: true, attributes: true, attributeFilter: ['disabled'] });
       select.addEventListener('change', sync);
-      trigger.addEventListener('click', () => openSearchPicker({
-        select, trigger, label, numeric, choose: select === book ? chooseBookForChapter : undefined
-      }));
+      if (select === memorizeFolder) trigger.setAttribute('popovertarget', searchPicker.id);
+      trigger.addEventListener('click', event => {
+        if (select === memorizeFolder) {
+          // Keep the trigger inside the popover's light-dismiss boundary.
+          event.preventDefault();
+          if (activePicker?.trigger === trigger && searchPicker.matches(':popover-open')) {
+            searchPicker.hidePopover();
+            return;
+          }
+        }
+        openSearchPicker({
+          select, trigger, label, numeric, choose: select === book ? chooseBookForChapter : undefined
+        });
+      });
       sync();
       return sync;
     }
 
+    const pickerClose = document.querySelector('#picker-close');
+    pickerClose.addEventListener('click', () => {
+      const trigger = activePicker?.trigger;
+      searchPicker.hidePopover();
+      trigger?.focus({ preventScroll: true });
+    });
     const refreshPickers = new Map();
     if (typeof searchPicker.showPopover === 'function') {
       for (const [select, label, numeric] of [[book, 'Book'], [chapter, 'Chapter', true], [verse, 'Verse', true], [memorizeFolder, 'Collection']]) {

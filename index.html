@@ -870,6 +870,81 @@
     .practice-progress[hidden], .practice-retry[hidden] { display: none; }
     .practice-retry { width: auto; padding: 0.4rem 0.8rem; }
 
+    #study-save { width: min(22rem, calc(100% - 2rem)); }
+    #study-save .folder-dialog-actions { justify-content: flex-end; margin-top: 1rem; }
+    #study-cancel { background: transparent; }
+    #study-list button { padding: 0.9rem 0; border-bottom: 1px solid #ddd9ce; }
+    #study-list strong { font-weight: 550; }
+    #study-list small { display: block; margin-top: 0.25rem; color: #606c62; overflow-wrap: anywhere; }
+    #study-list button::after { content: '›'; font-size: 1.3rem; }
+    #study-text {
+      max-height: min(26dvh, 16rem);
+      overflow-y: auto;
+      font: 1.1rem/1.55 Georgia, serif;
+      white-space: pre-line;
+    }
+    #study-reminder { color: #526557; font-style: italic; overflow-wrap: anywhere; }
+    #study-reminder:empty { display: none; }
+    .notes-heading { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.7rem; }
+    .notes-heading h2 { margin: 0 auto 0 0; font: 1.2rem Georgia, serif; }
+    #notes-status { font-size: 0.82rem; color: #526557; }
+    #copy-notes { flex: 0 0 44px; }
+    #copy-notes svg { width: 20px; }
+    .notes-panel { background: #fffdf8; border: 1px solid #ddd9ce; border-radius: 0.75rem; }
+    #notes-tools {
+      display: flex;
+      overflow-x: auto;
+      position: sticky;
+      top: env(safe-area-inset-top);
+      border-radius: 0.75rem 0.75rem 0 0;
+      background: #faf8f1;
+      border-bottom: 1px solid #ddd9ce;
+    }
+    #notes-tools button {
+      display: grid;
+      place-items: center;
+      flex: 1 0 36px;
+      min-height: 44px;
+      font: 0.9rem system-ui, sans-serif;
+      background: transparent;
+      border: 0;
+      color: inherit;
+    }
+    #notes-tools [data-block="blockquote"] { font: 1.8rem Georgia, serif; padding-top: 0.4rem; }
+    #notes-tools button:active { background: #e2e9df; }
+    #study-notes {
+      min-height: 36dvh;
+      padding: 0.85rem;
+      line-height: 1.55;
+      overflow-wrap: anywhere;
+      outline: none;
+      scroll-margin-block: 4rem 7rem;
+    }
+    #study-notes:empty::before { content: 'Write your notes…'; color: #747b73; pointer-events: none; }
+    #study-notes blockquote { margin: 0.5rem 0; border-left: 3px solid #9ba991; padding-left: 0.8rem; }
+    #study-notes a { color: #305443; text-decoration: underline; }
+    #study-notes :is(h1,h2,h3) { margin: 0.5rem 0; font-family: Georgia, serif; }
+    #study-notes h1 { font-size: 1.5rem; }
+    #study-notes h2 { font-size: 1.3rem; }
+    #study-notes h3 { font-size: 1.1rem; }
+
+    #study-visibility[hidden],
+    #study-visibility[aria-pressed="true"] .eye-closed,
+    #study-visibility[aria-pressed="false"] .eye-open { display: none; }
+    #study-visibility[aria-pressed="true"] .marker-tip { fill: #d5a04c; }
+    @media (max-width: 410px) {
+      .chapter-buttons:has(#study-visibility:not([hidden])) button { width: 38px; }
+    }
+    #reader-page:not(.hide-study-marks) .selectable-verse.has-study[aria-pressed="false"] {
+      background: #efd49380;
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
+    }
+    #open-notes { color: #845914; }
+    #open-notes[hidden] { display: none; }
+    #study-choices { max-height: 65dvh; overflow-y: auto; }
+    #study-matches button { background: transparent; border-bottom: 1px solid #ddd9ce; }
+    #study-matches small { display: block; overflow-wrap: anywhere; }
     .tabs {
       --tab-inset: 0.25rem;
       --tab-gap: 0.25rem;
@@ -903,7 +978,7 @@
       position: absolute;
       inset-block: var(--tab-inset);
       left: var(--tab-inset);
-      width: calc((100% - var(--tab-inset) - var(--tab-inset) - 2 * var(--tab-gap)) / 3);
+      width: calc((100% - var(--tab-inset) - var(--tab-inset) - 3 * var(--tab-gap)) / 4);
       border-radius: 0.6rem;
       background: #e2e9df;
       pointer-events: none;
@@ -915,6 +990,10 @@
     }
 
     .tabs:has(#settings-tab[aria-current="page"])::before {
+      transform: translateX(calc(300% + 3 * var(--tab-gap)));
+    }
+
+    .tabs:has(#study-tab[aria-current="page"])::before {
       transform: translateX(calc(200% + 2 * var(--tab-gap)));
     }
 
@@ -991,6 +1070,17 @@
         </div>
       </div>
       <div class="chapter-buttons" role="group" aria-label="Chapter navigation">
+        <button id="study-visibility" type="button" hidden aria-label="Study highlights" aria-pressed="true">
+          <svg aria-hidden="true" width="27" height="27" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m4 15 12-12 5 5-12 12z M6 17l-4 4h6l1-1"/>
+            <path class="marker-tip" d="M2 24h8v2H2z" stroke="none" fill="currentColor"/>
+            <g class="eye-open">
+              <path d="M13 21q7-10 15 0-8 10-15 0Z"/>
+              <circle cx="20.5" cy="21" r="2.3" fill="currentColor" stroke="none"/>
+            </g>
+            <path class="eye-closed" d="M13 20q7 9 15 0m-12 3-2 2m6.5-1v3m4.5-4 2 2"/>
+          </svg>
+        </button>
         <button id="previous-chapter" type="button" aria-label="Previous chapter" disabled><span aria-hidden="true">‹</span></button>
         <button class="auto-scroll-button" id="auto-scroll" type="button" aria-label="Start auto-scroll" aria-pressed="false" disabled>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -1012,7 +1102,10 @@
               <path d="M12 5a3 3 0 0 1 5.9-.75A3.8 3.8 0 0 1 20.3 10a4 4 0 0 1-.75 7A3.8 3.8 0 0 1 12 17.5"/>
               <path d="M6.1 4.25A3 3 0 0 0 7 7m10.9-2.75A3 3 0 0 1 17 7M3.7 10H6a2 2 0 0 1 2 2m12.3-2H18a2 2 0 0 0-2 2M4.45 17A2.5 2.5 0 0 1 7 15m12.55 2A2.5 2.5 0 0 0 17 15"/>
             </svg></button>
-          <button class="tab" type="button" aria-label="Add selection to Study" title="Add to Study (coming later)" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17l-7-4-7 4Z"/><path d="M9 10h6m-3-3v6"/></svg></button>
+          <button class="tab" type="button" aria-label="Add selection to Study" id="add-study"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17l-7-4-7 4Z"/><path d="M9 10h6m-3-3v6"/></svg></button>
+          <button class="tab" type="button" id="open-notes" aria-label="Open study notes" hidden>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M4 3h16v13l-5 5H4Z M15 21v-5h5 M8 8h8 M8 12h6"/></svg>
+          </button>
           <button class="tab" id="copy-selection" type="button" aria-label="Copy selected passage"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
           <button class="tab" id="share-selection" type="button" aria-label="Share selected passage"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></button>
           <button class="tab" id="clear-selection" type="button" aria-label="Clear selected verses">
@@ -1140,6 +1233,63 @@
     </form>
     <p class="folder-dialog-status" id="folder-dialog-status" role="status"></p>
   </dialog>
+  <dialog class="folder-dialog" id="study-save">
+    <form id="study-form">
+      <h2 id="study-reference"></h2>
+      <label>Why study this? (optional)
+        <input id="study-reason" type="text" placeholder="Add a reminder">
+      </label>
+      <p class="folder-dialog-status" role="alert" id="study-error"></p>
+      <div class="folder-dialog-actions">
+        <button type="button" id="study-cancel">Cancel</button>
+        <button type="submit">Save to Study</button>
+      </div>
+    </form>
+  </dialog>
+
+  <main class="reader memorize-page" id="study-page" hidden>
+    <section id="study-index">
+      <h1>Study</h1>
+      <div id="study-list"></div>
+    </section>
+    <section id="study-detail" hidden>
+      <header class="collection-header">
+        <button class="tab" id="study-back" type="button" aria-label="Back to Study">‹</button>
+        <h1 id="study-title"></h1>
+      </header>
+      <article id="study-text" tabindex="0" aria-label="Saved passage"></article>
+      <p id="study-reminder"></p>
+      <div class="notes-heading">
+        <h2>Notes</h2>
+        <span id="notes-status" role="status"></span>
+        <button class="tab" id="copy-notes" type="button" aria-label="Copy notes">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>
+        </button>
+      </div>
+      <div class="notes-panel">
+        <div id="notes-tools" role="group" aria-label="Format notes">
+          <button aria-label="Bold" data-command="bold"><b>B</b></button>
+          <button aria-label="Italic" data-command="italic"><i>I</i></button>
+          <button aria-label="Underline" data-command="underline"><u>U</u></button>
+          <button aria-label="Block quote" data-block="blockquote">“</button>
+          <button aria-label="Add link" id="notes-link">
+            <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7 .5l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.5l-4 4a5 5 0 0 0 7 7l2-2"/></svg>
+          </button>
+          <button data-block="h1">H1</button>
+          <button data-block="h2">H2</button>
+          <button data-block="h3">H3</button>
+        </div>
+        <div id="study-notes" contenteditable="true" role="textbox" aria-label="Study notes" aria-multiline="true"></div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="study-choices" class="folder-dialog">
+    <h2>Study notes</h2>
+    <div id="study-matches"></div>
+    <form method="dialog"><button>Cancel</button></form>
+  </dialog>
+
   <main class="reader memorize-page" id="settings-page" hidden>
     <h1>Settings</h1>
     <fieldset class="typing-settings">
@@ -1165,6 +1315,9 @@
         <path d="M12 5a3 3 0 0 1 5.9-.75A3.8 3.8 0 0 1 20.3 10a4 4 0 0 1-.75 7A3.8 3.8 0 0 1 12 17.5"/>
         <path d="M6.1 4.25A3 3 0 0 0 7 7m10.9-2.75A3 3 0 0 1 17 7M3.7 10H6a2 2 0 0 1 2 2m12.3-2H18a2 2 0 0 0-2 2M4.45 17A2.5 2.5 0 0 1 7 15m12.55 2A2.5 2.5 0 0 0 17 15"/>
       </svg>
+    </button>
+    <button class="tab" id="study-tab" type="button" aria-label="Study">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17l-7-4-7 4Z"/></svg>
     </button>
     <button class="tab" id="settings-tab" type="button" aria-label="Settings">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
@@ -1706,6 +1859,8 @@
       selectionStart.style.top = (first.top - bounds.top) + 'px';
       selectionEnd.style.left = (last.right - bounds.left) + 'px';
       selectionEnd.style.top = (last.bottom - bounds.top) + 'px';
+      matchingStudies = chapterStudies.filter(item => item.numbers.some(number => selectedVerses.has(number)));
+      openNotes.hidden = matchingStudies.length === 0;
       positionSelectionToolbar(first, last, bounds);
     }
 
@@ -2697,6 +2852,289 @@
       }
     }
 
+    const studyPage = document.querySelector('#study-page');
+    const studyTab = document.querySelector('#study-tab');
+    const studyIndex = document.querySelector('#study-index');
+    const studyDetail = document.querySelector('#study-detail');
+    const studyList = document.querySelector('#study-list');
+    const studySave = document.querySelector('#study-save');
+    const studyReason = document.querySelector('#study-reason');
+    const studyError = document.querySelector('#study-error');
+    const studyNotes = document.querySelector('#study-notes');
+    const notesStatus = document.querySelector('#notes-status');
+    const openNotes = document.querySelector('#open-notes');
+    const studyChoices = document.querySelector('#study-choices');
+    const studyPrefix = 'bible-memory.study.v1.';
+    let currentStudy = null;
+    let chapterStudies = [];
+    let matchingStudies = [];
+
+    function readStudies() {
+      return Object.keys(localStorage).filter(key => key.startsWith(studyPrefix))
+        .map(key => JSON.parse(localStorage.getItem(key)))
+        .sort((a, b) => b.created - a.created);
+    }
+
+    const studyVisibility = document.querySelector('#study-visibility');
+    const visibilityKey = 'bible-memory.hide-study-marks';
+    function setStudyVisibility(visible) {
+      reader.classList.toggle('hide-study-marks', !visible);
+      studyVisibility.setAttribute('aria-pressed', String(visible));
+      studyVisibility.title = visible ? 'Hide study highlights' : 'Show study highlights';
+    }
+    try {
+      setStudyVisibility(localStorage.getItem(visibilityKey) !== 'yes');
+    } catch {
+      setStudyVisibility(true);
+    }
+    studyVisibility.addEventListener('click', () => {
+      const visible = reader.classList.contains('hide-study-marks');
+      setStudyVisibility(visible);
+      try {
+        localStorage.setItem(visibilityKey, visible ? 'no' : 'yes');
+      } catch { /* Keep the preference for this visit. */ }
+      layoutVerseSelection();
+    });
+
+    function refreshStudyMarks() {
+      try {
+        chapterStudies = readStudies().filter(item => item.hasNotes &&
+          item.book === book.value && item.chapter === Number(chapter.value));
+      } catch {
+        chapterStudies = [];
+      }
+      studyVisibility.hidden = chapterStudies.length === 0;
+      for (const element of renderedVerses) {
+        const number = Number(element.dataset.verse);
+        const marked = chapterStudies.some(item => item.numbers.includes(number));
+        element.classList.toggle('has-study', marked);
+      }
+    }
+
+    function openStudyEntry(id) {
+      const route = '#/study/' + id;
+      if (location.hash !== route) history.pushState(null, '', route);
+      showMainPage('study');
+    }
+
+    function studyRow(item) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'saved-passage-button';
+      const label = document.createElement('span');
+      const reference = document.createElement('strong');
+      reference.textContent = item.reference;
+      label.append(reference);
+      if (item.reason) {
+        const hint = document.createElement('small');
+        hint.textContent = item.reason;
+        label.append(hint);
+      }
+      button.append(label);
+      button.addEventListener('click', () => {
+        studyChoices.close();
+        openStudyEntry(item.id);
+      });
+      return button;
+    }
+
+    openNotes.addEventListener('click', () => {
+      if (matchingStudies.length === 1) return openStudyEntry(matchingStudies[0].id);
+      document.querySelector('#study-matches').replaceChildren(...matchingStudies.map(studyRow));
+      studyChoices.showModal();
+    });
+
+    document.querySelector('#add-study').addEventListener('click', () => {
+      if (!selectedVerses.size) return;
+      const { reference } = exportSelection();
+      document.querySelector('#study-reference').textContent = reference;
+      studyReason.value = '';
+      studyError.textContent = '';
+      studySave.showModal();
+      studyReason.focus();
+    });
+    document.querySelector('#study-cancel').addEventListener('click', () => studySave.close());
+    document.querySelector('#study-form').addEventListener('submit', event => {
+      event.preventDefault();
+      if (!selectedVerses.size) return;
+      const { reference, text } = exportSelection();
+      const reason = studyReason.value.trim();
+      try {
+        const existing = readStudies().find(item => item.reference === reference);
+        if (existing) {
+          if (reason && reason !== existing.reason) {
+            existing.reason = [existing.reason, reason].filter(Boolean).join(' · ');
+            localStorage.setItem(studyPrefix + existing.id, JSON.stringify(existing));
+          }
+          studySave.close();
+          openStudyEntry(existing.id);
+          return;
+        }
+        const item = {
+          id: crypto.randomUUID(), created: Date.now(), book: book.value,
+          chapter: Number(chapter.value), numbers: [...selectedVerses], reference,
+          text: text.slice(reference.length + 2), reason, notes: '', hasNotes: false
+        };
+        localStorage.setItem(studyPrefix + item.id, JSON.stringify(item));
+      } catch {
+        studyError.textContent = 'Couldn’t save this study on this device.';
+        return;
+      }
+      studySave.close();
+      selectionStatus.textContent = 'Saved to Study';
+    });
+
+    function safeStudyLink(value) {
+      try {
+        const url = new URL(value);
+        if (['https:', 'http:'].includes(url.protocol)) return url.href;
+      } catch { return null; }
+      return null;
+    }
+
+    function restoreNotes(html) {
+      const template = document.createElement('template');
+      template.innerHTML = html;
+      const allowed = new Set(['P','DIV','BR','H1','H2','H3','BLOCKQUOTE','A','B','I','U','STRONG','EM','SPAN']);
+      for (const node of template.content.querySelectorAll('*')) {
+        if (!allowed.has(node.tagName) || node.namespaceURI !== 'http://www.w3.org/1999/xhtml') {
+          node.remove();
+          continue;
+        }
+        const href = node.tagName === 'A' && safeStudyLink(node.getAttribute('href'));
+        const { fontWeight, fontStyle, textDecorationLine } = node.style;
+        for (const attribute of node.getAttributeNames()) node.removeAttribute(attribute);
+        if (href) node.href = href;
+        if (['normal', 'bold', '400', '700'].includes(fontWeight)) node.style.fontWeight = fontWeight;
+        if (fontStyle === 'italic') node.style.fontStyle = 'italic';
+        if (textDecorationLine === 'underline') node.style.textDecorationLine = 'underline';
+      }
+      studyNotes.replaceChildren(template.content);
+    }
+
+    function renderStudy() {
+      const id = location.hash.split('/')[2];
+      currentStudy = null;
+      studyDetail.hidden = true;
+      studyIndex.hidden = false;
+      try {
+        const items = readStudies();
+        const item = items.find(entry => entry.id === id);
+        if (!item) {
+          studyList.replaceChildren(...items.map(studyRow));
+          if (!items.length) studyList.textContent = 'Select a passage in Read and tap the bookmark to save it here.';
+          return;
+        }
+        document.querySelector('#study-title').textContent = item.reference;
+        document.querySelector('#study-reminder').textContent = item.reason;
+        const article = document.querySelector('#study-text');
+        article.replaceChildren();
+        for (const line of item.text.split('\n')) {
+          if (article.childNodes.length) article.append('\n');
+          const number = line.match(/^\d+ /);
+          if (number) {
+            const sup = document.createElement('sup');
+            sup.textContent = number[0];
+            article.append(sup);
+          }
+          article.append(line.slice(number?.[0].length ?? 0));
+        }
+        restoreNotes(item.notes);
+        notesStatus.textContent = '';
+        currentStudy = item;
+        studyIndex.hidden = true;
+        studyDetail.hidden = false;
+        article.scrollTop = 0;
+      } catch {
+        studyList.textContent = 'Couldn’t load studies on this device.';
+      }
+    }
+
+    function saveNotes() {
+      if (!currentStudy) return;
+      currentStudy.notes = studyNotes.innerHTML;
+      currentStudy.hasNotes = Boolean(studyNotes.textContent.trim());
+      try {
+        localStorage.setItem(studyPrefix + currentStudy.id, JSON.stringify(currentStudy));
+        notesStatus.textContent = 'Saved';
+      } catch {
+        notesStatus.textContent = 'Unsaved. Copy notes before leaving.';
+      }
+    }
+    studyNotes.addEventListener('input', saveNotes);
+    studyNotes.addEventListener('paste', event => {
+      event.preventDefault();
+      document.execCommand('insertText', false, event.clipboardData.getData('text/plain'));
+    });
+    studyNotes.addEventListener('drop', event => event.preventDefault());
+    studyNotes.addEventListener('click', event => {
+      const link = event.target.closest('a[href]');
+      if (!link) return;
+      event.preventDefault();
+      const url = safeStudyLink(link.href);
+      if (url) window.open(url, '_blank', 'noopener,noreferrer');
+    });
+    const notesTools = document.querySelector('#notes-tools');
+    notesTools.addEventListener('mousedown', event => event.preventDefault());
+    notesTools.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      studyNotes.focus({ preventScroll: true });
+      const selection = window.getSelection();
+      if (!selection.rangeCount || !studyNotes.contains(selection.getRangeAt(0).commonAncestorContainer)) return;
+      const { command, block } = button.dataset;
+      if (command) document.execCommand(command);
+      else if (block) {
+        const current = selection.anchorNode;
+        const element = current.nodeType === Node.TEXT_NODE ? current.parentElement : current;
+        const active = element.closest(block);
+        document.execCommand('formatBlock', false, active && studyNotes.contains(active) ? 'p' : block);
+      } else {
+        const range = selection.getRangeAt(0).cloneRange();
+        const input = window.prompt('Link address', 'https://');
+        if (!input) return;
+        const url = safeStudyLink(input.trim());
+        if (!url) {
+          notesStatus.textContent = 'Enter an http or https link.';
+          return;
+        }
+        studyNotes.focus({ preventScroll: true });
+        selection.removeAllRanges();
+        selection.addRange(range);
+        if (range.collapsed) {
+          const link = document.createElement('a');
+          link.href = url;
+          link.textContent = url;
+          range.insertNode(link);
+          range.setStartAfter(link);
+          range.collapse(true);
+        } else document.execCommand('createLink', false, url);
+      }
+      saveNotes();
+    });
+
+    document.querySelector('#copy-notes').addEventListener('click', async () => {
+      const item = currentStudy;
+      const text = studyNotes.innerText.trim();
+      if (!text) {
+        notesStatus.textContent = 'No notes to copy';
+        return;
+      }
+      try {
+        if (navigator.clipboard.write && window.ClipboardItem) {
+          await navigator.clipboard.write([new ClipboardItem({
+            'text/plain': new Blob([text], { type: 'text/plain' }),
+            'text/html': new Blob([studyNotes.innerHTML], { type: 'text/html' })
+          })]);
+        } else await navigator.clipboard.writeText(text);
+        if (currentStudy === item) notesStatus.textContent = 'Copied';
+      } catch {
+        if (currentStudy === item) notesStatus.textContent = 'Couldn’t copy notes';
+      }
+    });
+    studyTab.addEventListener('click', () => openMainPage('study'));
+    document.querySelector('#study-back').addEventListener('click', () => openMainPage('study'));
+
     function showMainPage(page, recitalKey) {
       const show = page === 'memorize';
       const reading = page === 'read';
@@ -2720,12 +3158,20 @@
       reader.hidden = !reading;
       memorizePage.hidden = !show;
       settingsPage.hidden = page !== 'settings';
-      for (const tab of [readTab, memorizeTab, settingsTab]) {
+      studyPage.hidden = page !== 'study';
+      if (studyPage.hidden) currentStudy = null;
+      if (studySave.open) studySave.close();
+      if (studyChoices.open) studyChoices.close();
+      for (const tab of [readTab, memorizeTab, studyTab, settingsTab]) {
         if (tab.id === page + '-tab') tab.setAttribute('aria-current', 'page');
         else tab.removeAttribute('aria-current');
       }
       window.scrollTo({ top: reading ? readerScrollPosition : 0, behavior: 'instant' });
-      if (reading) layoutVerseSelection();
+      if (reading) {
+        refreshStudyMarks();
+        layoutVerseSelection();
+      }
+      if (page === 'study') renderStudy();
       if (show) renderMemorizePage(recitalKey);
     }
 
@@ -2737,7 +3183,8 @@
 
     function restoreMainPage() {
       let page = window.location.hash.slice(2);
-      if (!['read', 'memorize', 'settings'].includes(page)) {
+      if (page.startsWith('study/')) page = 'study';
+      if (!['read', 'memorize', 'study', 'settings'].includes(page)) {
         page = 'read';
         window.history.replaceState(null, '', '#/read');
       }
@@ -3136,6 +3583,7 @@
       passage.setAttribute('aria-label', books.get(book.value).name + ' ' + chapter.value + ' (KJV)');
       passage.style.paddingBlock = '';
       passage.replaceChildren(selectionHighlight, ...paragraphs, selectionStart, selectionEnd, selectionActions);
+      refreshStudyMarks();
       updateChapterButtons();
       if (!reader.hidden) window.scrollTo(0, 0);
     }

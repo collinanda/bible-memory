@@ -441,10 +441,11 @@
     }
 
     .book-cover::before {
-      content: '✝';
-      color: #edda9c;
-      font: 1.25rem/1 Georgia, serif;
-      text-shadow: 0 1px 1px #24362b;
+      content: "";
+      width: 0.9rem;
+      height: 1.25rem;
+      background: #edda9c;
+      clip-path: polygon(40% 0, 60% 0, 60% 30%, 100% 30%, 100% 44%, 60% 44%, 60% 100%, 40% 100%, 40% 44%, 0 44%, 0 30%, 40% 30%);
     }
 
     .book-cover::after {

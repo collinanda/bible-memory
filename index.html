@@ -576,12 +576,12 @@
       return shape;
     }
 
-    function positionSelectionToolbar(first, bounds) {
+    function positionSelectionToolbar(first, last, bounds) {
       const headerBottom = document.querySelector('.selectors').getBoundingClientRect().bottom;
       const width = selectionActions.offsetWidth;
       const left = Math.max(0, Math.min(first.left - bounds.left, bounds.width - width));
       const above = first.top - selectionActions.offsetHeight - 24;
-      const top = first.top >= headerBottom && above < headerBottom ? first.bottom + 4 : above;
+      const top = above >= headerBottom ? above : last.bottom + 24;
       selectionActions.style.left = left + 'px';
       selectionActions.style.top = (top - bounds.top) + 'px';
     }
@@ -604,7 +604,7 @@
       selectionStart.style.top = (first.top - bounds.top) + 'px';
       selectionEnd.style.left = (last.right - bounds.left) + 'px';
       selectionEnd.style.top = (last.bottom - bounds.top) + 'px';
-      positionSelectionToolbar(first, bounds);
+      positionSelectionToolbar(first, last, bounds);
     }
 
     function exportSelection() {

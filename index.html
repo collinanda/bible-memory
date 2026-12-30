@@ -3284,7 +3284,7 @@
       studyReason.value = '';
       studyError.textContent = '';
       studySave.showModal();
-      studyReason.focus();
+      studySave.focus({ preventScroll: true });
     });
     document.querySelector('#study-cancel').addEventListener('click', () => studySave.close());
     document.querySelector('#study-form').addEventListener('submit', event => {

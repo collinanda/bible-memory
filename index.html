@@ -828,21 +828,39 @@
       top: calc(100% - 0.45rem);
       left: 0;
       z-index: 6;
-      width: min(20rem, calc(100vw - 2rem));
-      max-height: 45dvh;
+      width: min(23rem, calc(100vw - 2rem));
+      max-height: min(18rem, 45dvh);
       overflow-y: auto;
       overscroll-behavior: contain;
       background: #fffdf8;
       border: 1px solid #cfcbbe;
       border-radius: 0.8rem;
       box-shadow: 0 4px 16px #26382d20;
-      padding: 0.25rem 0.85rem;
-      font-size: 0.95rem;
+      padding: 0.6rem;
     }
-    #mastery-list details + details { border-top: 1px solid #e6e2d7; }
-    #mastery-list summary { cursor: pointer; padding: 0.75rem 0; }
-    #mastery-list p { margin: 0 0 0.75rem; font: 1.05rem/1.5 Georgia, serif; }
-    #mastery-list:empty::after { content: "No verses memorized yet."; display: block; padding: 0.65rem 0; }
+    #mastery-list:not([hidden]) {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.5rem;
+    }
+    #mastery-list button {
+      min-height: 44px;
+      padding: 0.5rem 1rem 0.5rem 0.65rem;
+      border: 0;
+      border-radius: 0.3rem 0 0 0.3rem;
+      background: #e2e9df;
+      color: #26382d;
+      font: 500 0.9rem/1.3 system-ui, sans-serif;
+      text-align: left;
+      overflow-wrap: anywhere;
+      clip-path: polygon(0 0, 100% 0, calc(100% - 0.5rem) 50%, 100% 100%, 0 100%);
+    }
+    #mastery-list button:is(:active, :focus-visible) {
+      background: #ccdac7;
+      outline: 2px solid #365543;
+      outline-offset: -3px;
+    }
+    #mastery-list:empty::after { grid-column: 1 / -1; content: "No verses memorized yet."; display: block; padding: 0.65rem 0; }
 
     .mastery-crown { display: inline-flex; }
     .mastery-crown[hidden] { display: none; }
@@ -1273,6 +1291,7 @@
     let chapters;
     let requestId = 0;
     let requestedChapter = 1;
+    let requestedBookmark = null;
     let autoScroll = null;
     let suppressScrollStopClick = false;
     let renderedVerses = [];
@@ -1604,7 +1623,7 @@
         verseToggle.blur();
       }
       await Promise.allSettled(verseMenu.getAnimations().map(animation => animation.finished));
-      if (verseMenu.inert && target?.isConnected) {
+      if (!reader.hidden && verseMenu.inert && target?.isConnected) {
         centerVerseStart(target);
 
         for (const animation of target.getAnimations()) animation.cancel();
@@ -1727,25 +1746,15 @@
         a.chapter - b.chapter || a.number - b.number);
       masteryList.replaceChildren();
       for (const { id, chapter, number } of verses) {
-        const row = document.createElement('details');
-        const label = document.createElement('summary');
-        label.textContent = (books.get(id)?.name || id) + ' ' + chapter + ':' + number;
-        const passage = document.createElement('p');
-        row.append(label, passage);
-        row.addEventListener('toggle', async () => {
-          if (!row.open || row.dataset.loaded) return;
-          passage.textContent = 'Loading…';
-          try {
-            const data = await fetchBook(id);
-            const blocks = data[chapter - 1].filter(Array.isArray);
-            passage.textContent = blocks.flat().filter(([verse]) => Number(verse) === number)
-              .map(([, text]) => text).join(' ');
-            if (passage.textContent) row.dataset.loaded = 'true';
-          } catch {
-            passage.textContent = 'Verse unavailable. Reopen to retry.';
-          }
+        const bookmark = document.createElement('button');
+        bookmark.type = 'button';
+        bookmark.textContent = (books.get(id)?.name || id) + ' ' + chapter + ':' + number;
+        bookmark.setAttribute('aria-label', 'Read ' + bookmark.textContent);
+        bookmark.addEventListener('click', () => {
+          openMainPage('read');
+          void loadSelection(chapter, { id, number });
         });
-        masteryList.append(row);
+        masteryList.append(bookmark);
       }
       masteryList.hidden = false;
       masteryList.scrollTop = 0;
@@ -3139,10 +3148,11 @@
       passage.textContent = 'Loading…';
     }
 
-    async function loadSelection(chapterNumber = 1) {
+    async function loadSelection(chapterNumber = 1, bookmark = null) {
       const currentRequest = ++requestId;
       const animated = useChapterFade();
       requestedChapter = chapterNumber;
+      requestedBookmark = bookmark;
       previousChapter.disabled = true;
       nextChapter.disabled = true;
       autoScrollButton.disabled = true;
@@ -3167,6 +3177,8 @@
           syncNavigator();
         }
 
+        if (currentRequest !== requestId) return;
+        if (bookmark) book.value = bookmark.id;
         const selected = books.get(book.value);
         if (animated && !bookFiles.has(selected.id)) showPassageLoading();
         const loaded = await fetchBook(selected.id);
@@ -3180,7 +3192,12 @@
         verse.disabled = false;
         verseToggle.disabled = false;
         await revealChapter(currentRequest, animated);
-        if (currentRequest === requestId) autoScrollButton.disabled = false;
+        if (currentRequest !== requestId) return;
+        autoScrollButton.disabled = false;
+        if (bookmark && !reader.hidden) {
+          verse.value = String(bookmark.number);
+          await jumpToVerse();
+        }
       } catch {
         if (currentRequest !== requestId) return;
         clearPassageFade();
@@ -3218,7 +3235,7 @@
         verseToggle.focus({ preventScroll: true });
       }
     });
-    retry.addEventListener('click', () => loadSelection(requestedChapter));
+    retry.addEventListener('click', () => loadSelection(requestedChapter, requestedBookmark));
     autoScrollButton.addEventListener('click', cycleAutoScroll);
     document.addEventListener('pointerdown', event => {
       suppressScrollStopClick = Boolean(autoScroll && !autoScrollButton.contains(event.target));

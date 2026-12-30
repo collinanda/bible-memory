@@ -716,6 +716,9 @@
     }
     #practice-guide::backdrop { background: #18291f55; }
     #practice-guide h2 { margin: 0; font: 1.45rem Georgia, serif; }
+    #practice-guide #guide-mode { margin-top: 0.85rem; }
+    #practice-guide #guide-mode label { padding: 0.55rem 0.75rem; }
+    #practice-guide #guide-mode label:has(:checked) { background: #e2e9df; }
     #practice-guide p { margin: 0.8rem 0; }
     #practice-guide .guide-example {
       padding: 0.75rem;
@@ -1058,6 +1061,11 @@
 
   <dialog id="practice-guide" aria-labelledby="guide-title">
     <h2 id="guide-title">Your first recital</h2>
+    <fieldset class="typing-settings" id="guide-mode">
+      <legend>How would you like to type?</legend>
+      <label>First letter of each word <input type="radio" name="guide-typing" value="initials"></label>
+      <label>Entire passage <input type="radio" name="guide-typing" value="full"></label>
+    </fieldset>
     <p id="guide-instruction"></p>
     <div class="guide-example">
       <span id="guide-initials"><b>I</b>n <b>t</b>he <b>b</b>eginning</span>
@@ -1065,7 +1073,7 @@
     </div>
     <p id="guide-example-text"></p>
     <p>More words disappear each round. Keep typing in order, even when the words are hidden.</p>
-    <p class="guide-settings" id="guide-settings"></p>
+    <p class="guide-settings">Change this anytime in Settings → Memorize.</p>
     <button class="memorize-save" type="button" id="guide-start">Start recital</button>
   </dialog>
 
@@ -1213,12 +1221,12 @@
     const memorizeTab = document.querySelector('#memorize-tab');
     const settingsPage = document.querySelector('#settings-page');
     const settingsTab = document.querySelector('#settings-tab');
-    const typingSettings = document.querySelector('.typing-settings');
+    const typingSettings = document.querySelector('#settings-page .typing-settings');
     const typingKey = 'bible-memory.typing';
     const fullTyping = typingSettings.querySelector('[value="full"]');
-    function saveTypingPreference(event) {
+    function saveTypingPreference(value) {
       try {
-        localStorage.setItem(typingKey, event.target.value);
+        localStorage.setItem(typingKey, value);
         document.querySelector('#settings-status').hidden = true;
       } catch {
         const status = document.querySelector('#settings-status');
@@ -1229,7 +1237,7 @@
     try {
       if (localStorage.getItem(typingKey) === 'full') fullTyping.checked = true;
     } catch { /* Keep the default when device storage is unavailable. */ }
-    typingSettings.addEventListener('change', saveTypingPreference);
+    typingSettings.addEventListener('change', event => saveTypingPreference(event.target.value));
     const readTab = document.querySelector('#read-tab');
     const memorizeForm = document.querySelector('#memorize-form');
     const memorizeFolder = document.querySelector('#memorize-folder');
@@ -2096,9 +2104,18 @@
       showPracticeGuide();
     }
 
+    const guideMode = document.querySelector('#guide-mode');
+    const guideFull = guideMode.querySelector('[value="full"]');
+
     function showPracticeGuide() {
       document.querySelector('#guide-start').textContent = pendingRecital ? 'Start recital' : 'Done';
-      const full = fullTyping.checked;
+      guideMode.querySelector(fullTyping.checked ? '[value="full"]' : '[value="initials"]').checked = true;
+      updateGuideExample();
+      practiceGuide.showModal();
+    }
+
+    function updateGuideExample() {
+      const full = guideFull.checked;
       document.querySelector('#guide-initials').hidden = full;
       document.querySelector('#guide-full').hidden = !full;
       document.querySelector('#guide-instruction').textContent = full
@@ -2107,14 +2124,15 @@
       document.querySelector('#guide-example-text').textContent = full
         ? 'Type “In the beginning” and press space. Capitalization and punctuation are optional.'
         : 'Press I, then T, then B. Each letter reveals a word. No spaces needed.';
-      document.querySelector('#guide-settings').textContent = full
-        ? 'Prefer first letters? Choose First letter of each word in Settings → Memorize.'
-        : 'Prefer typing every word? Choose Entire passage in Settings → Memorize.';
-      practiceGuide.showModal();
+
     }
 
+    guideMode.addEventListener('change', updateGuideExample);
     document.querySelector('#replay-guide').addEventListener('click', showPracticeGuide);
     document.querySelector('#guide-start').addEventListener('click', () => {
+      const choice = guideMode.querySelector(':checked').value;
+      typingSettings.querySelector('[value="' + choice + '"]').checked = true;
+      saveTypingPreference(choice);
       if (!pendingRecital) {
         practiceGuide.close();
         return;

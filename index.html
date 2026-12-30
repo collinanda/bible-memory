@@ -766,10 +766,30 @@
       autoScrollLevel.textContent = level || '';
     }
 
+    function paintAutoScroll(position) {
+      const scale = (window.devicePixelRatio || 1) * (window.visualViewport?.scale ?? 1);
+      const visualPosition = Math.round(position * scale) / scale;
+      const scrollPosition = Math.floor(visualPosition);
+      if (Math.floor(window.scrollY) !== scrollPosition) {
+        window.scrollTo({ top: scrollPosition, behavior: 'instant' });
+      }
+
+      // Keep the document scrolling natively and apply the remaining fraction on the text layer.
+      const remainder = window.scrollY - visualPosition;
+      passage.style.willChange = 'transform';
+      passage.style.transform = `translate3d(0, ${remainder}px, 0)`;
+    }
+
+    function clearAutoScrollPaint() {
+      passage.style.transform = '';
+      passage.style.willChange = '';
+    }
+
     function stopAutoScroll() {
       if (!autoScroll) return;
       cancelAnimationFrame(autoScroll.frame);
       autoScroll = null;
+      clearAutoScrollPaint();
       autoScrollNotice.hidden = true;
       updateAutoScrollButton();
     }
@@ -804,7 +824,8 @@
       } else {
         const root = document.scrollingElement;
         const bottom = root.scrollHeight - root.clientHeight;
-        if (window.scrollY >= bottom - 1) {
+        if (session.position >= bottom && window.scrollY >= bottom - 1) {
+          clearAutoScrollPaint();
           if (nextChapter.disabled) {
             stopAutoScroll();
             return;
@@ -815,7 +836,7 @@
         } else {
           const elapsed = session.lastTime === null ? 0 : Math.min(time - session.lastTime, 50);
           session.position = Math.min(bottom, session.position + autoScrollSpeeds[session.level] * elapsed / 1000);
-          window.scrollTo({ top: session.position, behavior: 'instant' });
+          paintAutoScroll(session.position);
         }
         session.lastTime = time;
       }
@@ -830,7 +851,8 @@
         }
         autoScroll.level++;
       } else {
-        autoScroll = { level: 0, position: window.scrollY, lastTime: null, deadline: null };
+        autoScroll = { level: 0, position: Math.max(0, window.scrollY), lastTime: null, deadline: null };
+        passage.style.willChange = 'transform';
         autoScroll.frame = requestAnimationFrame(scrollReadingPage);
       }
       updateAutoScrollButton();

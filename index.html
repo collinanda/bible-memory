@@ -189,6 +189,27 @@
 
     .chapter-buttons button:disabled { color: #a1a59b; }
 
+    .chapter-buttons .auto-scroll-button { position: relative; }
+    .auto-scroll-button svg { width: 21px; height: 21px; }
+    .auto-scroll-button[aria-pressed="true"] { background: #e2e9df; }
+    #auto-scroll-level {
+      position: absolute;
+      right: 4px;
+      bottom: 4px;
+      font: 0.65rem/1 system-ui, sans-serif;
+    }
+
+    .auto-scroll-notice {
+      position: absolute;
+      top: 100%;
+      right: 0;
+      padding: 0.45rem 0.65rem;
+      border: 1px solid #cfcbbe;
+      border-radius: 0.65rem;
+      background: #fffdf8;
+      font-size: 0.875rem;
+    }
+
     #passage { position: relative; isolation: isolate; font: 1.25rem/1.65 Georgia, serif; }
     #passage p { margin: 0 0 1em; }
 
@@ -353,7 +374,16 @@
       </div>
       <div class="chapter-buttons" role="group" aria-label="Chapter navigation">
         <button id="previous-chapter" type="button" aria-label="Previous chapter" disabled><span aria-hidden="true">‹</span></button>
+        <button class="auto-scroll-button" id="auto-scroll" type="button" aria-label="Start auto-scroll" aria-pressed="false" disabled>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 5h10M3 10h7M3 15h7M17 5v14m-4-4 4 4 4-4"/>
+          </svg>
+          <span id="auto-scroll-level" aria-hidden="true"></span>
+        </button>
         <button id="next-chapter" type="button" aria-label="Next chapter" disabled><span aria-hidden="true">›</span></button>
+      </div>
+      <div class="auto-scroll-notice" id="auto-scroll-notice" role="status" aria-atomic="true" hidden>
+        Next chapter in <span id="auto-scroll-seconds">5</span>s. Tap anywhere to cancel.
       </div>
     </div>
     <article id="passage" aria-label="Passage">
@@ -407,11 +437,18 @@
     const retry = document.querySelector('#retry');
     const previousChapter = document.querySelector('#previous-chapter');
     const nextChapter = document.querySelector('#next-chapter');
+    const autoScrollButton = document.querySelector('#auto-scroll');
+    const autoScrollLevel = document.querySelector('#auto-scroll-level');
+    const autoScrollNotice = document.querySelector('#auto-scroll-notice');
+    const autoScrollSeconds = document.querySelector('#auto-scroll-seconds');
+    const autoScrollSpeeds = [20, 35, 55];
     const books = new Map();
     const bookFiles = new Map();
     let chapters;
     let requestId = 0;
     let requestedChapter = 1;
+    let autoScroll = null;
+    let suppressScrollStopClick = false;
     let renderedVerses = [];
     let selectedVerses = new Set();
     let handleDrag = null;
@@ -718,6 +755,86 @@
       layoutVerseSelection();
     }
 
+
+    function updateAutoScrollButton() {
+      const level = autoScroll ? autoScroll.level + 1 : 0;
+      autoScrollButton.setAttribute('aria-pressed', String(level > 0));
+      autoScrollButton.setAttribute('aria-label', level
+        ? 'Auto-scroll speed ' + level + ' of ' + autoScrollSpeeds.length
+        : 'Start auto-scroll');
+      autoScrollLevel.textContent = level || '';
+    }
+
+    function stopAutoScroll() {
+      if (!autoScroll) return;
+      cancelAnimationFrame(autoScroll.frame);
+      autoScroll = null;
+      autoScrollNotice.hidden = true;
+      updateAutoScrollButton();
+    }
+
+    async function continueAutoScroll(session) {
+      autoScrollNotice.hidden = true;
+      await moveChapter(1);
+      if (autoScroll !== session) return;
+      if (chapter.disabled) {
+        stopAutoScroll();
+        return;
+      }
+      session.deadline = null;
+      session.lastTime = null;
+      session.position = window.scrollY;
+      session.frame = requestAnimationFrame(scrollReadingPage);
+    }
+
+    function scrollReadingPage(time) {
+      const session = autoScroll;
+      if (!session) return;
+
+      if (session.deadline !== null) {
+        const secondsLeft = Math.ceil((session.deadline - time) / 1000);
+        if (secondsLeft <= 0) {
+          void continueAutoScroll(session);
+          return;
+        }
+        if (autoScrollSeconds.textContent !== String(secondsLeft)) {
+          autoScrollSeconds.textContent = secondsLeft;
+        }
+      } else {
+        const root = document.scrollingElement;
+        const bottom = root.scrollHeight - root.clientHeight;
+        if (window.scrollY >= bottom - 1) {
+          if (nextChapter.disabled) {
+            stopAutoScroll();
+            return;
+          }
+          session.deadline = time + 5000;
+          autoScrollSeconds.textContent = '5';
+          autoScrollNotice.hidden = false;
+        } else {
+          const elapsed = session.lastTime === null ? 0 : Math.min(time - session.lastTime, 50);
+          session.position = Math.min(bottom, session.position + autoScrollSpeeds[session.level] * elapsed / 1000);
+          window.scrollTo({ top: session.position, behavior: 'instant' });
+        }
+        session.lastTime = time;
+      }
+      session.frame = requestAnimationFrame(scrollReadingPage);
+    }
+
+    function cycleAutoScroll() {
+      if (autoScroll) {
+        if (autoScroll.deadline !== null || autoScroll.level === autoScrollSpeeds.length - 1) {
+          stopAutoScroll();
+          return;
+        }
+        autoScroll.level++;
+      } else {
+        autoScroll = { level: 0, position: window.scrollY, lastTime: null, deadline: null };
+        autoScroll.frame = requestAnimationFrame(scrollReadingPage);
+      }
+      updateAutoScrollButton();
+    }
+
     function updateChapterButtons() {
       const atFirstBook = book.selectedIndex === 0;
       const atLastBook = book.selectedIndex === book.options.length - 1;
@@ -787,6 +904,7 @@
       requestedChapter = chapterNumber;
       previousChapter.disabled = true;
       nextChapter.disabled = true;
+      autoScrollButton.disabled = true;
       retry.hidden = true;
       chapter.disabled = true;
       verse.disabled = true;
@@ -819,6 +937,7 @@
         chapter.disabled = false;
         verse.disabled = false;
         verseToggle.disabled = false;
+        autoScrollButton.disabled = false;
       } catch {
         if (currentRequest !== requestId) return;
         passage.textContent = 'The passage couldn’t load.';
@@ -826,8 +945,14 @@
       }
     }
 
-    book.addEventListener('change', () => loadSelection());
-    chapter.addEventListener('change', renderChapter);
+    book.addEventListener('change', () => {
+      stopAutoScroll();
+      loadSelection();
+    });
+    chapter.addEventListener('change', () => {
+      stopAutoScroll();
+      renderChapter();
+    });
     verseToggle.addEventListener('click', event => {
       if (verseMenu.inert) {
         verse.value = '';
@@ -848,6 +973,28 @@
       }
     });
     retry.addEventListener('click', () => loadSelection(requestedChapter));
+    autoScrollButton.addEventListener('click', cycleAutoScroll);
+    document.addEventListener('pointerdown', event => {
+      suppressScrollStopClick = Boolean(autoScroll && !autoScrollButton.contains(event.target));
+      if (suppressScrollStopClick) {
+        stopAutoScroll();
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }, true);
+    document.addEventListener('click', event => {
+      const stoppedByPointer = suppressScrollStopClick && event.detail > 0;
+      suppressScrollStopClick = false;
+      if (stoppedByPointer || (autoScroll && !autoScrollButton.contains(event.target))) {
+        stopAutoScroll();
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }, true);
+    window.addEventListener('wheel', stopAutoScroll, { passive: true });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') stopAutoScroll();
+    });
     previousChapter.addEventListener('click', () => moveChapter(-1));
     nextChapter.addEventListener('click', () => moveChapter(1));
     document.querySelector('#copy-selection').addEventListener('click', () => copySelectedText(exportSelection().text));

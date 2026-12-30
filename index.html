@@ -932,12 +932,13 @@
         activePicker = { select, trigger, label };
         searchPicker.setAttribute('aria-label', 'Choose ' + label.toLowerCase());
         pickerInput.setAttribute('aria-label', 'Search ' + label.toLowerCase());
+        pickerInput.type = numeric ? 'text' : 'search';
         pickerInput.inputMode = numeric ? 'numeric' : 'search';
         pickerInput.value = '';
         renderPickerOptions();
         if (!searchPicker.matches(':popover-open')) searchPicker.showPopover();
         trigger.setAttribute('aria-expanded', 'true');
-        searchPicker.focus({ preventScroll: true });
+        pickerInput.focus({ preventScroll: true });
         positionSearchPicker();
       });
       sync();

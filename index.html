@@ -942,10 +942,26 @@
     }
     #study-save .folder-dialog-actions { justify-content: flex-end; margin-top: 1rem; }
     #study-cancel { background: transparent; }
-    #study-list button { padding: 0.9rem 0; border-bottom: 1px solid #ddd9ce; }
+    .study-row { position:relative; overflow:hidden; border-bottom:1px solid #ddd9ce; }
+    .study-row .saved-passage-button {
+      padding:0.9rem 0; touch-action:pan-y pinch-zoom; user-select:none; -webkit-user-select:none;
+      transform:translateX(var(--offset,0px));
+    }
+    .study-row.revealed { --offset:48px; }
+    .study-remove {
+      position:absolute; inset:0 auto 0 0; width:48px; border:0; padding:0;
+      color:#a23c39; background:transparent; font:1.55rem system-ui;
+      transform:translateX(calc(var(--offset,0px) - 48px));
+    }
+    @media (prefers-reduced-motion:no-preference) {
+      .study-row:not(.dragging) button { transition:transform 180ms ease-out; }
+    }
+    #delete-study-name { font-weight:600; overflow-wrap:anywhere; }
+    #study-delete button:disabled { opacity:0.45; }
+    #study-delete .negative-action { background:#a23c39; color:#fffdf8; }
     #study-list strong { font-weight: 550; }
     #study-list small { display: block; margin-top: 0.25rem; color: #606c62; overflow-wrap: anywhere; }
-    #study-list button::after { content: '›'; font-size: 1.3rem; }
+    #study-list .saved-passage-button::after { content: '›'; font-size: 1.3rem; }
     #study-text {
       display:flex; overflow-x:auto; scroll-snap-type:x mandatory;
       overscroll-behavior-x:contain; scrollbar-width:none;
@@ -1316,6 +1332,21 @@
       </div>
     </form>
     <p class="folder-dialog-status" id="folder-dialog-status" role="status"></p>
+  </dialog>
+  <dialog class="folder-dialog" id="study-delete" aria-labelledby="delete-study-title" aria-describedby="delete-study-name delete-study-warning">
+    <form>
+      <h2 id="delete-study-title">Delete study entry?</h2>
+      <p id="delete-study-name"></p>
+      <p id="delete-study-warning">This will permanently delete this entry and all its notes. You can’t undo this.</p>
+      <label>Type “delete” to confirm
+        <input autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+      </label>
+      <p role="alert" class="folder-dialog-status"></p>
+      <div class="folder-dialog-actions">
+        <button type="button" autofocus>Cancel</button>
+        <button type="submit" class="negative-action" disabled>Delete</button>
+      </div>
+    </form>
   </dialog>
   <dialog class="folder-dialog" id="study-save">
     <form id="study-form">
@@ -3309,6 +3340,106 @@
       showMainPage('study');
     }
 
+    const deleteStudy = document.querySelector('#study-delete');
+    const deleteInput = deleteStudy.querySelector('input');
+    const deleteConfirm = deleteStudy.querySelector('[type=submit]');
+    const deleteError = deleteStudy.querySelector('[role=alert]');
+    const confirmedDelete = () => deleteInput.value.trim().toLowerCase() === 'delete';
+    let pendingStudyId = null;
+    let revealedRow = null;
+
+    function revealRow(row) {
+      revealedRow?.classList.remove('revealed');
+      revealedRow = row;
+      row?.classList.add('revealed');
+    }
+
+    document.addEventListener('pointerdown', event => {
+      if (revealedRow && !revealedRow.contains(event.target)) revealRow(null);
+    });
+    deleteInput.addEventListener('input', () => { deleteConfirm.disabled = !confirmedDelete(); });
+    deleteStudy.querySelector('[type=button]').addEventListener('click', () => deleteStudy.close());
+    deleteStudy.addEventListener('close', () => {
+      pendingStudyId = null;
+      deleteInput.value = '';
+      deleteConfirm.disabled = true;
+      revealRow(null);
+    });
+    deleteStudy.querySelector('form').addEventListener('submit', event => {
+      event.preventDefault();
+      if (!deleteStudy.open || !pendingStudyId || !confirmedDelete()) return;
+      try {
+        localStorage.removeItem(studyPrefix + pendingStudyId);
+      } catch {
+        deleteError.textContent = 'Couldn’t delete this entry. Try again.';
+        return;
+      }
+      deleteStudy.close();
+      renderStudy();
+      refreshStudyMarks();
+    });
+
+    function swipeableStudyRow(item) {
+      const row = document.createElement('div');
+      row.className = 'study-row';
+      const button = studyRow(item);
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'study-remove';
+      remove.textContent = '×';
+      remove.setAttribute('aria-label', 'Delete ' + studySummary(item));
+      remove.addEventListener('focus', () => revealRow(row));
+      remove.addEventListener('blur', () => {
+        if (revealedRow === row && !deleteStudy.open) revealRow(null);
+      });
+      remove.addEventListener('click', () => {
+        pendingStudyId = item.id;
+        deleteStudy.querySelector('#delete-study-name').textContent = studySummary(item);
+        deleteError.textContent = '';
+        deleteInput.value = '';
+        deleteConfirm.disabled = true;
+        deleteStudy.showModal();
+      });
+      row.append(button, remove);
+      let start, dragged = false;
+      button.addEventListener('pointerdown', e => {
+        if (!e.isPrimary || e.button !== 0) return;
+        dragged = false;
+        start = { x:e.clientX, y:e.clientY, id:e.pointerId, offset:revealedRow === row ? 48 : 0 };
+      });
+      button.addEventListener('pointermove', e => {
+        if (start?.id !== e.pointerId) return;
+        const dx = e.clientX - start.x;
+        if (!dragged) {
+          if (Math.abs(dx) < 8) return;
+          if (Math.abs(dx) <= Math.abs(e.clientY - start.y)) { start = null; return; }
+          dragged = true;
+          button.setPointerCapture(e.pointerId);
+          row.classList.add('dragging');
+        }
+        row.style.setProperty('--offset', Math.max(0, Math.min(48, start.offset + dx)) + 'px');
+      });
+      function finish(e) {
+        if (start?.id !== e.pointerId) return;
+        if (dragged && e.type === 'pointerup') revealRow(start.offset + e.clientX - start.x > 24 ? row : null);
+        row.classList.remove('dragging');
+        row.style.removeProperty('--offset');
+        start = null;
+      }
+      button.addEventListener('pointerup', finish);
+      button.addEventListener('pointercancel', finish);
+      button.addEventListener('click', e => {
+        if ((dragged && e.detail) || revealedRow === row) {
+          e.stopImmediatePropagation();
+          if (!dragged) revealRow(null);
+        }
+      }, true);
+      row.addEventListener('keydown', e => {
+        if (e.key === 'Escape') { button.focus(); revealRow(null); }
+      });
+      return row;
+    }
+
     function studyRow(item) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -3426,7 +3557,7 @@
         const items = readStudies();
         const item = items.find(entry => entry.id === id);
         if (!item) {
-          studyList.replaceChildren(...items.map(studyRow));
+          studyList.replaceChildren(...items.map(swipeableStudyRow));
           if (!items.length) studyList.textContent = 'Select a passage in Read and tap the bookmark to save it here.';
           return;
         }
@@ -3572,6 +3703,7 @@
       studyPage.hidden = page !== 'study';
       if (studyPage.hidden) currentStudy = null;
       if (studySave.open) studySave.close();
+      if (deleteStudy.open) deleteStudy.close();
       if (studyChoices.open) studyChoices.close();
       if (linkDialog.open) linkDialog.close();
       for (const tab of [readTab, memorizeTab, studyTab, settingsTab]) {

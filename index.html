@@ -871,6 +871,15 @@
     .practice-retry { width: auto; padding: 0.4rem 0.8rem; }
 
     #study-save { width: min(22rem, calc(100% - 2rem)); }
+    .study-label { display: flex; align-items: center; flex-wrap: wrap; gap: 0.45rem; }
+    .optional-chip {
+      padding: 0.1rem 0.4rem;
+      color: #305443;
+      border: 1px solid currentColor;
+      border-radius: 0.45rem;
+      background: transparent;
+      font: 500 0.75rem/1.3 system-ui, sans-serif;
+    }
     #study-save .folder-dialog-actions { justify-content: flex-end; margin-top: 1rem; }
     #study-cancel { background: transparent; }
     #study-list button { padding: 0.9rem 0; border-bottom: 1px solid #ddd9ce; }
@@ -1236,7 +1245,8 @@
   <dialog class="folder-dialog" id="study-save">
     <form id="study-form">
       <h2 id="study-reference"></h2>
-      <label>Why study this? (optional)
+      <label>
+        <span class="study-label">Why study this? <span class="optional-chip">Optional</span></span>
         <input id="study-reason" type="text" placeholder="Add a reminder">
       </label>
       <p class="folder-dialog-status" role="alert" id="study-error"></p>

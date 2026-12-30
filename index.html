@@ -582,6 +582,62 @@
     .picker-options button:focus-visible { outline-offset: -2px; }
     .picker-options p { margin: 0.5rem; color: #636f65; }
 
+
+    .saved-passage-button {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      width: 100%;
+      min-height: 44px;
+      padding: 0 0.3rem 0 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+    }
+
+    .saved-passage-button svg { width: 1rem; height: 1rem; flex: 0 0 auto; color: #636f65; }
+    .practice-page { z-index: 4; }
+    .practice-page .reader { position: relative; }
+    .practice-prompt {
+      display: block;
+      min-height: 36px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: #636f65;
+      font: 0.875rem/1.35 system-ui, sans-serif;
+      text-align: left;
+    }
+
+    .practice-input {
+      position: absolute;
+      top: 3rem;
+      left: 1rem;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      opacity: 0;
+      pointer-events: none;
+      font-size: 1rem;
+    }
+
+    .practice-passage { color: #68756a; font: 1.25rem/1.65 Georgia, serif; }
+    .practice-passage p { margin: 0.75em 0; color: inherit; }
+    .practice-passage sup { margin-inline-end: 0.22em; font-size: 0.65em; line-height: 0; }
+    .practice-word.is-correct { color: #26382d; }
+    .practice-word.is-incorrect {
+      color: #a23c39;
+      background: #f5dfda;
+      border-radius: 0.12em;
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
+    }
+    .practice-status { margin: 0.5rem 0; font-size: 0.875rem; }
+    .practice-status:empty, .practice-prompt[hidden] { display: none; }
+
     .tabs {
       --tab-inset: 0.25rem;
       --tab-gap: 0.25rem;
@@ -739,6 +795,20 @@
     </div>
   </section>
 
+  <section class="memorize-collection memorize-page practice-page" id="practice-page" aria-labelledby="practice-title" hidden>
+    <div class="reader">
+      <header class="collection-header">
+        <button class="tab" id="practice-back" type="button" aria-label="Back to collection">‹</button>
+        <h1 id="practice-title"></h1>
+      </header>
+      <button class="practice-prompt" id="practice-prompt" type="button">Type the first letter of each word</button>
+      <input class="practice-input" id="practice-input" type="text" inputmode="text" autocomplete="off"
+        autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="First letter of each word">
+      <article class="practice-passage" id="practice-passage" aria-label="Practice passage"></article>
+      <p class="practice-status" id="practice-status" role="status"></p>
+    </div>
+  </section>
+
   <dialog class="folder-dialog" id="folder-dialog" aria-labelledby="folder-dialog-title">
     <h2 id="folder-dialog-title"></h2>
     <div id="folder-dialog-commands">
@@ -800,6 +870,13 @@
     const memorizeCollectionTitle = document.querySelector('#memorize-collection-title');
     const memorizeCollectionList = document.querySelector('#memorize-collection-list');
     const memorizeCollectionBack = document.querySelector('#memorize-collection-back');
+    const practicePage = document.querySelector('#practice-page');
+    const practiceTitle = document.querySelector('#practice-title');
+    const practicePrompt = document.querySelector('#practice-prompt');
+    const practicePassage = document.querySelector('#practice-passage');
+    const practiceInput = document.querySelector('#practice-input');
+    const practiceStatus = document.querySelector('#practice-status');
+    let practice = null;
     let openedBook = null;
     let closingBook = false;
     let bookTransition = null;
@@ -1221,6 +1298,151 @@
       }
     }
 
+
+    function firstLetter(text) {
+      return text.normalize('NFKD').toLowerCase().match(/\p{L}/u)?.[0];
+    }
+
+    function appendPracticeWords(paragraph, text, words) {
+      let offset = 0;
+      for (const match of text.matchAll(/\p{L}[\p{L}\p{M}]*(?:['’\-][\p{L}\p{M}]+)*/gu)) {
+        paragraph.append(text.slice(offset, match.index));
+        const word = document.createElement('span');
+        word.className = 'practice-word';
+        word.textContent = match[0];
+        paragraph.append(word);
+        words.push({ element: word, letter: firstLetter(match[0]) });
+        offset = match.index + match[0].length;
+      }
+      paragraph.append(text.slice(offset));
+    }
+
+    function renderPracticePassage(blocks, ranges) {
+      const words = [];
+      const paragraphs = [];
+      for (const block of blocks) {
+        if (typeof block === 'string') continue;
+        let paragraph;
+        let previousVerse;
+        for (const [number, text] of block) {
+          if (!ranges.some(([start, end]) => number >= start && number <= end)) continue;
+          if (number !== previousVerse + 1) {
+            paragraph = document.createElement('p');
+            paragraphs.push(paragraph);
+          } else {
+            paragraph.append(' ');
+          }
+          const label = document.createElement('sup');
+          label.textContent = number;
+          paragraph.append(label);
+          appendPracticeWords(paragraph, text, words);
+          previousVerse = number;
+        }
+      }
+      practicePassage.replaceChildren(...paragraphs);
+      return words;
+    }
+
+    function savedPracticeBlocks(text) {
+      return (text ?? '').split('\n\n').slice(1).map(paragraph =>
+        paragraph.split('\n').map(line => line.match(/^(\d+) (.+)$/))
+          .filter(Boolean).map(([, number, verse]) => [Number(number), verse]));
+    }
+
+    function keepPracticeWordInView() {
+      if (!practice) return;
+      const word = practice.words[practice.index]?.element;
+      if (!word) return;
+      const bottom = practicePage.getBoundingClientRect().bottom - 72;
+      const wordBottom = word.getBoundingClientRect().bottom;
+      if (wordBottom > bottom) practicePage.scrollBy({ top: wordBottom - bottom, behavior: 'instant' });
+    }
+
+    function sizePracticePage() {
+      if (!practice || !window.visualViewport) return;
+      practicePage.style.height = window.visualViewport.height + 'px';
+      practicePage.style.top = window.visualViewport.offsetTop + 'px';
+      keepPracticeWordInView();
+    }
+
+    function scorePracticeLetters(letters) {
+      if (!practice) return;
+      if (practice.loading) {
+        practice.pending.push(...letters);
+        return;
+      }
+
+      for (const letter of letters) {
+        const word = practice.words[practice.index];
+        if (!word) break;
+        const correct = letter === word.letter;
+        word.element.classList.add(correct ? 'is-correct' : 'is-incorrect');
+        if (!correct) navigator.vibrate?.(45);
+        practice.index++;
+      }
+
+      if (practice.index === practice.words.length) {
+        practiceStatus.textContent = 'Passage complete.';
+        practicePrompt.hidden = true;
+        practiceInput.blur();
+      } else {
+        keepPracticeWordInView();
+      }
+    }
+
+    function focusPracticeInput() {
+      if (practice && (practice.loading || practice.index < practice.words.length)) {
+        practiceInput.focus({ preventScroll: true });
+      }
+    }
+
+    async function openPractice(entry, trigger) {
+      const session = { trigger, words: [], index: 0, loading: true, pending: [] };
+      practice = session;
+      practiceTitle.textContent = entry.reference;
+      practiceInput.value = '';
+      practicePrompt.hidden = false;
+      practiceStatus.textContent = '';
+      practicePassage.textContent = 'Loading…';
+      memorizeCollection.inert = true;
+      practicePage.hidden = false;
+      practicePage.scrollTop = 0;
+      // Focus within the tap so iOS can show its keyboard.
+      focusPracticeInput();
+      sizePracticePage();
+
+      let data;
+      try {
+        const book = await fetchBook(entry.book);
+        data = book[entry.chapter - 1];
+      } catch {
+        data = savedPracticeBlocks(entry.text);
+      }
+      if (practice !== session) return;
+      session.loading = false;
+      session.words = renderPracticePassage(data ?? savedPracticeBlocks(entry.text), entry.ranges);
+      if (!session.words.length) {
+        practiceStatus.textContent = 'This passage couldn’t be loaded.';
+        practicePrompt.hidden = true;
+        practiceInput.blur();
+        return;
+      }
+      scorePracticeLetters(session.pending);
+      session.pending = [];
+    }
+
+    function closePractice(restoreFocus = true) {
+      if (!practice) return;
+      const { trigger } = practice;
+      practice = null;
+      practiceInput.blur();
+      practicePage.hidden = true;
+      practicePage.style.height = '';
+      practicePage.style.top = '';
+      memorizeCollection.inert = false;
+      if (restoreFocus) trigger.focus({ preventScroll: true });
+    }
+
     async function openMemorizeFolder(button, folder, entries) {
       if (openedBook) return;
       openedBook = button;
@@ -1228,7 +1450,13 @@
       const list = document.createElement('ul');
       for (const entry of entries) {
         const item = document.createElement('li');
-        item.textContent = entry.reference;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'saved-passage-button';
+        button.append(document.createTextNode(entry.reference));
+        button.insertAdjacentHTML('beforeend', '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>');
+        button.addEventListener('click', () => openPractice(entry, button));
+        item.append(button);
         list.append(item);
       }
       memorizeCollectionList.replaceChildren(list);
@@ -1240,6 +1468,7 @@
     }
 
     function dismissMemorizeFolder() {
+      closePractice(false);
       openedBook = null;
       closingBook = false;
       memorizeCollection.hidden = true;
@@ -1553,7 +1782,8 @@
 
     function showMemorizePage(show) {
       if (show === !memorizePage.hidden) {
-        if (show && openedBook) void returnToMemorizeShelf();
+        if (show && practice) closePractice();
+        else if (show && openedBook) void returnToMemorizeShelf();
         return;
       }
       if (!show) dismissMemorizeFolder();
@@ -2100,9 +2330,22 @@
     folderCancel.addEventListener('click', () => folderDialog.close());
     folderForm.addEventListener('submit', editMemorizeFolder);
     folderDialog.addEventListener('close', () => folderMenuTrigger?.focus({ preventScroll: true }));
+    document.querySelector('#practice-back').addEventListener('click', () => closePractice());
+    practicePrompt.addEventListener('click', focusPracticeInput);
+    practicePassage.addEventListener('click', focusPracticeInput);
+    practiceInput.addEventListener('input', event => {
+      if (event.isComposing) return;
+      const letters = Array.from(practiceInput.value).map(firstLetter).filter(Boolean);
+      practiceInput.value = '';
+      if (letters.length) scorePracticeLetters(letters);
+    });
+    window.visualViewport?.addEventListener('resize', sizePracticePage);
+    window.visualViewport?.addEventListener('scroll', sizePracticePage);
     memorizeCollectionBack.addEventListener('click', returnToMemorizeShelf);
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && openedBook) void returnToMemorizeShelf();
+      if (event.key !== 'Escape') return;
+      if (practice) closePractice();
+      else if (openedBook) void returnToMemorizeShelf();
     });
     memorizeTab.addEventListener('click', () => showMemorizePage(true));
     readTab.addEventListener('click', () => showMemorizePage(false));

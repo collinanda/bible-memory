@@ -160,7 +160,7 @@
       pointer-events: none;
     }
 
-    .verse-menu select {
+    .verse-menu select, .verse-menu .picker-trigger {
       -webkit-appearance: none;
       appearance: none;
       min-width: 2.75rem;
@@ -325,7 +325,7 @@
     .memorize-form-header > svg { width: 22px; margin-right: 0.5rem; }
     .memorize-form label { display: grid; gap: 0.25rem; margin-bottom: 0.5rem; }
 
-    .memorize-form select, .memorize-form input {
+    .memorize-form select, .memorize-form input, .memorize-form .picker-trigger {
       width: 100%;
       min-height: 38px;
       padding: 0.3rem 0.45rem;
@@ -511,6 +511,76 @@
     .folder-dialog .negative-action, .folder-dialog-status { color: #a23c39; }
     .folder-dialog-status { margin: 0; font-size: 0.9rem; }
     .folder-dialog-status:not(:empty) { margin-top: 0.55rem; }
+
+
+    .selector-field .picker-trigger {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .selector-field:has(.picker-trigger:focus-visible) {
+      outline: none;
+      background-color: #eeebe2;
+    }
+
+    .verse-menu .picker-trigger { text-align: left; }
+    .memorize-form .picker-trigger { position: relative; padding-right: 1.4rem; text-align: left; }
+    .memorize-form .picker-trigger::after {
+      content: "";
+      position: absolute;
+      right: 0.65rem;
+      top: 46%;
+      width: 0.38rem;
+      height: 0.38rem;
+      border: solid currentColor;
+      border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg);
+    }
+
+    .picker-search {
+      position: fixed;
+      inset: auto;
+      margin: 0;
+      padding: 0.35rem;
+      border: 1px solid #cfcbbe;
+      border-radius: 0.65rem;
+      background: #fffdf8;
+      color: #26382d;
+      box-shadow: 0 0.25rem 0.85rem #26382d22;
+    }
+
+    .picker-search:popover-open { display: flex; flex-direction: column; gap: 0.25rem; }
+    .picker-search input {
+      flex: 0 0 auto;
+      width: 100%;
+      min-height: 40px;
+      padding: 0.45rem 0.55rem;
+      border: 1px solid #ddd9ce;
+      border-radius: 0.45rem;
+      color: inherit;
+      background: #faf8f1;
+      font: 1rem system-ui, sans-serif;
+    }
+
+    .picker-options { overflow-y: auto; overscroll-behavior: contain; }
+    .picker-options button {
+      display: block;
+      width: 100%;
+      min-height: 42px;
+      padding: 0.35rem 0.55rem;
+      border: 0;
+      border-radius: 0.35rem;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+    }
+    .picker-options button[aria-current="true"] { background: #e2e9df; }
+    .picker-options button:focus-visible { outline-offset: -2px; }
+    .picker-options p { margin: 0.5rem; color: #636f65; }
 
     .tabs {
       --tab-inset: 0.25rem;
@@ -704,6 +774,10 @@
     </button>
   </nav>
 
+  <div class="picker-search" id="picker-search" role="dialog" tabindex="-1" popover>
+    <input id="picker-input" type="search" placeholder="Search" autocomplete="off">
+    <div class="picker-options" id="picker-options"></div>
+  </div>
   <script>
     const book = document.querySelector('#book');
     const chapter = document.querySelector('#chapter');
@@ -755,6 +829,10 @@
     const memorizeFields = memorizeForm.querySelector('.memorize-fields');
     let memorizeFormAnimations = [];
     let readerScrollPosition = 0;
+    const searchPicker = document.querySelector('#picker-search');
+    const pickerInput = document.querySelector('#picker-input');
+    const pickerOptions = document.querySelector('#picker-options');
+    let activePicker = null;
     const retry = document.querySelector('#retry');
     const previousChapter = document.querySelector('#previous-chapter');
     const nextChapter = document.querySelector('#next-chapter');
@@ -775,6 +853,129 @@
     let handleDrag = null;
     let verseMenuOpenedWithKeyboard = false;
     let passageFade = null;
+
+
+    function syncPickerTrigger(select, trigger, label) {
+      trigger.disabled = select.disabled;
+      const option = select.selectedOptions[0];
+      const value = option?.disabled ? '' : option?.textContent;
+      trigger.textContent = value || '—';
+      trigger.setAttribute('aria-label', value ? label + ', ' + value : label);
+    }
+
+    function positionSearchPicker() {
+      if (!activePicker || !searchPicker.matches(':popover-open')) return;
+      const anchor = activePicker.trigger.getBoundingClientRect();
+      const viewport = window.visualViewport;
+      const topEdge = viewport?.offsetTop ?? 0;
+      const bottomEdge = topEdge + (viewport?.height ?? window.innerHeight);
+      const leftEdge = viewport?.offsetLeft ?? 0;
+      const viewportWidth = viewport?.width ?? window.innerWidth;
+      const width = Math.min(viewportWidth - 16, Math.max(210, anchor.width));
+      const below = bottomEdge - anchor.bottom - 12;
+      const above = anchor.top - topEdge - 12;
+      const opensAbove = below < 210 && above > below;
+      searchPicker.style.width = width + 'px';
+      searchPicker.style.maxHeight = Math.max(90, Math.min(320, opensAbove ? above : below)) + 'px';
+      searchPicker.style.left = Math.max(leftEdge + 8, Math.min(anchor.left, leftEdge + viewportWidth - width - 8)) + 'px';
+      searchPicker.style.top = (opensAbove ? anchor.top - searchPicker.offsetHeight - 4 : anchor.bottom + 4) + 'px';
+    }
+
+    function renderPickerOptions() {
+      if (!activePicker) return;
+      const { select, trigger, label } = activePicker;
+      const query = pickerInput.value.trim().toLocaleLowerCase();
+      const matches = Array.from(select.options).filter(option =>
+        !option.disabled && option.textContent.toLocaleLowerCase().includes(query));
+      const choices = matches.map(option => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = option.textContent;
+        if (option.selected) button.setAttribute('aria-current', 'true');
+        button.addEventListener('click', event => {
+          const changed = select.value !== option.value;
+          select.value = option.value;
+          syncPickerTrigger(select, trigger, label);
+          searchPicker.hidePopover();
+          if (event.detail === 0) trigger.focus({ preventScroll: true });
+          if (changed) select.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        return button;
+      });
+      if (!choices.length) {
+        const empty = document.createElement('p');
+        empty.textContent = 'No matches';
+        choices.push(empty);
+      }
+      pickerOptions.replaceChildren(...choices);
+      pickerOptions.scrollTop = 0;
+      positionSearchPicker();
+    }
+
+    function enhancePicker(select, label, numeric = false) {
+      const trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.className = 'picker-trigger';
+      trigger.id = select.id + '-trigger';
+      trigger.setAttribute('aria-haspopup', 'dialog');
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.setAttribute('aria-controls', 'picker-search');
+      select.after(trigger);
+      for (const fieldLabel of select.labels) fieldLabel.htmlFor = trigger.id;
+      select.hidden = true;
+
+      const sync = () => syncPickerTrigger(select, trigger, label);
+      new MutationObserver(sync).observe(select, { childList: true, attributes: true, attributeFilter: ['disabled'] });
+      select.addEventListener('change', sync);
+      trigger.addEventListener('click', () => {
+        activePicker?.trigger.setAttribute('aria-expanded', 'false');
+        activePicker = { select, trigger, label };
+        searchPicker.setAttribute('aria-label', 'Choose ' + label.toLowerCase());
+        pickerInput.setAttribute('aria-label', 'Search ' + label.toLowerCase());
+        pickerInput.inputMode = numeric ? 'numeric' : 'search';
+        pickerInput.value = '';
+        renderPickerOptions();
+        if (!searchPicker.matches(':popover-open')) searchPicker.showPopover();
+        trigger.setAttribute('aria-expanded', 'true');
+        searchPicker.focus({ preventScroll: true });
+        positionSearchPicker();
+      });
+      sync();
+      return sync;
+    }
+
+    const refreshPickers = new Map();
+    if (typeof searchPicker.showPopover === 'function') {
+      for (const [select, label, numeric] of [[book, 'Book'], [chapter, 'Chapter', true], [verse, 'Verse', true], [memorizeFolder, 'Collection']]) {
+        refreshPickers.set(select, enhancePicker(select, label, numeric));
+      }
+      pickerInput.addEventListener('input', renderPickerOptions);
+      searchPicker.addEventListener('toggle', event => {
+        if (event.newState === 'closed') {
+          activePicker?.trigger.setAttribute('aria-expanded', 'false');
+          activePicker = null;
+        }
+      });
+      searchPicker.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+          const trigger = activePicker?.trigger;
+          searchPicker.hidePopover();
+          trigger?.focus({ preventScroll: true });
+          event.preventDefault();
+          event.stopPropagation();
+        } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          const choices = Array.from(pickerOptions.querySelectorAll('button'));
+          const index = choices.indexOf(document.activeElement);
+          if (!choices.length) return;
+          const next = index < 0 ? 0 : Math.min(choices.length - 1, Math.max(0, index + (event.key === 'ArrowDown' ? 1 : -1)));
+          choices[next].focus();
+          event.preventDefault();
+        }
+      });
+      window.addEventListener('resize', positionSearchPicker);
+      window.addEventListener('scroll', positionSearchPicker, { passive: true });
+      window.visualViewport?.addEventListener('resize', positionSearchPicker);
+    }
 
     async function readJson(path) {
       const response = await fetch(path);
@@ -803,6 +1004,7 @@
     function syncNavigator() {
       for (const field of [book, chapter]) {
         field.previousElementSibling.textContent = field.selectedOptions[0]?.textContent ?? '';
+        refreshPickers.get(field)?.();
       }
     }
 
@@ -1236,6 +1438,7 @@
       selectionActions.classList.add('is-saving');
       memorizeForm.hidden = false;
       updateCollectionNameField();
+      refreshPickers.get(memorizeFolder)?.();
       keepMemorizeFormInView();
       animateMemorizeForm(before, brainBefore, previousScroll);
       if (event.detail === 0) memorizeFolder.focus({ preventScroll: true });
@@ -1838,13 +2041,14 @@
     verseToggle.addEventListener('click', event => {
       if (verseMenu.inert) {
         verse.value = '';
+        refreshPickers.get(verse)?.();
         verseMenuOpenedWithKeyboard = event.detail === 0;
       }
       setVerseMenu(verseMenu.inert);
     });
     verse.addEventListener('change', jumpToVerse);
     document.addEventListener('pointerdown', event => {
-      if (!verseMenu.inert && !verseMenu.contains(event.target) && !verseToggle.contains(event.target)) {
+      if (!verseMenu.inert && !verseMenu.contains(event.target) && !verseToggle.contains(event.target) && !(activePicker?.select === verse && searchPicker.contains(event.target))) {
         setVerseMenu(false);
       }
     });

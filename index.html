@@ -1119,6 +1119,7 @@
       <label>First letter of each word <input type="radio" name="typing" value="initials" checked></label>
       <label>Entire passage <input type="radio" name="typing" value="full"></label>
       <p>When typing the entire passage, press space after each word. Capitalization and punctuation are optional.</p>
+      <button type="button" id="replay-guide" class="memorize-save">Replay walkthrough</button>
       <p id="settings-status" role="status" hidden></p>
     </fieldset>
   </main>
@@ -2092,6 +2093,11 @@
     function beginRecital(entry, trigger) {
       if (guideSeen) return openPractice(entry, trigger);
       pendingRecital = { entry, trigger };
+      showPracticeGuide();
+    }
+
+    function showPracticeGuide() {
+      document.querySelector('#guide-start').textContent = pendingRecital ? 'Start recital' : 'Done';
       const full = fullTyping.checked;
       document.querySelector('#guide-initials').hidden = full;
       document.querySelector('#guide-full').hidden = !full;
@@ -2107,8 +2113,12 @@
       practiceGuide.showModal();
     }
 
+    document.querySelector('#replay-guide').addEventListener('click', showPracticeGuide);
     document.querySelector('#guide-start').addEventListener('click', () => {
-      if (!pendingRecital) return;
+      if (!pendingRecital) {
+        practiceGuide.close();
+        return;
+      }
       const { entry, trigger } = pendingRecital;
       pendingRecital = null;
       practiceGuide.close();
@@ -2593,6 +2603,7 @@
         return;
       }
       if ((reading && !reader.hidden) || (page === 'settings' && !settingsPage.hidden)) return;
+      if (!settingsPage.hidden && practiceGuide.open) practiceGuide.close();
       if (!memorizePage.hidden) {
         setShelfEditing(false);
         dismissMemorizeFolder();

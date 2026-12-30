@@ -686,7 +686,7 @@
     </div>
     <form id="edit-folder-form" hidden>
       <label id="edit-folder-field">Collection title <input id="edit-folder-name" type="text" autocomplete="off"></label>
-      <p id="delete-folder-notice" hidden>Saved passages will move to Unfiled.</p>
+      <p id="delete-folder-notice" hidden>This permanently deletes the passages saved in this collection.</p>
       <div class="folder-dialog-actions">
         <button type="submit" id="folder-edit-confirm">Save title</button>
         <button type="button" id="folder-edit-cancel">Cancel</button>
@@ -1112,14 +1112,15 @@
           ? library.folders.filter(name => name !== folderToEdit)
           : library.folders.map(name => name === folderToEdit ? title : name);
 
-        const existing = new Set(library.passages.filter(entry => entry.folder !== folderToEdit).map(entry => entry.key));
-        library.passages = library.passages.flatMap(entry => {
-          if (entry.folder !== folderToEdit) return [entry];
-          const key = memorizePassageKey(entry.book, entry.chapter, entry.ranges, title);
-          if (existing.has(key)) return [];
-          existing.add(key);
-          return [{ ...entry, key, folder: title }];
-        });
+        if (deleting) {
+          library.passages = library.passages.filter(entry => entry.folder !== folderToEdit);
+        } else {
+          library.passages = library.passages.map(entry => {
+            if (entry.folder !== folderToEdit) return entry;
+            const key = memorizePassageKey(entry.book, entry.chapter, entry.ranges, title);
+            return { ...entry, key, folder: title };
+          });
+        }
         localStorage.setItem('bible-memory.memorize.v1', JSON.stringify(library));
         folderMenuTrigger = null;
         folderDialog.close();

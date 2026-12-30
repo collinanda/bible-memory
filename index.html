@@ -643,8 +643,37 @@
     .practice-word.is-missing > span { visibility: hidden; }
 
     .practice-status { margin: 0.75rem 0 0.5rem; font-size: 0.95rem; }
-    .practice-next { width: auto; padding: 0.45rem 0.85rem; }
-    .practice-next[hidden] { display: none; }
+    .practice-encouragement {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      max-height: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: #f6f3eb;
+      color: #26382d;
+    }
+
+    .practice-encouragement button {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.6rem;
+      width: 100%;
+      height: 100%;
+      padding: 33dvh 1rem 1rem;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: 1.4rem/1.35 Georgia, serif;
+      text-align: center;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .practice-encouragement-hint { color: #636f65; font: 0.875rem/1.3 system-ui, sans-serif; }
     .practice-status:empty, .practice-prompt[hidden] { display: none; }
 
     .tabs {
@@ -815,9 +844,15 @@
         autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="First letter of each word">
       <article class="practice-passage" id="practice-passage" aria-label="Practice passage"></article>
       <p class="practice-status" id="practice-status" role="status"></p>
-      <button class="memorize-save practice-next" id="practice-next" type="button" hidden>Start round 2</button>
     </div>
   </section>
+
+  <dialog class="practice-encouragement" id="practice-encouragement" aria-labelledby="practice-encouragement-message">
+    <button type="button" id="practice-next">
+      <span id="practice-encouragement-message"></span>
+      <span class="practice-encouragement-hint">Tap anywhere to start round 2</span>
+    </button>
+  </dialog>
 
   <dialog class="folder-dialog" id="folder-dialog" aria-labelledby="folder-dialog-title">
     <h2 id="folder-dialog-title"></h2>
@@ -887,6 +922,8 @@
     const practiceInput = document.querySelector('#practice-input');
     const practiceStatus = document.querySelector('#practice-status');
     const practiceNext = document.querySelector('#practice-next');
+    const practiceEncouragement = document.querySelector('#practice-encouragement');
+    const practiceEncouragementMessage = document.querySelector('#practice-encouragement-message');
     let practice = null;
     let openedBook = null;
     let closingBook = false;
@@ -1390,11 +1427,16 @@
     function finishPracticeRound() {
       const percentage = Math.round(100 * practice.correct / practice.targets.length);
       const encouragement = percentage >= 80 ? 'Great work!' : 'Keep going!';
-      practiceStatus.textContent = encouragement + ' ' + percentage + '% correct in round ' + practice.round + '.';
+      const score = encouragement + ' ' + percentage + '% correct.';
       practicePrompt.hidden = true;
-      practiceNext.hidden = practice.round !== 1;
       practiceInput.blur();
-      practicePage.scrollTop = practicePage.scrollHeight;
+      if (practice.round === 1) {
+        practiceEncouragementMessage.textContent = score;
+        practiceEncouragement.showModal();
+      } else {
+        practiceStatus.textContent = score;
+        practicePage.scrollTop = practicePage.scrollHeight;
+      }
     }
 
     function startMissingWordRound() {
@@ -1416,7 +1458,7 @@
         }
       }
       practiceStatus.textContent = '';
-      practiceNext.hidden = true;
+      practiceEncouragement.close();
       practicePrompt.textContent = 'Type the first letter of each missing word';
       practicePrompt.hidden = false;
       practicePage.scrollTop = 0;
@@ -1467,7 +1509,6 @@
       practiceInput.value = '';
       practicePrompt.textContent = 'Type the first letter of each word';
       practicePrompt.hidden = false;
-      practiceNext.hidden = true;
       practiceStatus.textContent = '';
       practicePassage.textContent = 'Loading…';
       memorizeCollection.inert = true;
@@ -1504,6 +1545,7 @@
       practice = null;
       practiceInput.blur();
       practicePage.hidden = true;
+      if (practiceEncouragement.open) practiceEncouragement.close();
       practicePage.style.height = '';
       practicePage.style.top = '';
       memorizeCollection.inert = false;

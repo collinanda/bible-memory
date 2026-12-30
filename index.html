@@ -1446,8 +1446,8 @@
       practice.round = 2;
       practice.index = 0;
       practice.correct = 0;
-      practice.targets = missingPracticeWords(practice.words);
-      const missing = new Set(practice.targets);
+      practice.targets = practice.words;
+      const missing = new Set(missingPracticeWords(practice.words));
 
       for (const word of practice.words) {
         word.element.classList.remove('is-correct', 'is-incorrect');
@@ -1459,7 +1459,7 @@
       }
       practiceStatus.textContent = '';
       practiceEncouragement.close();
-      practicePrompt.textContent = 'Type the first letter of each missing word';
+      practicePrompt.textContent = 'Type the first letter of every word, including the blanks';
       practicePrompt.hidden = false;
       practicePage.scrollTop = 0;
       focusPracticeInput();

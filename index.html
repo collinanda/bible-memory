@@ -1284,6 +1284,19 @@
     </section>
   </main>
 
+  <dialog class="folder-dialog" id="link-dialog" aria-label="Add link">
+    <form id="link-form">
+      <label>Link address
+        <input id="link-address" type="url" required placeholder="https://" autocomplete="off" autofocus>
+      </label>
+      <p class="folder-dialog-status" id="link-error" role="alert"></p>
+      <div class="folder-dialog-actions">
+        <button type="button" id="link-cancel">Cancel</button>
+        <button type="submit">Add link</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="study-choices" class="folder-dialog">
     <h2>Study notes</h2>
     <div id="study-matches"></div>
@@ -1337,6 +1350,27 @@
     <div class="picker-options" id="picker-options"></div>
   </div>
   <script>
+    // Backdrop taps target the dialog itself, as do taps on its inner padding.
+    function onBackdrop(dialog, event) {
+      if (event.target !== dialog) return false;
+      const rect = dialog.getBoundingClientRect();
+      return event.clientX < rect.left || event.clientX > rect.right ||
+        event.clientY < rect.top || event.clientY > rect.bottom;
+    }
+
+    for (const dialog of document.querySelectorAll('dialog')) {
+      let startedOutside = false;
+      dialog.addEventListener('pointerdown', event => {
+        startedOutside = onBackdrop(dialog, event);
+      });
+      dialog.addEventListener('pointercancel', () => { startedOutside = false; });
+      dialog.addEventListener('click', event => {
+        const dismiss = startedOutside && onBackdrop(dialog, event);
+        startedOutside = false;
+        if (dismiss && dialog.open) dialog.close();
+      });
+    }
+
     const book = document.querySelector('#book');
     const chapter = document.querySelector('#chapter');
     const verse = document.querySelector('#verse');
@@ -2344,7 +2378,9 @@
       } catch { /* The in-memory flag still applies for this visit. */ }
       openPractice(entry, trigger);
     });
-    practiceGuide.addEventListener('cancel', () => { pendingRecital = null; });
+    practiceGuide.addEventListener('close', () => {
+      if (!practiceGuide.open) pendingRecital = null;
+    });
 
     async function openPractice(entry, trigger) {
       const session = { full: fullTyping.checked, entry, trigger, words: [], targets: [], round: 1, correct: 0, index: 0, loading: true, pending: [] };
@@ -3090,26 +3126,45 @@
         const active = element.closest(block);
         document.execCommand('formatBlock', false, active && studyNotes.contains(active) ? 'p' : block);
       } else {
-        const range = selection.getRangeAt(0).cloneRange();
-        const input = window.prompt('Link address', 'https://');
-        if (!input) return;
-        const url = safeStudyLink(input.trim());
-        if (!url) {
-          notesStatus.textContent = 'Enter an http or https link.';
-          return;
-        }
-        studyNotes.focus({ preventScroll: true });
-        selection.removeAllRanges();
-        selection.addRange(range);
-        if (range.collapsed) {
-          const link = document.createElement('a');
-          link.href = url;
-          link.textContent = url;
-          range.insertNode(link);
-          range.setStartAfter(link);
-          range.collapse(true);
-        } else document.execCommand('createLink', false, url);
+        linkRange = selection.getRangeAt(0).cloneRange();
+        linkAddress.value = 'https://';
+        linkError.textContent = '';
+        linkDialog.showModal();
+        return;
       }
+      saveNotes();
+    });
+
+    const linkDialog = document.querySelector('#link-dialog');
+    const linkAddress = document.querySelector('#link-address');
+    const linkError = document.querySelector('#link-error');
+    let linkRange = null;
+    document.querySelector('#link-cancel').addEventListener('click', () => linkDialog.close());
+    linkDialog.addEventListener('close', () => {
+      if (!linkDialog.open) linkRange = null;
+    });
+    document.querySelector('#link-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const url = safeStudyLink(linkAddress.value.trim());
+      if (!url) {
+        linkError.textContent = 'Enter an http or https link.';
+        return;
+      }
+      const range = linkRange;
+      linkDialog.close();
+      if (!range || !studyNotes.contains(range.commonAncestorContainer)) return;
+      studyNotes.focus({ preventScroll: true });
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      if (range.collapsed) {
+        const link = document.createElement('a');
+        link.href = url;
+        link.textContent = url;
+        range.insertNode(link);
+        range.setStartAfter(link);
+        range.collapse(true);
+      } else document.execCommand('createLink', false, url);
       saveNotes();
     });
 
@@ -3162,6 +3217,7 @@
       if (studyPage.hidden) currentStudy = null;
       if (studySave.open) studySave.close();
       if (studyChoices.open) studyChoices.close();
+      if (linkDialog.open) linkDialog.close();
       for (const tab of [readTab, memorizeTab, studyTab, settingsTab]) {
         if (tab.id === page + '-tab') tab.setAttribute('aria-current', 'page');
         else tab.removeAttribute('aria-current');

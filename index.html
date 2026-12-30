@@ -3081,7 +3081,6 @@
 
     function studySummary(item) {
       const entries = studyPassages(item);
-      if (entries.length === 1) return entries[0].reference;
       const names = entries.slice(0, 2).map(entry => entry.reference.replace(' (KJV)', ''));
       return names.join(' · ') + (entries.length > 2 ? ' +' + (entries.length - 2) : '');
     }

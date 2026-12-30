@@ -773,6 +773,29 @@
     .memorize-page .memorize-count:has(span:empty) { display: none; }
     .memorize-count svg { width: 1rem; height: 1rem; flex: 0 0 auto; color: #926a2e; }
     .saved-passage-label { display: flex; align-items: center; gap: 0.45rem; }
+    .mastery-summary { position: relative; width: fit-content; }
+    .mastery-summary button { font-family: inherit; cursor: pointer; }
+    #mastery-list {
+      position: absolute;
+      top: calc(100% - 0.45rem);
+      left: 0;
+      z-index: 6;
+      width: min(20rem, calc(100vw - 2rem));
+      max-height: 45dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      background: #fffdf8;
+      border: 1px solid #cfcbbe;
+      border-radius: 0.8rem;
+      box-shadow: 0 4px 16px #26382d20;
+      padding: 0.25rem 0.85rem;
+      font-size: 0.95rem;
+    }
+    #mastery-list details + details { border-top: 1px solid #e6e2d7; }
+    #mastery-list summary { cursor: pointer; padding: 0.75rem 0; }
+    #mastery-list p { margin: 0 0 0.75rem; font: 1.05rem/1.5 Georgia, serif; }
+    #mastery-list:empty::after { content: "No verses memorized yet."; display: block; padding: 0.65rem 0; }
+
     .mastery-crown { display: inline-flex; }
     .mastery-crown[hidden] { display: none; }
     .mastery-crown svg { width: 1.1rem; height: 1.1rem; color: #926a2e; }
@@ -928,10 +951,13 @@
       <h1>Memorize</h1>
       <button class="tab shelf-edit" id="shelf-edit" type="button" aria-label="Edit collections" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m14 5 5 5M5 19l4.3-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L5 19Z"/></svg></button>
     </div>
-    <p class="memorize-count">
+    <div class="mastery-summary">
+      <button type="button" class="memorize-count" aria-controls="mastery-list" aria-expanded="false">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m3 7 4 4 5-6 5 6 4-4-2 11H5L3 7Z"/></svg>
         <span id="memorize-total"></span>
-      </p>
+      </button>
+      <div id="mastery-list" role="region" aria-label="Memorized verses" hidden></div>
+    </div>
     <div id="memorize-list"></div>
   </main>
 
@@ -1505,6 +1531,64 @@
       return entry.ranges.flatMap(([start, end]) =>
         Array.from({ length: end - start + 1 }, (_, index) => entry.book + ':' + entry.chapter + ':' + (start + index)));
     }
+
+    const masteryBadge = memorizeTotal.closest('button');
+    const masteryList = document.querySelector('#mastery-list');
+
+    function closeMasteryList() {
+      masteryList.hidden = true;
+      masteryBadge.setAttribute('aria-expanded', 'false');
+    }
+
+    function showMasteryList() {
+      const keys = new Set(readMemorizeLibrary().memorizedVerses);
+      const order = new Map([...books.keys()].map((id, index) => [id, index]));
+      const verses = [...keys].map(key => {
+        const [id, chapter, number] = key.split(':');
+        return { id, chapter: Number(chapter), number: Number(number) };
+      });
+      verses.sort((a, b) => order.get(a.id) - order.get(b.id) ||
+        a.chapter - b.chapter || a.number - b.number);
+      masteryList.replaceChildren();
+      for (const { id, chapter, number } of verses) {
+        const row = document.createElement('details');
+        const label = document.createElement('summary');
+        label.textContent = (books.get(id)?.name || id) + ' ' + chapter + ':' + number;
+        const passage = document.createElement('p');
+        row.append(label, passage);
+        row.addEventListener('toggle', async () => {
+          if (!row.open || row.dataset.loaded) return;
+          passage.textContent = 'Loading…';
+          try {
+            const data = await fetchBook(id);
+            const blocks = data[chapter - 1].filter(Array.isArray);
+            passage.textContent = blocks.flat().filter(([verse]) => Number(verse) === number)
+              .map(([, text]) => text).join(' ');
+            if (passage.textContent) row.dataset.loaded = 'true';
+          } catch {
+            passage.textContent = 'Verse unavailable. Reopen to retry.';
+          }
+        });
+        masteryList.append(row);
+      }
+      masteryList.hidden = false;
+      masteryList.scrollTop = 0;
+      masteryBadge.setAttribute('aria-expanded', 'true');
+    }
+
+    masteryBadge.addEventListener('click', () => {
+      if (masteryList.hidden) showMasteryList();
+      else closeMasteryList();
+    });
+    document.addEventListener('pointerdown', event => {
+      if (!masteryList.hidden && !event.target.closest('.mastery-summary')) closeMasteryList();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !masteryList.hidden) {
+        closeMasteryList();
+        masteryBadge.focus();
+      }
+    });
 
     function updateMasteryDisplays(known) {
       const countLabel = count => count + (count === 1 ? ' verse memorized' : ' verses memorized');
@@ -2291,6 +2375,7 @@
         renderMemorizePage();
       }
       reader.hidden = show;
+      closeMasteryList();
       memorizePage.hidden = !show;
       if (show) {
         readTab.removeAttribute('aria-current');

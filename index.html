@@ -1059,22 +1059,39 @@
       trigger.setAttribute('aria-label', value ? label + ', ' + value : label);
     }
 
-    function positionSearchPicker() {
+    function positionSearchPicker(reveal = false) {
       if (!activePicker || !searchPicker.matches(':popover-open')) return;
-      const anchor = activePicker.trigger.getBoundingClientRect();
+      const trigger = activePicker.trigger;
+      let anchor = trigger.getBoundingClientRect();
       const viewport = window.visualViewport;
-      const topEdge = viewport?.offsetTop ?? 0;
-      const bottomEdge = topEdge + (viewport?.height ?? window.innerHeight);
+      const viewportTop = viewport?.offsetTop ?? 0;
+      const topEdge = viewportTop + 8;
+      const bottomEdge = viewportTop + (viewport?.height ?? window.innerHeight) - 16;
       const leftEdge = viewport?.offsetLeft ?? 0;
       const viewportWidth = viewport?.width ?? window.innerWidth;
+      const availableHeight = Math.max(0, bottomEdge - topEdge);
+      const gap = 4;
+      const contentHeight = searchPicker.querySelector('.picker-query').offsetHeight + pickerOptions.scrollHeight + 16;
+      const roomToBrowse = Math.min(200, availableHeight, contentHeight);
+      let below = bottomEdge - anchor.bottom - gap;
+
+      if (reveal && activePicker.select === memorizeFolder && below < roomToBrowse) {
+        window.scrollBy({ top: Math.ceil(roomToBrowse - below), behavior: 'instant' });
+        anchor = trigger.getBoundingClientRect();
+        below = bottomEdge - anchor.bottom - gap;
+      }
+
+      const above = anchor.top - topEdge - gap;
+      const opensAbove = below < roomToBrowse && above > below;
+      const sideHeight = opensAbove ? above : below;
+      const height = Math.min(320, availableHeight, Math.max(roomToBrowse, sideHeight));
       const width = Math.min(viewportWidth - 16, Math.max(210, anchor.width));
-      const below = bottomEdge - anchor.bottom - 12;
-      const above = anchor.top - topEdge - 12;
-      const opensAbove = below < 210 && above > below;
       searchPicker.style.width = width + 'px';
-      searchPicker.style.maxHeight = Math.max(90, Math.min(320, opensAbove ? above : below)) + 'px';
+      searchPicker.style.maxHeight = height + 'px';
       searchPicker.style.left = Math.max(leftEdge + 8, Math.min(anchor.left, leftEdge + viewportWidth - width - 8)) + 'px';
-      searchPicker.style.top = (opensAbove ? anchor.top - searchPicker.offsetHeight - 4 : anchor.bottom + 4) + 'px';
+      const popoverHeight = searchPicker.offsetHeight;
+      const desiredTop = opensAbove ? anchor.top - popoverHeight - gap : anchor.bottom + gap;
+      searchPicker.style.top = Math.max(topEdge, Math.min(desiredTop, bottomEdge - popoverHeight)) + 'px';
     }
 
     function renderPickerOptions(event) {
@@ -1150,7 +1167,7 @@
       if (!searchPicker.matches(':popover-open')) searchPicker.showPopover();
       trigger.setAttribute('aria-expanded', 'true');
       pickerInput.focus({ preventScroll: true });
-      positionSearchPicker();
+      positionSearchPicker(true);
     }
 
     function chooseBookForChapter(bookId) {
@@ -1242,9 +1259,12 @@
           event.preventDefault();
         }
       });
-      window.addEventListener('resize', positionSearchPicker);
-      window.addEventListener('scroll', positionSearchPicker, { passive: true });
-      window.visualViewport?.addEventListener('resize', positionSearchPicker);
+      const revealSearchPicker = () => positionSearchPicker(true);
+      const alignSearchPicker = () => positionSearchPicker();
+      window.addEventListener('resize', revealSearchPicker);
+      window.addEventListener('scroll', alignSearchPicker, { passive: true });
+      window.visualViewport?.addEventListener('resize', revealSearchPicker);
+      window.visualViewport?.addEventListener('scroll', alignSearchPicker, { passive: true });
     }
 
     async function readJson(path) {

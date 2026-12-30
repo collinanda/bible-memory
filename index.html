@@ -311,6 +311,52 @@
     #selection-end::before { top: 0; }
     #selection-end::after { top: 11px; }
 
+
+    .selection-action-row { display: flex; gap: 0.125rem; }
+    .selection-action-row[hidden], .memorize-form[hidden], .folder-name-field[hidden] { display: none; }
+    .selection-actions.is-saving { width: min(15rem, 100%); }
+    .reader:has(.selection-actions.is-saving) {
+      padding-bottom: max(calc(16rem + env(safe-area-inset-bottom)), var(--auto-scroll-tail, 0px));
+    }
+
+    .memorize-form { width: 100%; padding: 0 0.35rem 0.35rem; font-size: 0.9375rem; }
+    .memorize-form-header { display: flex; align-items: center; justify-content: space-between; }
+    .memorize-form-header .tab { margin-left: -0.25rem; font-size: 1.4rem; }
+    .memorize-form-header > svg { width: 22px; margin-right: 0.5rem; }
+    .memorize-form label { display: grid; gap: 0.25rem; margin-bottom: 0.5rem; }
+
+    .memorize-form select, .memorize-form input {
+      width: 100%;
+      min-height: 38px;
+      padding: 0.3rem 0.45rem;
+      border: 1px solid #cfcbbe;
+      border-radius: 0.45rem;
+      color: inherit;
+      background: #faf8f1;
+      font: inherit;
+      font-size: 1rem;
+    }
+
+    .memorize-save {
+      width: 100%;
+      min-height: 40px;
+      border: 0;
+      border-radius: 0.45rem;
+      background: #e2e9df;
+      color: inherit;
+      font: inherit;
+    }
+
+    .memorize-status { margin: 0.35rem 0 0; color: #a23c39; font-size: 0.85rem; }
+    .memorize-status:empty { display: none; }
+    .memorize-page { padding-top: calc(1rem + env(safe-area-inset-top)); }
+    .memorize-page h1 { margin: 0 0 1rem; font: 1.5rem/1.2 Georgia, serif; }
+    .memorize-page h2 { margin: 1.25rem 0 0.4rem; font-size: 1rem; font-weight: 600; }
+    .memorize-page ul { margin: 0; padding: 0; list-style: none; }
+    .memorize-page li { padding: 0.6rem 0; border-bottom: 1px solid #ddd9ce; }
+    .memorize-page p { color: #636f65; }
+
+
     .tabs {
       position: fixed;
       bottom: calc(0.75rem + env(safe-area-inset-bottom));
@@ -343,7 +389,7 @@
   </style>
 </head>
 <body>
-  <main class="reader">
+  <main class="reader" id="reader-page">
     <div class="selectors">
       <div class="passage-picker">
         <div class="selector-group">
@@ -385,19 +431,39 @@
       <button class="verse-handle" id="selection-start" type="button" aria-label="Adjust start of verse selection" hidden></button>
       <button class="verse-handle" id="selection-end" type="button" aria-label="Adjust end of verse selection" hidden></button>
       <div class="selection-actions" id="selection-actions" role="group" aria-label="Selected passage actions" hidden>
-        <button class="tab" type="button" aria-label="Memorize selection" title="Memorize (coming later)" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <div class="selection-action-row" id="selection-action-row">
+          <button class="tab" id="memorize-selection" type="button" aria-label="Memorize selection"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 5a3 3 0 0 0-5.9-.75A3.8 3.8 0 0 0 3.7 10a4 4 0 0 0 .75 7A3.8 3.8 0 0 0 12 17.5V5Z"/>
+              <path d="M12 5a3 3 0 0 1 5.9-.75A3.8 3.8 0 0 1 20.3 10a4 4 0 0 1-.75 7A3.8 3.8 0 0 1 12 17.5"/>
+              <path d="M6.1 4.25A3 3 0 0 0 7 7m10.9-2.75A3 3 0 0 1 17 7M3.7 10H6a2 2 0 0 1 2 2m12.3-2H18a2 2 0 0 0-2 2M4.45 17A2.5 2.5 0 0 1 7 15m12.55 2A2.5 2.5 0 0 0 17 15"/>
+            </svg></button>
+          <button class="tab" type="button" aria-label="Add selection to Study" title="Add to Study (coming later)" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17l-7-4-7 4Z"/><path d="M9 10h6m-3-3v6"/></svg></button>
+          <button class="tab" id="copy-selection" type="button" aria-label="Copy selected passage"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
+          <button class="tab" id="share-selection" type="button" aria-label="Share selected passage"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></button>
+          <button class="tab" id="clear-selection" type="button" aria-label="Clear selected verses">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+              <path d="m6 6 12 12M18 6 6 18"/>
+            </svg>
+          </button>
+        </div>
+        <form class="memorize-form" id="memorize-form" aria-label="Save passage to Memorize" hidden>
+          <div class="memorize-form-header">
+            <button class="tab" id="memorize-back" type="button" aria-label="Back to passage actions">‹</button>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 5a3 3 0 0 0-5.9-.75A3.8 3.8 0 0 0 3.7 10a4 4 0 0 0 .75 7A3.8 3.8 0 0 0 12 17.5V5Z"/>
             <path d="M12 5a3 3 0 0 1 5.9-.75A3.8 3.8 0 0 1 20.3 10a4 4 0 0 1-.75 7A3.8 3.8 0 0 1 12 17.5"/>
             <path d="M6.1 4.25A3 3 0 0 0 7 7m10.9-2.75A3 3 0 0 1 17 7M3.7 10H6a2 2 0 0 1 2 2m12.3-2H18a2 2 0 0 0-2 2M4.45 17A2.5 2.5 0 0 1 7 15m12.55 2A2.5 2.5 0 0 0 17 15"/>
-          </svg></button>
-        <button class="tab" type="button" aria-label="Add selection to Study" title="Add to Study (coming later)" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17l-7-4-7 4Z"/><path d="M9 10h6m-3-3v6"/></svg></button>
-        <button class="tab" id="copy-selection" type="button" aria-label="Copy selected passage"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
-        <button class="tab" id="share-selection" type="button" aria-label="Share selected passage"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></button>
-        <button class="tab" id="clear-selection" type="button" aria-label="Clear selected verses">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
-            <path d="m6 6 12 12M18 6 6 18"/>
           </svg>
-        </button>
+          </div>
+          <label for="memorize-folder">Folder
+            <select id="memorize-folder"></select>
+          </label>
+          <label class="folder-name-field" id="folder-name-field" for="memorize-folder-name" hidden>Folder name
+            <input id="memorize-folder-name" type="text" autocomplete="off">
+          </label>
+          <button class="memorize-save" type="submit">Save passage</button>
+          <p class="memorize-status" id="memorize-status" role="status"></p>
+        </form>
         <span class="selection-status" id="selection-status" role="status"></span>
       </div>
     </article>
@@ -407,14 +473,19 @@
     <button id="retry" type="button" hidden>Retry</button>
   </main>
 
+  <main class="reader memorize-page" id="memorize-page" hidden>
+    <h1>Memorize</h1>
+    <div id="memorize-list"></div>
+  </main>
+
   <nav class="tabs" aria-label="App navigation">
-    <button class="tab" type="button" aria-label="Read" aria-current="page">
+    <button class="tab" id="read-tab" type="button" aria-label="Read" aria-current="page">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 6c-2.5-2-6-2.5-10-1v14c4-1.5 7.5-1 10 1 2.5-2 6-2.5 10-1V5c-4-1.5-7.5-1-10 1Z"/>
         <path d="M12 6v14"/>
       </svg>
     </button>
-    <button class="tab" type="button" aria-label="Memorize" disabled>
+    <button class="tab" id="memorize-tab" type="button" aria-label="Memorize">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 5a3 3 0 0 0-5.9-.75A3.8 3.8 0 0 0 3.7 10a4 4 0 0 0 .75 7A3.8 3.8 0 0 0 12 17.5V5Z"/>
         <path d="M12 5a3 3 0 0 1 5.9-.75A3.8 3.8 0 0 1 20.3 10a4 4 0 0 1-.75 7A3.8 3.8 0 0 1 12 17.5"/>
@@ -437,6 +508,18 @@
     const selectionStatus = document.querySelector('#selection-status');
     const selectionStart = document.querySelector('#selection-start');
     const selectionEnd = document.querySelector('#selection-end');
+    const selectionActionRow = document.querySelector('#selection-action-row');
+    const memorizeAction = document.querySelector('#memorize-selection');
+    const memorizePage = document.querySelector('#memorize-page');
+    const memorizeList = document.querySelector('#memorize-list');
+    const memorizeTab = document.querySelector('#memorize-tab');
+    const readTab = document.querySelector('#read-tab');
+    const memorizeForm = document.querySelector('#memorize-form');
+    const memorizeFolder = document.querySelector('#memorize-folder');
+    const newFolderField = document.querySelector('#folder-name-field');
+    const memorizeFolderName = document.querySelector('#memorize-folder-name');
+    const memorizeStatus = document.querySelector('#memorize-status');
+    let readerScrollPosition = 0;
     const retry = document.querySelector('#retry');
     const previousChapter = document.querySelector('#previous-chapter');
     const nextChapter = document.querySelector('#next-chapter');
@@ -444,7 +527,7 @@
     const autoScrollLevel = document.querySelector('#auto-scroll-level');
     const autoScrollNotice = document.querySelector('#auto-scroll-notice');
     const autoScrollSeconds = document.querySelector('#auto-scroll-seconds');
-    const autoScrollSpeeds = [10, 18, 28];
+    const autoScrollSpeeds = [10, 21, 32];
     const books = new Map();
     const bookFiles = new Map();
     let chapters;
@@ -590,11 +673,13 @@
       const hasSelection = selectedVerses.size > 0;
       selectionStart.hidden = selectionEnd.hidden = selectionActions.hidden = !hasSelection;
       if (!hasSelection) {
+        closeMemorizeForm();
         selectionHighlight.replaceChildren();
         selectionStatus.textContent = '';
         return;
       }
 
+      if (reader.hidden) return;
       const bounds = passage.getBoundingClientRect();
       const ranges = selectionRanges().map(measureRange);
       const { first } = ranges[0];
@@ -605,6 +690,151 @@
       selectionEnd.style.left = (last.right - bounds.left) + 'px';
       selectionEnd.style.top = (last.bottom - bounds.top) + 'px';
       positionSelectionToolbar(first, last, bounds);
+    }
+
+
+    function readMemorizeLibrary() {
+      const data = localStorage.getItem('bible-memory.memorize.v1');
+      if (!data) return { folders: [], passages: [] };
+      const library = JSON.parse(data);
+      if (!Array.isArray(library?.folders) || !Array.isArray(library?.passages)) {
+        throw new Error('Invalid saved passages');
+      }
+      return library;
+    }
+
+    function memorizeFolderOptions(folders) {
+      return [
+        new Option('Unfiled', 'unfiled'),
+        ...folders.map((name, index) => new Option(name, String(index))),
+        new Option('+ New folder', 'new')
+      ];
+    }
+
+    function closeMemorizeForm() {
+      memorizeForm.hidden = true;
+      selectionActionRow.hidden = false;
+      selectionActions.classList.remove('is-saving');
+      memorizeStatus.textContent = '';
+    }
+
+    function keepMemorizeFormInView() {
+      layoutVerseSelection();
+      const formBottom = selectionActions.getBoundingClientRect().bottom;
+      const footerTop = document.querySelector('.tabs').getBoundingClientRect().top - 8;
+      if (formBottom > footerTop) window.scrollBy({ top: formBottom - footerTop, behavior: 'instant' });
+    }
+
+    function openMemorizeForm(event) {
+      if (!selectedVerses.size) return;
+      memorizeForm.reset();
+      newFolderField.hidden = true;
+      memorizeFolderName.required = false;
+      memorizeStatus.textContent = '';
+      try {
+        memorizeFolder.replaceChildren(...memorizeFolderOptions(readMemorizeLibrary().folders));
+      } catch {
+        memorizeFolder.replaceChildren(...memorizeFolderOptions([]));
+        memorizeStatus.textContent = 'Saved passages couldn’t be loaded.';
+      }
+      selectionActionRow.hidden = true;
+      selectionActions.classList.add('is-saving');
+      memorizeForm.hidden = false;
+      keepMemorizeFormInView();
+      if (event.detail === 0) memorizeFolder.focus({ preventScroll: true });
+    }
+
+    function chooseMemorizeFolder() {
+      const creatingFolder = memorizeFolder.value === 'new';
+      newFolderField.hidden = !creatingFolder;
+      memorizeFolderName.required = creatingFolder;
+      memorizeStatus.textContent = '';
+      keepMemorizeFormInView();
+    }
+
+    function saveMemorizePassage(event) {
+      event.preventDefault();
+      if (!selectedVerses.size) return;
+
+      try {
+        const library = readMemorizeLibrary();
+        let folder = memorizeFolder.value === 'unfiled' ? '' : library.folders[Number(memorizeFolder.value)];
+        if (memorizeFolder.value === 'new') {
+          const name = memorizeFolderName.value.trim();
+          if (!name) {
+            memorizeStatus.textContent = 'Enter a folder name.';
+            memorizeFolderName.focus();
+            return;
+          }
+          folder = library.folders.find(existing => existing.toLocaleLowerCase() === name.toLocaleLowerCase()) ?? name;
+          if (!library.folders.includes(folder)) library.folders.push(folder);
+        }
+        const { reference, text } = exportSelection();
+        const ranges = selectionRanges();
+        const chapterNumber = Number(chapter.value);
+        const key = JSON.stringify([book.value, chapterNumber, ranges, folder]);
+        const alreadySaved = library.passages.some(entry => entry.key === key);
+        if (!alreadySaved) {
+          library.passages.push({ key, book: book.value, chapter: chapterNumber, ranges, reference, text, folder });
+          localStorage.setItem('bible-memory.memorize.v1', JSON.stringify(library));
+        }
+        closeMemorizeForm();
+        layoutVerseSelection();
+        selectionStatus.textContent = alreadySaved ? 'Already saved in this folder' : 'Saved to Memorize';
+      } catch {
+        memorizeStatus.textContent = 'Couldn’t save this passage on this device.';
+      }
+    }
+
+    function renderMemorizePage() {
+      memorizeList.replaceChildren();
+      let library;
+      try {
+        library = readMemorizeLibrary();
+      } catch {
+        memorizeList.textContent = 'Saved passages couldn’t be loaded.';
+        return;
+      }
+      if (!library.passages.length) {
+        const empty = document.createElement('p');
+        empty.textContent = 'Select a verse in Read and tap the brain icon to save it here.';
+        memorizeList.append(empty);
+        return;
+      }
+      for (const folder of ['', ...library.folders]) {
+        const entries = library.passages.filter(entry => entry.folder === folder);
+        if (!entries.length) continue;
+        const heading = document.createElement('h2');
+        heading.textContent = folder || 'Unfiled';
+        const list = document.createElement('ul');
+        for (const entry of entries) {
+          const item = document.createElement('li');
+          item.textContent = entry.reference;
+          list.append(item);
+        }
+        memorizeList.append(heading, list);
+      }
+    }
+
+    function showMemorizePage(show) {
+      if (show === !memorizePage.hidden) return;
+      stopAutoScroll();
+      if (show) {
+        readerScrollPosition = window.scrollY;
+        closeMemorizeForm();
+        renderMemorizePage();
+      }
+      reader.hidden = show;
+      memorizePage.hidden = !show;
+      if (show) {
+        readTab.removeAttribute('aria-current');
+        memorizeTab.setAttribute('aria-current', 'page');
+      } else {
+        memorizeTab.removeAttribute('aria-current');
+        readTab.setAttribute('aria-current', 'page');
+      }
+      window.scrollTo({ top: show ? 0 : readerScrollPosition, behavior: 'instant' });
+      if (!show) layoutVerseSelection();
     }
 
     function exportSelection() {
@@ -648,6 +878,7 @@
         }
       }
       selectedVerses = selection;
+      closeMemorizeForm();
       selectionStatus.textContent = '';
       layoutVerseSelection();
     }
@@ -1115,6 +1346,16 @@
     });
     previousChapter.addEventListener('click', () => moveChapter(-1));
     nextChapter.addEventListener('click', () => moveChapter(1));
+    memorizeAction.addEventListener('click', openMemorizeForm);
+    document.querySelector('#memorize-back').addEventListener('click', event => {
+      closeMemorizeForm();
+      layoutVerseSelection();
+      if (event.detail === 0) memorizeAction.focus({ preventScroll: true });
+    });
+    memorizeFolder.addEventListener('change', chooseMemorizeFolder);
+    memorizeForm.addEventListener('submit', saveMemorizePassage);
+    memorizeTab.addEventListener('click', () => showMemorizePage(true));
+    readTab.addEventListener('click', () => showMemorizePage(false));
     document.querySelector('#copy-selection').addEventListener('click', () => copySelectedText(exportSelection().text));
     document.querySelector('#share-selection').addEventListener('click', shareSelectedPassage);
     document.querySelector('#clear-selection').addEventListener('click', event => {

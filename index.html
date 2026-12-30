@@ -1461,7 +1461,23 @@
       const sync = () => syncPickerTrigger(select, trigger, label);
       new MutationObserver(sync).observe(select, { childList: true, attributes: true, attributeFilter: ['disabled'] });
       select.addEventListener('change', sync);
-      if (select === memorizeFolder) trigger.setAttribute('popovertarget', searchPicker.id);
+      if (select === memorizeFolder) {
+        trigger.setAttribute('popovertarget', searchPicker.id);
+        const fieldLabel = trigger.closest('label');
+        let dismissOnLabelClick = false;
+        // Native light dismissal can run before the label forwards its click to the button.
+        fieldLabel.addEventListener('pointerdown', event => {
+          dismissOnLabelClick = !trigger.contains(event.target) &&
+            activePicker?.trigger === trigger && searchPicker.matches(':popover-open');
+        }, true);
+        fieldLabel.addEventListener('pointercancel', () => { dismissOnLabelClick = false; });
+        fieldLabel.addEventListener('click', event => {
+          if (!dismissOnLabelClick || trigger.contains(event.target)) return;
+          dismissOnLabelClick = false;
+          event.preventDefault();
+          if (searchPicker.matches(':popover-open')) searchPicker.hidePopover();
+        });
+      }
       trigger.addEventListener('click', event => {
         if (select === memorizeFolder) {
           // Keep the trigger inside the popover's light-dismiss boundary.

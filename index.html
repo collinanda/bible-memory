@@ -378,23 +378,37 @@
     }
 
     .book-cover {
-      --book-color: #546452;
+      --book-color: #783f32;
+      --crease-x: 65%;
+      --crease-y: 18%;
+      position: relative;
       display: grid;
       place-items: center;
+      align-content: center;
+      gap: 0.55rem;
       width: min(100%, 8.5rem);
       aspect-ratio: 4 / 5;
-      padding: 0.8rem 0.65rem 0.8rem 1.1rem;
-      border: 1px solid #24362b55;
+      padding: 0.7rem 0.65rem 1rem 1.1rem;
+      border: 1px solid #38201880;
       border-radius: 0.25rem 0.65rem 0.65rem 0.25rem;
-      background: linear-gradient(90deg, #18261b44 0.47rem, transparent 0.5rem), var(--book-color);
-      box-shadow: inset -0.2rem 0 0 #fffdf840, 0.12rem 0.25rem 0 #d8d3bf;
-      color: #fffdf2;
-      font: 1.05rem/1.2 Georgia, serif;
+      background:
+        linear-gradient(90deg, #28120e70 0.4rem, #f3c79622 0.45rem, transparent 0.62rem),
+        radial-gradient(circle at 30% 58%, #29100b70 0 0.42px, transparent 0.82px) 0 0 / 3px 4px,
+        radial-gradient(circle at 61% 20%, #f7d5af38 0 0.37px, transparent 0.72px) 0 0 / 5px 7px,
+        radial-gradient(ellipse 145% 40% at var(--crease-x) var(--crease-y), transparent 67%, #2e130f36 68% 69%, #efba8432 69.5%, transparent 71%),
+        radial-gradient(ellipse 39% 115% at 12% 93%, transparent 74%, #35150e31 75% 76%, transparent 78%),
+        linear-gradient(135deg, #f2a77320, transparent 48%, #29141034),
+        var(--book-color);
+      box-shadow: inset -0.22rem 0 0 #e9ddbd, 0.14rem 0.25rem 0 #d8cdb1;
+      color: #e7bd8d;
+      font: 600 1.05rem/1.2 Georgia, serif;
       text-align: center;
     }
 
-    .book-cover[data-tone="1"] { --book-color: #77624d; }
-    .book-cover[data-tone="2"] { --book-color: #48616a; }
+    .book-cover[data-tone="1"] { --book-color: #683632; --crease-x: 32%; --crease-y: 30%; }
+    .book-cover[data-tone="2"] { --book-color: #824c35; --crease-x: 10%; --crease-y: 76%; }
+    .book-cover[data-tone="3"] { --book-color: #60352a; --crease-x: 83%; --crease-y: 57%; }
+    .book-cover[data-tone="4"] { --book-color: #704036; --crease-x: 44%; --crease-y: 5%; }
 
     .book-cover-title {
       display: -webkit-box;
@@ -402,6 +416,7 @@
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 4;
       overflow-wrap: anywhere;
+      text-shadow: 0 -1px #351611, 0 1px #f6cc9860;
     }
 
     .memorize-collection {
@@ -421,24 +436,37 @@
     .book-flap {
       position: fixed;
       z-index: 5;
-      margin: 0;
-      aspect-ratio: auto;
       pointer-events: none;
+      perspective: 750px;
+    }
+
+    .book-flap-hinge {
+      position: absolute;
+      inset: 0;
       transform-origin: left center;
+      transform-style: preserve-3d;
+    }
+
+    .book-flap-hinge .book-cover, .book-flap-lining {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
       backface-visibility: hidden;
     }
 
+    .book-flap-lining {
+      border: 0.36rem solid #592e24;
+      border-radius: 0.65rem 0.25rem 0.25rem 0.65rem;
+      background:
+        radial-gradient(circle, #5c342525 0 0.5px, transparent 0.8px) 0 0 / 4px 5px,
+        linear-gradient(100deg, #ae7d5b, #d0a583 55%, #b78567);
+      box-shadow: inset 0 0 0 1px #693d2a60;
+      transform: rotateY(180deg);
+    }
 
     .shelf-item { position: relative; width: min(100%, 10rem); }
     .shelf-book { width: 100%; -webkit-touch-callout: none; user-select: none; }
-
-    .book-cover {
-      position: relative;
-      align-content: center;
-      gap: 0.55rem;
-      padding-block: 0.7rem 1rem;
-      box-shadow: inset -0.22rem 0 0 #e9ddbd, 0.14rem 0.25rem 0 #d8cdb1;
-    }
 
     .book-cover::before {
       content: "";
@@ -452,15 +480,12 @@
       content: "";
       position: absolute;
       bottom: -0.46rem;
-      right: 1rem;
+      left: 0.85rem;
       width: 0.32rem;
       height: 0.72rem;
       background: #bb8063;
       clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
     }
-
-    .book-cover.book-flap { position: fixed; }
-    .book-flap[hidden] { display: none; }
 
     .shelf-menu {
       position: absolute;
@@ -936,17 +961,18 @@
     function clearBookAnimation() {
       const previous = bookTransition;
       bookTransition = null;
-      previous?.animation?.cancel();
+      for (const animation of previous?.animations ?? []) animation.cancel();
       previous?.flap.remove();
       memorizeCollection.style.clipPath = '';
     }
 
-    async function playBookPhase(transition, element, frames, duration, direction) {
-      transition.animation = element.animate(frames, {
-        duration, direction, easing: 'cubic-bezier(.25,.65,.25,1)', fill: 'both'
-      });
+    async function playBookPhase(transition, tracks, duration, direction) {
+      const animations = tracks.map(([element, frames]) => element.animate(frames, {
+        duration, direction, easing: 'ease-in-out', fill: 'both'
+      }));
+      transition.animations.push(...animations);
       try {
-        await transition.animation.finished;
+        await Promise.all(animations.map(animation => animation.finished));
         return bookTransition === transition;
       } catch {
         return false;
@@ -960,34 +986,37 @@
       if (!rect.width || !rect.height || rect.bottom <= panel.top || rect.top >= panel.bottom) return;
 
       const clip = `inset(${rect.top - panel.top}px ${panel.right - rect.right}px ${panel.bottom - rect.bottom}px ${rect.left - panel.left}px round 9px)`;
-      const zoom = [{ clipPath: clip }, { clipPath: 'inset(0px round 0px)' }];
-      const turn = [
-        { transform: 'perspective(650px) rotateY(0deg)' },
-        { transform: 'perspective(650px) rotateY(-115deg)' }
-      ];
-      const flap = cover.cloneNode(true);
-      flap.classList.add('book-flap');
+      const flap = document.createElement('div');
+      flap.className = 'book-flap';
       flap.setAttribute('aria-hidden', 'true');
-      flap.hidden = !opening;
       Object.assign(flap.style, { left: rect.left + 'px', top: rect.top + 'px', width: rect.width + 'px', height: rect.height + 'px' });
+      const hinge = document.createElement('div');
+      hinge.className = 'book-flap-hinge';
+      const lining = document.createElement('div');
+      lining.className = 'book-flap-lining';
+      hinge.append(cover.cloneNode(true), lining);
+      flap.append(hinge);
       document.body.append(flap);
+
+      const openAngle = 'rotateY(-148deg)';
+      hinge.style.transform = opening ? 'rotateY(0deg)' : openAngle;
       memorizeCollection.style.clipPath = clip;
 
-      const transition = { flap, animation: null };
+      const turn = [[hinge, [{ transform: 'rotateY(0deg)' }, { transform: openAngle }]]];
+      const zoom = [
+        [memorizeCollection, [{ clipPath: clip }, { clipPath: 'inset(0px round 0px)' }]],
+        [flap, [{ transform: 'translate(0px, 0px)' }, { transform: `translate(${panel.left - rect.left}px, ${panel.top - rect.top}px)` }]]
+      ];
+      const transition = { flap, animations: [] };
       bookTransition = transition;
       if (opening) {
-        if (!await playBookPhase(transition, flap, turn, 320, 'normal')) return;
-        flap.hidden = true;
-        transition.animation.cancel();
-        if (!await playBookPhase(transition, memorizeCollection, zoom, 400, 'normal')) return;
+        if (!await playBookPhase(transition, turn, 700, 'normal')) return;
+        if (!await playBookPhase(transition, zoom, 900, 'normal')) return;
+        clearBookAnimation();
       } else {
-        if (!await playBookPhase(transition, memorizeCollection, zoom, 400, 'reverse')) return;
-        transition.animation.cancel();
-        flap.hidden = false;
-        if (!await playBookPhase(transition, flap, turn, 320, 'reverse')) return;
+        if (!await playBookPhase(transition, zoom, 900, 'reverse')) return;
+        await playBookPhase(transition, turn, 700, 'reverse');
       }
-      // On close the caller hides the panel before clearing the final frame.
-      if (opening) clearBookAnimation();
     }
 
     async function openMemorizeFolder(button, folder, entries) {
@@ -1249,7 +1278,7 @@
         button.className = 'shelf-book';
         const cover = document.createElement('span');
         cover.className = 'book-cover';
-        cover.dataset.tone = shelf.children.length % 3;
+        cover.dataset.tone = shelf.children.length % 5;
         const title = document.createElement('span');
         title.className = 'book-cover-title';
         title.textContent = folderDisplayName(folder);

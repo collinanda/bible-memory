@@ -392,6 +392,11 @@
         <button class="tab" type="button" aria-label="Add selection to Study" title="Add to Study (coming later)" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17l-7-4-7 4Z"/><path d="M9 10h6m-3-3v6"/></svg></button>
         <button class="tab" id="copy-selection" type="button" aria-label="Copy selected passage"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
         <button class="tab" id="share-selection" type="button" aria-label="Share selected passage"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></button>
+        <button class="tab" id="clear-selection" type="button" aria-label="Clear selected verses">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+            <path d="m6 6 12 12M18 6 6 18"/>
+          </svg>
+        </button>
         <span class="selection-status" id="selection-status" role="status"></span>
       </div>
     </article>
@@ -1110,6 +1115,11 @@
     nextChapter.addEventListener('click', () => moveChapter(1));
     document.querySelector('#copy-selection').addEventListener('click', () => copySelectedText(exportSelection().text));
     document.querySelector('#share-selection').addEventListener('click', shareSelectedPassage);
+    document.querySelector('#clear-selection').addEventListener('click', event => {
+      const first = renderedVerses[Math.min(...selectedVerses) - 1];
+      applyVerseSelection(new Set());
+      if (event.detail === 0) first?.focus({ preventScroll: true });
+    });
     bindSelectionHandle(selectionStart, 'start');
     bindSelectionHandle(selectionEnd, 'end');
     new ResizeObserver(layoutVerseSelection).observe(passage);

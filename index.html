@@ -872,16 +872,26 @@
 
     #study-save { width: min(22rem, calc(100% - 2rem)); }
     #study-save label { gap: 0.65rem; }
-    .draft-row { display: flex; align-items: flex-start; gap: 0.4rem; margin-bottom: 0.75rem; }
-    #draft-passages { flex: 1; list-style: none; margin: 0; padding: 0; max-height: 8rem; overflow: auto; }
+    .draft-row { display:flex; align-items:center; gap:0.15rem; font:1.1rem Georgia,serif; }
+    #add-reference { display:grid; place-items:center; background:transparent; color:#305443; }
+    #add-reference svg { width:28px; height:28px; border:1px solid currentColor; border-radius:50%; }
+    #add-reference[aria-expanded=true] svg { transform:rotate(45deg); }
+        #draft-passages { flex: 1; list-style: none; margin: 0; padding: 0; max-height: 8rem; overflow: auto; }
     #draft-passages li { display: flex; align-items: center; justify-content: space-between; min-height: 42px; font: 1.1rem Georgia, serif; }
     #draft-passages li + li { border-top: 1px solid #ddd9ce; }
     #draft-passages button, #add-reference { min-width: 42px; min-height: 42px; padding: 0; font-size: 1.3rem; }
     #draft-passages button { background: transparent; color: #a23c39; }
-    #reference-results { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0.25rem; max-height: 8rem; overflow: auto; margin: 0.5rem 0 1rem; }
-    #reference-results button { padding: 0.4rem; font-size: 0.9rem; }
-    #reference-results button:only-child { grid-column: 1/-1; }
-    #study-jumps:not([hidden]) { display: flex; gap: 0.6rem; overflow: auto; margin-bottom: 0.5rem; }
+    #study-form > .draft-row + ul { margin-bottom:0.7rem; }
+    #study-form .reference-fields input::placeholder { font-size:0.76rem; }
+    #reference-box { margin-bottom:1rem; }
+    .reference-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0.4rem; }
+    .reference-fields label { min-width:0; font-size:0.85rem; }
+    .reference-fields input { font-size:1rem; min-width:0; }
+    #reference-results { max-height:7rem; overflow:auto; margin-bottom:0.4rem; }
+    #reference-results button { display:block; width:100%; background:transparent; text-align:left; border-bottom:1px solid #ddd9ce; border-radius:0; }
+    #reference-results button:active { background:#e2e9df; }
+    #confirm-reference { width:100%; }
+        #study-jumps:not([hidden]) { display: flex; gap: 0.6rem; overflow: auto; margin-bottom: 0.5rem; }
     #study-jumps button { flex: none; border: 0; background: transparent; color: #305443; text-decoration: underline; font: inherit; padding: 0.45rem 0; }
     #study-text strong { display: block; font: 600 0.9rem system-ui; margin-bottom: 0.25rem; }
     #study-text section + section { margin-top: 1rem; }
@@ -1267,12 +1277,21 @@
   <dialog class="folder-dialog" id="study-save">
     <form id="study-form">
       <div class="draft-row">
-        <ul id="draft-passages" aria-label="Passages"></ul>
-        <button id="add-reference" type="button" aria-label="Add passage" aria-controls="reference-box" aria-expanded="false">+</button>
+        <span id="first-reference"></span>
+        <button id="add-reference" type="button" aria-label="Add passage" aria-controls="reference-box" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
       </div>
+      <ul id="draft-passages" aria-label="Additional passages"></ul>
       <div id="reference-box" hidden>
-        <input id="reference-input" type="search" aria-label="Search passages" autocomplete="off" placeholder="Book or passage, e.g. John 3:16–18">
+        <label>Book<input id="reference-input" type="search" autocomplete="off" placeholder="Search books" enterkeyhint="next"></label>
+        <div class="reference-fields">
+          <label>Chapter<input id="ref-chapter" inputmode="numeric" enterkeyhint="next" autocomplete="off"></label>
+          <label>Verse<input id="ref-verse" inputmode="numeric" enterkeyhint="next" autocomplete="off"></label>
+          <label>Through<input id="end-verse" inputmode="numeric" placeholder="Optional" aria-label="End verse (optional)" enterkeyhint="done" autocomplete="off"></label>
+        </div>
         <div id="reference-results"></div>
+        <button type="button" id="confirm-reference">Add passage</button>
       </div>
       <label>
         <span class="study-label">Why study this? <span class="optional-chip">Optional</span></span>
@@ -2995,12 +3014,15 @@
       draftList.replaceChildren();
       draftPassages.forEach((entry, index) => {
         const row = document.createElement('li');
-        row.textContent = entry.reference;
-        if (index > 0) {
+        row.textContent = entry.reference.replace(' (KJV)', '');
+        if (!index) {
+          document.querySelector('#first-reference').textContent = row.textContent;
+          return;
+        } else {
           const remove = document.createElement('button');
           remove.type = 'button';
           remove.textContent = '×';
-          remove.setAttribute('aria-label', 'Remove ' + entry.reference);
+          remove.setAttribute('aria-label', 'Remove ' + row.textContent);
           remove.addEventListener('click', () => {
             draftPassages.splice(index, 1);
             renderDraft();
@@ -3018,13 +3040,10 @@
       referenceBox.hidden = !open;
       addReference.setAttribute('aria-expanded', String(open));
       addReference.setAttribute('aria-label', open ? 'Close passage search' : 'Add passage');
-      addReference.textContent = open ? '×' : '+';
-      referenceInput.value = '';
+      for (const field of refFields) field.value = '';
+      suggestions.replaceChildren();
       studyError.textContent = '';
-      if (open) {
-        updateReferences();
-        referenceInput.focus();
-      }
+      if (open) referenceInput.focus();
     }
 
     function referenceOption(label, action) {
@@ -3034,12 +3053,6 @@
       button.addEventListener('mousedown', event => event.preventDefault());
       button.addEventListener('click', action);
       suggestions.append(button);
-    }
-
-    function continueReference(value) {
-      referenceInput.value = value;
-      referenceInput.focus();
-      updateReferences();
     }
 
     function appendReference(item) {
@@ -3052,76 +3065,126 @@
       toggleReferenceSearch(false);
     }
 
-    async function updateReferences() {
-      const version = ++searchVersion;
-      const query = referenceInput.value.trim().replace(/\s+/g, ' ');
+    const refFields = [...referenceBox.querySelectorAll('input')];
+    const [, refChapter, refVerse, endVerse] = refFields;
+    const refBook = () => [...books.values()].find(b =>
+      b.name.toLowerCase() === referenceInput.value.trim().toLowerCase());
+    const validChapter = () => Number(refChapter.value) >= 1 && Number(refChapter.value) <= refBook()?.chapters;
+    const chapterRows = async () => {
+      const chapter = Number(refChapter.value);
+      const data = await fetchBook(refBook().id);
+      return data[chapter - 1].filter(Array.isArray).flat();
+    };
+
+    function chooseReferenceField(index, value) {
+      if (refFields[index].value !== value) {
+        refFields[index].value = value;
+        refFields.slice(index + 1).forEach(field => field.value = '');
+      }
+      searchVersion++;
       suggestions.replaceChildren();
-      suggestions.scrollTop = 0;
       studyError.textContent = '';
-      const match = query.match(/^(.+?[^\d\s])\s*(\d+)(?:\s*:\s*(\d*)\s*(?:[-–]\s*(\d+))?)?$/);
-      const name = (match ? match[1] : query).toLowerCase();
-      const choices = [...books.values()].filter(b =>
-        b.name.toLowerCase().startsWith(name) || b.id === name);
-      const selected = choices.find(b => b.name.toLowerCase() === name || b.id === name)
-        ?? (choices.length === 1 ? choices[0] : null);
-      if (!selected) {
-        for (const choice of choices) {
-          referenceOption(choice.name, () => continueReference(choice.name + ' '));
+      if (index < 3) refFields[index + 1].focus();
+      else endVerse.blur();
+    }
+
+    async function showMatches(index, typing = false) {
+      const version = ++searchVersion;
+      suggestions.replaceChildren();
+      studyError.textContent = '';
+      const query = refFields[index].value.trim().toLowerCase();
+      let options;
+      if (!index) {
+        options = [...books.values()].map(b => b.name).filter(name => name.toLowerCase().includes(query));
+      } else if (!refBook()) {
+        studyError.textContent = 'Choose a book first.';
+        return;
+      } else if (index === 1) {
+        options = Array.from({length: refBook().chapters}, (_, i) => String(i + 1));
+      } else {
+        if (!validChapter()) {
+          studyError.textContent = 'Choose a valid chapter first.';
+          return;
         }
-        if (!choices.length) suggestions.textContent = 'Enter a book and chapter, e.g. John 3:16–18.';
-        return;
-      }
-      if (!match) {
-        for (let number = 1; number <= selected.chapters; number++) {
-          referenceOption(selected.name + ' ' + number, () => continueReference(selected.name + ' ' + number + ':'));
+        try {
+          const rows = await chapterRows();
+          if (version !== searchVersion) return;
+          options = rows.filter(([n]) => index === 2 || Number(n) >= Number(refVerse.value)).map(([n]) => String(n));
+        } catch {
+          if (version === searchVersion) studyError.textContent = 'Could not load verses. Try again.';
+          return;
         }
+      }
+      if (index) options = options.filter(value => value.startsWith(query));
+      if (typing && index < 2 && options.length === 1 && options[0].toLowerCase() === query) {
+        chooseReferenceField(index, options[0]);
         return;
       }
-      const chapterNumber = Number(match[2]);
-      if (!chapterNumber || chapterNumber > selected.chapters) {
-        suggestions.textContent = 'Choose chapter 1–' + selected.chapters + '.';
+      for (const value of options) referenceOption(value, () => chooseReferenceField(index, value));
+      if (!options.length) suggestions.textContent = 'No matches';
+      suggestions.scrollTop = 0;
+    }
+
+    async function addDraftPassage() {
+      const selected = refBook();
+      if (!selected || !validChapter()) {
+        refFields[selected ? 1 : 0].focus();
+        studyError.textContent = 'Choose a book and chapter.';
         return;
       }
-      let data;
+      const version = ++searchVersion;
+      const chapter = Number(refChapter.value);
+      let rows;
       try {
-        data = await fetchBook(selected.id);
+        rows = await chapterRows();
       } catch {
-        if (version === searchVersion) referenceOption('Retry loading passage', updateReferences);
+        if (version === searchVersion) studyError.textContent = 'Could not load verses. Try again.';
         return;
       }
       if (version !== searchVersion) return;
-      const rows = data[chapterNumber - 1].filter(Array.isArray).flat();
-      const title = selected.name + ' ' + chapterNumber;
-      function offer(label, verses) {
-        referenceOption('Add ' + label, () => appendReference({
-          reference: label + ' (KJV)', book: selected.id, chapter: chapterNumber,
-          numbers: verses.map(([number]) => Number(number)),
-          text: verses.map(([number, text]) => number + ' ' + text).join('\n')
-        }));
-      }
-      if (!match[3]) {
-        offer(title, rows);
-        for (const row of rows) offer(title + ':' + row[0], [row]);
+      const start = Number(refVerse.value);
+      const end = endVerse.value ? Number(endVerse.value) : start;
+      const whole = !refVerse.value && !endVerse.value;
+      const verses = whole ? rows : rows.filter(([n]) => n >= start && n <= end);
+      if (!whole && (!verses.length || Number(verses[0][0]) !== start || Number(verses.at(-1)[0]) !== end)) {
+        studyError.textContent = end < start ? 'The last verse must come after the first.' : 'Choose verses 1–' + rows.at(-1)[0] + '.';
         return;
       }
-      const start = Number(match[3]);
-      const end = Number(match[4] ?? start);
-      const verses = rows.filter(([n]) => n >= start && n <= end);
-      if (!verses.length || Number(verses[0][0]) !== start || Number(verses.at(-1)[0]) !== end) {
-        suggestions.textContent = 'Choose verses 1–' + rows.at(-1)[0] + '.';
-        return;
-      }
-      offer(title + ':' + start + (end === start ? '' : '–' + end), verses);
+      const range = whole ? '' : ':' + start + (end === start ? '' : '–' + end);
+      appendReference({
+        reference: selected.name + ' ' + chapter + range + ' (KJV)', book: selected.id, chapter,
+        numbers: verses.map(([number]) => Number(number)),
+        text: verses.map(([number, text]) => number + ' ' + text).join('\n')
+      });
     }
 
     addReference.addEventListener('click', () => toggleReferenceSearch(referenceBox.hidden));
-    referenceInput.addEventListener('input', updateReferences);
-    referenceInput.addEventListener('keydown', event => {
-      if (event.key !== 'Enter' || event.isComposing) return;
-      event.preventDefault();
-      if (suggestions.childElementCount === 1 || suggestions.firstElementChild?.textContent.startsWith('Add ')) {
-        suggestions.firstElementChild.click();
+    document.querySelector('#confirm-reference').addEventListener('click', addDraftPassage);
+    document.querySelector('#study-form').addEventListener('click', event => {
+      if (!referenceBox.hidden && !referenceBox.contains(event.target)) {
+        searchVersion++;
+        suggestions.replaceChildren();
       }
+    });
+    refFields.forEach((field, index) => {
+      field.addEventListener('focus', () => {
+        field.select();
+        showMatches(index);
+      });
+      field.addEventListener('input', () => {
+        if (index) field.value = field.value.replace(/\D/g, '');
+        refFields.slice(index + 1).forEach(next => next.value = '');
+        showMatches(index, true);
+      });
+      field.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' || event.isComposing) return;
+        event.preventDefault();
+        if (index === 3) return addDraftPassage();
+        const choices = [...suggestions.children];
+        const match = choices.find(el => el.textContent.toLowerCase() === field.value.trim().toLowerCase());
+        if (match) match.click();
+        else if (choices.length === 1) choices[0].click();
+      });
     });
 
     function renderStudyPassages(item) {

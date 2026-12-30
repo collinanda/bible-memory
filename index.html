@@ -2174,6 +2174,20 @@
       if (!show) layoutVerseSelection();
     }
 
+    function openMainPage(page) {
+      const route = '#/' + page;
+      if (window.location.hash !== route) window.history.pushState(null, '', route);
+      showMemorizePage(page === 'memorize');
+    }
+
+    function restoreMainPage() {
+      const showMemorize = window.location.hash === '#/memorize';
+      if (!showMemorize && window.location.hash !== '#/read') {
+        window.history.replaceState(null, '', '#/read');
+      }
+      if (showMemorize !== !memorizePage.hidden) showMemorizePage(showMemorize);
+    }
+
     function exportSelection() {
       const ranges = selectionRanges();
       const numbers = ranges.map(([start, end]) => start === end ? String(start) : start + '–' + end);
@@ -2567,7 +2581,7 @@
       passage.style.paddingBlock = '';
       passage.replaceChildren(selectionHighlight, ...paragraphs, selectionStart, selectionEnd, selectionActions);
       updateChapterButtons();
-      window.scrollTo(0, 0);
+      if (!reader.hidden) window.scrollTo(0, 0);
     }
 
     function showPassageLoading() {
@@ -2726,8 +2740,10 @@
       if (practice) closePractice();
       else if (openedBook) void returnToMemorizeShelf();
     });
-    memorizeTab.addEventListener('click', () => showMemorizePage(true));
-    readTab.addEventListener('click', () => showMemorizePage(false));
+    memorizeTab.addEventListener('click', () => openMainPage('memorize'));
+    readTab.addEventListener('click', () => openMainPage('read'));
+    window.addEventListener('popstate', restoreMainPage);
+    window.addEventListener('hashchange', restoreMainPage);
     document.querySelector('#copy-selection').addEventListener('click', () => copySelectedText(exportSelection().text));
     document.querySelector('#share-selection').addEventListener('click', shareSelectedPassage);
     document.querySelector('#clear-selection').addEventListener('click', event => {
@@ -2749,6 +2765,7 @@
         toggleVerse(element);
       }
     });
+    restoreMainPage();
     loadSelection();
   </script>
 </body>

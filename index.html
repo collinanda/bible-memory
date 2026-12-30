@@ -624,7 +624,7 @@
       font-size: 1rem;
     }
 
-    .practice-passage { color: #68756a; font: 1.25rem/1.65 Georgia, serif; }
+    .practice-passage { color: #798577; font: 1.25rem/1.65 Georgia, serif; }
     .practice-passage p { margin: 0.75em 0; color: inherit; }
     .practice-passage sup { margin-inline-end: 0.22em; font-size: 0.65em; line-height: 0; }
     .practice-word.is-correct { color: #26382d; }
@@ -635,7 +635,16 @@
       -webkit-box-decoration-break: clone;
       box-decoration-break: clone;
     }
-    .practice-status { margin: 0.5rem 0; font-size: 0.875rem; }
+    .practice-word.is-missing {
+      border-bottom: 1.5px solid #899487;
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
+    }
+    .practice-word.is-missing > span { visibility: hidden; }
+
+    .practice-status { margin: 0.75rem 0 0.5rem; font-size: 0.95rem; }
+    .practice-next { width: auto; padding: 0.45rem 0.85rem; }
+    .practice-next[hidden] { display: none; }
     .practice-status:empty, .practice-prompt[hidden] { display: none; }
 
     .tabs {
@@ -806,6 +815,7 @@
         autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="First letter of each word">
       <article class="practice-passage" id="practice-passage" aria-label="Practice passage"></article>
       <p class="practice-status" id="practice-status" role="status"></p>
+      <button class="memorize-save practice-next" id="practice-next" type="button" hidden>Start round 2</button>
     </div>
   </section>
 
@@ -876,6 +886,7 @@
     const practicePassage = document.querySelector('#practice-passage');
     const practiceInput = document.querySelector('#practice-input');
     const practiceStatus = document.querySelector('#practice-status');
+    const practiceNext = document.querySelector('#practice-next');
     let practice = null;
     let openedBook = null;
     let closingBook = false;
@@ -1309,7 +1320,9 @@
         paragraph.append(text.slice(offset, match.index));
         const word = document.createElement('span');
         word.className = 'practice-word';
-        word.textContent = match[0];
+        const textSpan = document.createElement('span');
+        textSpan.textContent = match[0];
+        word.append(textSpan);
         paragraph.append(word);
         words.push({ element: word, letter: firstLetter(match[0]) });
         offset = match.index + match[0].length;
@@ -1351,7 +1364,7 @@
 
     function keepPracticeWordInView() {
       if (!practice) return;
-      const word = practice.words[practice.index]?.element;
+      const word = practice.targets[practice.index]?.element;
       if (!word) return;
       const bottom = practicePage.getBoundingClientRect().bottom - 72;
       const wordBottom = word.getBoundingClientRect().bottom;
@@ -1365,43 +1378,96 @@
       keepPracticeWordInView();
     }
 
+    function missingPracticeWords(words) {
+      const count = Math.max(1, Math.round(words.length * 0.3));
+      return Array.from({ length: count }, (_, index) => {
+        const first = Math.floor(index * words.length / count);
+        const end = Math.floor((index + 1) * words.length / count);
+        return words[first + Math.floor(Math.random() * (end - first))];
+      });
+    }
+
+    function finishPracticeRound() {
+      const percentage = Math.round(100 * practice.correct / practice.targets.length);
+      const encouragement = percentage >= 80 ? 'Great work!' : 'Keep going!';
+      practiceStatus.textContent = encouragement + ' ' + percentage + '% correct in round ' + practice.round + '.';
+      practicePrompt.hidden = true;
+      practiceNext.hidden = practice.round !== 1;
+      practiceInput.blur();
+      practicePage.scrollTop = practicePage.scrollHeight;
+    }
+
+    function startMissingWordRound() {
+      if (!practice || practice.round !== 1 || practice.index !== practice.targets.length || !practice.words.length) return;
+      practice.round = 2;
+      practice.index = 0;
+      practice.correct = 0;
+      practice.targets = missingPracticeWords(practice.words);
+      const missing = new Set(practice.targets);
+
+      for (const word of practice.words) {
+        word.element.classList.remove('is-correct', 'is-incorrect');
+        if (missing.has(word)) {
+          word.element.classList.add('is-missing');
+          word.element.setAttribute('role', 'img');
+          word.element.setAttribute('aria-label', 'Missing word');
+        } else {
+          word.element.classList.add('is-correct');
+        }
+      }
+      practiceStatus.textContent = '';
+      practiceNext.hidden = true;
+      practicePrompt.textContent = 'Type the first letter of each missing word';
+      practicePrompt.hidden = false;
+      practicePage.scrollTop = 0;
+      focusPracticeInput();
+      keepPracticeWordInView();
+    }
+
     function scorePracticeLetters(letters) {
       if (!practice) return;
       if (practice.loading) {
         practice.pending.push(...letters);
         return;
       }
+      if (practice.index >= practice.targets.length) return;
 
       for (const letter of letters) {
-        const word = practice.words[practice.index];
+        const word = practice.targets[practice.index];
         if (!word) break;
         const correct = letter === word.letter;
+        if (practice.round === 2) {
+          word.element.classList.remove('is-missing');
+          word.element.removeAttribute('role');
+          word.element.removeAttribute('aria-label');
+        }
         word.element.classList.add(correct ? 'is-correct' : 'is-incorrect');
-        if (!correct) navigator.vibrate?.(45);
+        if (correct) practice.correct++;
+        else navigator.vibrate?.(45);
         practice.index++;
       }
 
-      if (practice.index === practice.words.length) {
-        practiceStatus.textContent = 'Passage complete.';
-        practicePrompt.hidden = true;
-        practiceInput.blur();
+      if (practice.index === practice.targets.length) {
+        finishPracticeRound();
       } else {
         keepPracticeWordInView();
       }
     }
 
     function focusPracticeInput() {
-      if (practice && (practice.loading || practice.index < practice.words.length)) {
+      if (practice && (practice.loading || practice.index < practice.targets.length)) {
         practiceInput.focus({ preventScroll: true });
       }
     }
 
     async function openPractice(entry, trigger) {
-      const session = { trigger, words: [], index: 0, loading: true, pending: [] };
+      const session = { trigger, words: [], targets: [], round: 1, correct: 0, index: 0, loading: true, pending: [] };
       practice = session;
       practiceTitle.textContent = entry.reference;
       practiceInput.value = '';
+      practicePrompt.textContent = 'Type the first letter of each word';
       practicePrompt.hidden = false;
+      practiceNext.hidden = true;
       practiceStatus.textContent = '';
       practicePassage.textContent = 'Loading…';
       memorizeCollection.inert = true;
@@ -1421,6 +1487,7 @@
       if (practice !== session) return;
       session.loading = false;
       session.words = renderPracticePassage(data ?? savedPracticeBlocks(entry.text), entry.ranges);
+      session.targets = session.words;
       if (!session.words.length) {
         practiceStatus.textContent = 'This passage couldn’t be loaded.';
         practicePrompt.hidden = true;
@@ -2332,6 +2399,7 @@
     folderDialog.addEventListener('close', () => folderMenuTrigger?.focus({ preventScroll: true }));
     document.querySelector('#practice-back').addEventListener('click', () => closePractice());
     practicePrompt.addEventListener('click', focusPracticeInput);
+    practiceNext.addEventListener('click', startMissingWordRound);
     practicePassage.addEventListener('click', focusPracticeInput);
     practiceInput.addEventListener('input', event => {
       if (event.isComposing) return;

@@ -311,7 +311,6 @@
     .selection-actions .tab { min-width: 44px; }
     .selection-actions .tab:disabled { opacity: 0.5; }
     #clear-selection { color: #a23c39; }
-    #reader-page.reading-esv #memorize-selection { display:none; }
     .selection-actions svg { width: 21px; height: 21px; }
 
     .selection-status {
@@ -1371,6 +1370,7 @@
         autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="First letter of each word">
       <p class="practice-progress" id="practice-progress" hidden></p>
       <article class="practice-passage" id="practice-passage" aria-label="Practice passage"></article>
+      <div id="practice-attribution" hidden></div>
       <p class="practice-status" id="practice-status" role="status"></p>
       <button class="memorize-save practice-retry" id="practice-retry" type="button" hidden>Retry final round</button>
     </div>
@@ -1614,6 +1614,7 @@
     const practicePassage = document.querySelector('#practice-passage');
     const practiceInput = document.querySelector('#practice-input');
     const practiceStatus = document.querySelector('#practice-status');
+    const practiceAttribution = document.querySelector('#practice-attribution');
     const practiceRoundLabel = document.querySelector('#practice-round-label');
     const practiceProgress = document.querySelector('#practice-progress');
     const practiceRetry = document.querySelector('#practice-retry');
@@ -2140,7 +2141,8 @@
 
     function savedVerseKeys(entry) {
       return entry.ranges.flatMap(([start, end]) =>
-        Array.from({ length: end - start + 1 }, (_, index) => entry.book + ':' + entry.chapter + ':' + (start + index)));
+        Array.from({ length: end - start + 1 }, (_, index) =>
+          entry.book + ':' + entry.chapter + ':' + (start + index) + (entry.translation === 'ESV' ? ':ESV' : '')));
     }
 
     const masteryBadge = memorizeTotal.closest('button');
@@ -2155,20 +2157,20 @@
       const keys = new Set(readMemorizeLibrary().memorizedVerses);
       const order = new Map([...books.keys()].map((id, index) => [id, index]));
       const verses = [...keys].map(key => {
-        const [id, chapter, number] = key.split(':');
-        return { id, chapter: Number(chapter), number: Number(number) };
+        const [id, chapter, number, translation] = key.split(':');
+        return { id, chapter: Number(chapter), number: Number(number), translation };
       });
       verses.sort((a, b) => order.get(a.id) - order.get(b.id) ||
         a.chapter - b.chapter || a.number - b.number);
       masteryList.replaceChildren();
-      for (const { id, chapter, number } of verses) {
+      for (const { id, chapter, number, translation } of verses) {
         const bookmark = document.createElement('button');
         bookmark.type = 'button';
-        bookmark.textContent = (books.get(id)?.name || id) + ' ' + chapter + ':' + number;
+        bookmark.textContent = (books.get(id)?.name || id) + ' ' + chapter + ':' + number + (translation === 'ESV' ? ' (ESV)' : '');
         bookmark.setAttribute('aria-label', 'Read ' + bookmark.textContent);
         bookmark.addEventListener('click', () => {
           openMainPage('read');
-          void loadSelection(chapter, { id, number });
+          void loadSelection(chapter, { id, number, translation });
         });
         masteryList.append(bookmark);
       }
@@ -2465,6 +2467,7 @@
       if (final) practicePassage.replaceChildren();
       practiceRoundLabel.textContent = roundName(number);
       practiceStatus.textContent = '';
+      practiceRetry.textContent = 'Retry final round';
       practiceRetry.hidden = true;
       practiceProgress.hidden = !final;
       if (final) updatePracticeProgress();
@@ -2615,7 +2618,10 @@
       practiceTitle.textContent = entry.reference;
       practiceRoundLabel.textContent = roundName(1);
       practiceProgress.hidden = true;
+      practiceRetry.textContent = 'Retry final round';
       practiceRetry.hidden = true;
+      practiceAttribution.hidden = true;
+      practiceAttribution.replaceChildren();
       configurePracticeInput();
       practiceStatus.textContent = '';
       practicePassage.textContent = 'Loading…';
@@ -2627,15 +2633,48 @@
       sizePracticePage();
 
       let data;
+      let notice;
       try {
-        const book = await fetchBook(entry.book);
-        data = book[entry.chapter - 1];
-      } catch {
+        if (entry.translation === 'ESV') {
+          session.request = new AbortController();
+          const reference = esvVerseReference(entry.chapterReference, entry.ranges[0][0], entry.ranges.at(-1)[1]);
+          const response = await requestEsvPassage(reference, session.request.signal);
+          const passage = splitEsvPassage(response.text);
+          notice = passage.notice;
+          const verses = [];
+          for (let index = 1; index < passage.parts.length; index += 2) {
+            const marker = passage.parts[index].match(/^\[(\d{1,3})\]/);
+            if (marker) verses.push([Number(marker[1]), passage.parts[index + 1].trimEnd()]);
+          }
+          data = [verses];
+        } else {
+          const book = await fetchBook(entry.book);
+          data = book[entry.chapter - 1];
+        }
+      } catch (error) {
+        if (practice !== session) return;
+        if (entry.translation === 'ESV') {
+          session.loading = false;
+          session.loadFailed = true;
+          session.pending = [];
+          practicePassage.replaceChildren();
+          practiceStatus.textContent = error?.message || 'This passage couldn’t be loaded.';
+          practicePrompt.hidden = true;
+          practiceInput.classList.remove('full-typing');
+          practiceInput.blur();
+          practiceRetry.textContent = 'Retry';
+          practiceRetry.hidden = false;
+          return;
+        }
         data = savedPracticeBlocks(entry.text);
       }
       if (practice !== session) return;
       session.loading = false;
       session.words = renderPracticePassage(data ?? savedPracticeBlocks(entry.text), entry.ranges);
+      if (notice && session.words.length) {
+        practiceAttribution.append(renderEsvAttribution(notice));
+        practiceAttribution.hidden = false;
+      }
       session.targets = session.words;
       if (!session.words.length) {
         practiceInput.classList.remove('full-typing');
@@ -2651,6 +2690,12 @@
     function closePractice(restoreFocus = true) {
       if (!practice) return;
       const { trigger } = practice;
+      if (practice.entry.translation === 'ESV') {
+        practice.request?.abort();
+        practicePassage.replaceChildren();
+        practiceAttribution.replaceChildren();
+      }
+      practiceInput.value = '';
       practice = null;
       practiceInput.blur();
       practicePage.hidden = true;
@@ -2735,8 +2780,10 @@
     }
 
 
-    function memorizePassageKey(bookId, chapterNumber, ranges, folder) {
-      return JSON.stringify([bookId, chapterNumber, ranges, folder]);
+    function memorizePassageKey(bookId, chapterNumber, ranges, folder, translation) {
+      const key = [bookId, chapterNumber, ranges, folder];
+      if (translation === 'ESV') key.push(translation);
+      return JSON.stringify(key);
     }
 
     function showFolderMenu(folder, trigger) {
@@ -2801,7 +2848,7 @@
         } else {
           library.passages = library.passages.map(entry => {
             if (entry.folder !== folderToEdit) return entry;
-            const key = memorizePassageKey(entry.book, entry.chapter, entry.ranges, title);
+            const key = memorizePassageKey(entry.book, entry.chapter, entry.ranges, title, entry.translation);
             return { ...entry, key, folder: title };
           });
         }
@@ -2920,7 +2967,7 @@
     memorizeFolderName.addEventListener('focus', () => requestAnimationFrame(fitMemorizeForm));
 
     async function openMemorizeForm(event) {
-      if (readingEsv || !selectedVerses.size || selectionActionRow.inert) return;
+      if (!selectedVerses.size || selectionActionRow.inert) return;
       stopMemorizeFormAnimation();
       if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         selectionActionRow.inert = true;
@@ -3026,13 +3073,14 @@
           keepMemorizeFormInView();
           return;
         }
-        const { reference, text } = exportSelection();
         const ranges = selectionRanges();
         const chapterNumber = Number(chapter.value);
-        const key = memorizePassageKey(book.value, chapterNumber, ranges, folder);
+        const translation = readingEsv ? 'ESV' : 'KJV';
+        const key = memorizePassageKey(book.value, chapterNumber, ranges, folder, translation);
         const alreadySaved = library.passages.some(entry => entry.key === key);
         if (!alreadySaved) {
-          library.passages.push({ key, book: book.value, chapter: chapterNumber, ranges, reference, text, folder });
+          const entry = readingEsv ? esvSelection() : exportSelection();
+          library.passages.push({ ...entry, key, book: book.value, chapter: chapterNumber, ranges, folder });
           localStorage.setItem('bible-memory.memorize.v1', JSON.stringify(library));
         }
         savedKey = key;
@@ -4722,7 +4770,8 @@
     practicePrompt.addEventListener('click', focusPracticeInput);
     practiceNext.addEventListener('click', startNextRound);
     practiceRetry.addEventListener('click', () => {
-      if (practice?.round === finalRound) preparePracticeRound(finalRound);
+      if (practice?.loadFailed) void openPractice(practice.entry, practice.trigger);
+      else if (practice?.round === finalRound) preparePracticeRound(finalRound);
     });
     practiceInput.addEventListener('keydown', event => {
       if (event.key !== 'Enter' || event.isComposing) return;

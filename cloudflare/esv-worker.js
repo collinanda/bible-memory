@@ -36,7 +36,8 @@ export default {
 
     const passage = parseReference(url.searchParams.get('q'));
     if (!passage) return response({ error: 'Enter a chapter or a verse range within one chapter. Short books require a verse reference.' }, 400);
-    if (!env.ESV_API_KEY) return response({ error: 'ESV is not configured.' }, 503);
+    const key = env.ESV_API_KEY?.trim().replace(/^Token\s+/i, '');
+    if (!key) return response({ error: 'ESV is not configured.' }, 503);
 
     const source = new URL(upstream);
     source.searchParams.set('q', passage.reference);
@@ -44,14 +45,22 @@ export default {
     source.searchParams.set('include-footnotes', 'false');
     source.searchParams.set('include-passage-references', 'false');
 
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    let stage = 'fetch';
     try {
       const result = await fetch(source, {
-        headers: { Authorization: 'Token ' + env.ESV_API_KEY },
+        headers: { Authorization: 'Token ' + key },
         redirect: 'error',
-        signal: AbortSignal.timeout(8000),
+        signal: controller.signal,
       });
       if (result.status === 429) return response({ error: 'ESV request limit reached. Try again later.' }, 429);
-      if (!result.ok) return response({ error: 'ESV is temporarily unavailable.' }, 502);
+      if (!result.ok) {
+        return response({ error: 'ESV is temporarily unavailable.' }, 502, {
+          'X-ESV-Upstream-Status': String(result.status),
+        });
+      }
+      stage = 'response';
       const { canonical, parsed, passages } = await result.json();
       if (parsed?.length !== 1 || passages?.length !== 1 || typeof passages[0] !== 'string' || !passages[0].trim()) {
         return response({ error: 'Passage not found.' }, 404);
@@ -70,7 +79,11 @@ export default {
         attributionUrl: 'https://www.esv.org/',
       });
     } catch {
-      return response({ error: 'ESV is temporarily unavailable.' }, 502);
+      return response({ error: 'ESV is temporarily unavailable.' }, 502, {
+        'X-ESV-Failure': controller.signal.aborted ? 'timeout' : stage,
+      });
+    } finally {
+      clearTimeout(timeout);
     }
   },
 };

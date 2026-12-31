@@ -61,6 +61,15 @@
     }
     .esv-attribution { color:#526557; font:0.82rem/1.5 system-ui,sans-serif; }
     .esv-attribution a { color:inherit; }
+    .study-lines .esv-attribution { margin-top:0.6rem; }
+    .esv-study-retry {
+      color:inherit;
+      background:#e2e9df;
+      border:0;
+      border-radius:0.4rem;
+      padding:0.35rem 0.55rem;
+      font:0.85rem system-ui,sans-serif;
+    }
     .esv-notice { display:block; margin-bottom:0.25rem; }
     .esv-part-controls { display:flex; flex-wrap:wrap; gap:0.5rem; margin-block:1rem; }
     .esv-part-controls button {
@@ -297,7 +306,7 @@
     .selection-actions .tab { min-width: 44px; }
     .selection-actions .tab:disabled { opacity: 0.5; }
     #clear-selection { color: #a23c39; }
-    #reader-page.reading-esv #selection-action-row > button:not(#clear-selection) { display:none; }
+    #reader-page.reading-esv #memorize-selection { display:none; }
     .selection-actions svg { width: 21px; height: 21px; }
 
     .selection-status {
@@ -2021,14 +2030,22 @@
 
 
 
-    function selectionRanges() {
+    function verseRanges(numbers) {
       const ranges = [];
-      for (const number of [...selectedVerses].sort((a, b) => a - b)) {
+      for (const number of [...numbers].sort((a, b) => a - b)) {
         const last = ranges.at(-1);
         if (last && last[1] === number - 1) last[1] = number;
         else ranges.push([number, number]);
       }
       return ranges;
+    }
+
+    function selectionRanges() {
+      return verseRanges(selectedVerses);
+    }
+
+    function formatVerseRanges(ranges) {
+      return ranges.map(([start, end]) => start === end ? String(start) : start + '–' + end).join(', ');
     }
 
     function renderedVerse(number) {
@@ -3154,6 +3171,9 @@
     }
 
     let draftPassages = [];
+    let studyDraftEsv = false;
+    let studyEsvRequest;
+    let activeEsvStudyLines;
     const draftList = document.querySelector('#draft-passages');
     const addReference = document.querySelector('#add-reference');
     const referenceBox = document.querySelector('#reference-box');
@@ -3217,7 +3237,10 @@
     const validChapter = () => Number(refChapter.value) >= 1 && Number(refChapter.value) <= refBook()?.chapters;
     const chapterRows = async () => {
       const chapter = Number(refChapter.value);
-      const data = await fetchBook(refBook().id);
+      const bookId = refBook().id;
+      const count = studyDraftEsv && esvSectionBooks.get(bookId)?.[chapter - 1];
+      if (count) return Array.from({ length: count }, (_, index) => [index + 1]);
+      const data = await fetchBook(bookId);
       return data[chapter - 1].filter(Array.isArray).flat();
     };
 
@@ -3301,10 +3324,19 @@
         studyError.textContent = end < start ? 'The last verse must come after the first.' : 'Choose verses 1–' + rows.at(-1)[0] + '.';
         return;
       }
+      const numbers = verses.map(([number]) => Number(number));
+      if (studyDraftEsv) {
+        if (esvSectionBooks.has(selected.id) && (whole || end - start + 1 > esvSectionSize)) {
+          studyError.textContent = 'For this ESV book, choose up to ' + esvSectionSize + ' verses per passage.';
+          return;
+        }
+        appendReference(makeEsvStudyPassage(selected, chapter, numbers, whole));
+        return;
+      }
       const range = whole ? '' : ':' + start + (end === start ? '' : '–' + end);
       appendReference({
         reference: selected.name + ' ' + chapter + range + ' (KJV)', book: selected.id, chapter,
-        numbers: verses.map(([number]) => Number(number)),
+        numbers,
         text: verses.map(([number, text]) => number + ' ' + text).join('\n')
       });
     }
@@ -3330,6 +3362,73 @@
       for (const entry of entries) syncStudyThumb(entry.target);
     });
 
+    function clearStudyEsv() {
+      studyEsvRequest?.abort();
+      studyEsvRequest = null;
+      activeEsvStudyLines?.replaceChildren();
+      activeEsvStudyLines = null;
+    }
+
+    function esvVerseReference(chapterReference, first, last) {
+      return chapterReference + ':' + first + (last > first ? '-' + last : '');
+    }
+
+    function makeEsvStudyPassage(selected, chapterNumber, numbers, whole = false) {
+      const sorted = [...numbers].sort((a, b) => a - b);
+      const chapterReference = selected.name + ' ' + chapterNumber;
+      return {
+        reference: chapterReference + (whole ? '' : ':' + formatVerseRanges(verseRanges(sorted))) + ' (ESV)',
+        translation: 'ESV',
+        book: selected.id,
+        chapter: chapterNumber,
+        numbers: sorted,
+        chapterReference,
+        whole,
+      };
+    }
+
+    async function loadEsvStudyPassage(entry, lines) {
+      clearStudyEsv();
+      const controller = new AbortController();
+      studyEsvRequest = controller;
+      activeEsvStudyLines = lines;
+      lines.textContent = 'Loading ESV…';
+      const reference = entry.whole ? entry.chapterReference
+        : esvVerseReference(entry.chapterReference, entry.numbers[0], entry.numbers.at(-1));
+      try {
+        const data = await requestEsvPassage(reference, controller.signal);
+        if (controller.signal.aborted || !lines.isConnected) return;
+        const { parts, notice } = splitEsvPassage(data.text);
+        const chosen = new Set(entry.numbers);
+        const result = document.createDocumentFragment();
+        let previousNumber = null;
+        for (let index = 1; index < parts.length; index += 2) {
+          const marker = parts[index].match(/^\[(\d{1,3})\]/);
+          if (!marker) continue;
+          const number = Number(marker[1]);
+          if (!entry.whole && !chosen.has(number)) continue;
+          if (previousNumber !== null) {
+            result.append(number > previousNumber + 1 && !entry.whole ? '\n…\n' : '\n');
+          }
+          const sup = document.createElement('sup');
+          sup.textContent = number + ' ';
+          result.append(sup, parts[index + 1].trimEnd());
+          previousNumber = number;
+        }
+        if (previousNumber === null) throw new Error('No ESV verses were returned.');
+        lines.replaceChildren(result, renderEsvAttribution(notice));
+        syncStudyThumb(lines);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        const retryButton = document.createElement('button');
+        retryButton.type = 'button';
+        retryButton.className = 'esv-study-retry';
+        retryButton.textContent = 'Retry';
+        retryButton.addEventListener('click', () => void loadEsvStudyPassage(entry, lines));
+        lines.replaceChildren(error?.message || 'Couldn’t load the ESV passage.', ' ', retryButton);
+      }
+    }
+
     function renderStudyPassages(item) {
       studyScrollObserver.disconnect();
       const entries = studyPassages(item);
@@ -3341,20 +3440,23 @@
       article.replaceChildren();
       jumps.replaceChildren();
       jumps.hidden = !multiple;
+      const passageLines = [];
       for (const [i, entry] of entries.entries()) {
         const section = document.createElement('section');
-        const title = entry.reference.replace(' (KJV)', '');
+        const title = entry.reference.replace(/ \((?:KJV|ESV)\)$/, '');
         const link = document.createElement('button');
         link.type = 'button';
         link.className = 'study-reference';
         link.textContent = title;
         const version = document.createElement('span');
         version.className = 'study-version';
-        version.textContent = 'KJV';
+        version.textContent = entry.translation ?? 'KJV';
         link.setAttribute('aria-label', 'Read ' + title + ' in context');
         link.addEventListener('click', () => {
           openMainPage('read');
-          void loadSelection(Number(entry.chapter), { id: entry.book, number: Number(entry.numbers[0]) });
+          void loadSelection(Number(entry.chapter), {
+            id: entry.book, number: Number(entry.numbers[0]), translation: entry.translation,
+          });
         });
         if (multiple) {
           const caption = document.createElement('div');
@@ -3377,7 +3479,8 @@
         }
         const lines = document.createElement('div');
         lines.className = 'study-lines';
-        for (const [index, line] of entry.text.split('\n').entries()) {
+        passageLines.push(lines);
+        for (const [index, line] of (entry.text ?? '').split('\n').entries()) {
           if (index) lines.append('\n');
           const number = line.match(/^\d+ /);
           if (number) {
@@ -3397,13 +3500,22 @@
       }
       jumps.scrollLeft = 0;
       article.scrollLeft = 0;
+      function showStudyPassage(index) {
+        if (entries[index].translation === 'ESV') {
+          void loadEsvStudyPassage(entries[index], passageLines[index]);
+        } else {
+          clearStudyEsv();
+        }
+      }
       let current = 0;
+      showStudyPassage(current);
       article.onscroll = () => {
         if (!multiple || !article.clientWidth) return;
         const next = Math.max(0, Math.min(entries.length - 1, Math.round(article.scrollLeft / article.clientWidth)));
         if (next === current) return;
         jumps.children[current].setAttribute('aria-current', 'false');
         current = next;
+        showStudyPassage(current);
         const dot = jumps.children[next];
         dot.setAttribute('aria-current', 'true');
         if (jumps.scrollWidth > jumps.clientWidth) {
@@ -3418,12 +3530,12 @@
         chapterStudies = readStudies().filter(item => item.hasNotes).map(item => ({
           ...item,
           numbers: studyPassages(item).filter(part => part.book === book.value &&
-            part.chapter === Number(chapter.value)).flatMap(part => part.numbers)
+            part.chapter === Number(chapter.value) && (part.translation === 'ESV') === readingEsv).flatMap(part => part.numbers)
         })).filter(item => item.numbers.length);
       } catch {
         chapterStudies = [];
       }
-      studyVisibility.hidden = readingEsv || chapterStudies.length === 0;
+      studyVisibility.hidden = chapterStudies.length === 0;
       for (const element of renderedVerses) {
         const number = Number(element.dataset.verse);
         const marked = chapterStudies.some(item => item.numbers.includes(number));
@@ -3573,10 +3685,13 @@
     });
 
     document.querySelector('#add-study').addEventListener('click', () => {
-      if (readingEsv || !selectedVerses.size) return;
-      const { reference, text } = exportSelection();
-      draftPassages = [{ reference, book: book.value, chapter: Number(chapter.value),
-        numbers: [...selectedVerses], text: text.slice(reference.length + 2) }];
+      if (!selectedVerses.size) return;
+      studyDraftEsv = readingEsv;
+      const kjvSelection = studyDraftEsv ? null : exportSelection();
+      draftPassages = [studyDraftEsv
+        ? makeEsvStudyPassage(books.get(book.value), Number(chapter.value), selectedVerses)
+        : { reference: kjvSelection.reference, book: book.value, chapter: Number(chapter.value),
+            numbers: [...selectedVerses], text: kjvSelection.text.slice(kjvSelection.reference.length + 2) }];
       toggleReferenceSearch(false);
       renderDraft();
       studyReason.value = '';
@@ -3654,6 +3769,7 @@
     }
 
     function renderStudy() {
+      clearStudyEsv();
       const id = location.hash.split('/')[2];
       currentStudy = null;
       studyDetail.hidden = true;
@@ -3806,7 +3922,10 @@
       memorizePage.hidden = !show;
       settingsPage.hidden = page !== 'settings';
       studyPage.hidden = page !== 'study';
-      if (studyPage.hidden) currentStudy = null;
+      if (studyPage.hidden) {
+        clearStudyEsv();
+        currentStudy = null;
+      }
       if (studySave.open) studySave.close();
       if (deleteStudy.open) deleteStudy.close();
       if (studyChoices.open) studyChoices.close();
@@ -3858,16 +3977,38 @@
       }
     }
 
+    function esvSelection() {
+      return makeEsvStudyPassage(books.get(book.value), Number(chapter.value), selectedVerses);
+    }
+
+    function copyEsvSelection() {
+      const entry = esvSelection();
+      const excerpt = selectionRanges().map(([first, last]) =>
+        entry.numbers.filter(number => number >= first && number <= last)
+          .map(number => renderedVerse(number).lastChild.textContent.trim()).join('\n')
+      ).join('\n…\n');
+      return copySelectedText(entry.reference + '\n\n' + excerpt + '\n\n(ESV) · https://www.esv.org/');
+    }
+
     async function shareSelectedPassage() {
-      if (readingEsv) return;
-      const { reference, text } = exportSelection();
+      if (!selectedVerses.size) return;
+      let payload;
+      if (readingEsv) {
+        const entry = esvSelection();
+        const target = esvVerseReference(entry.chapterReference, entry.numbers[0], entry.numbers.at(-1));
+        const path = encodeURIComponent(target).replaceAll('%20', '+').replaceAll('%3A', ':');
+        payload = { title: entry.reference, text: entry.reference, url: 'https://www.esv.org/' + path + '/' };
+      } else {
+        const { reference, text } = exportSelection();
+        payload = { title: reference, text };
+      }
       selectionStatus.textContent = '';
       if (!navigator.share) {
-        await copySelectedText(text);
+        await copySelectedText(payload.url ? payload.text + '\n' + payload.url : payload.text);
         return;
       }
       try {
-        await navigator.share({ title: reference, text });
+        await navigator.share(payload);
       } catch (error) {
         if (error.name !== 'AbortError') selectionStatus.textContent = 'Couldn’t share the passage';
       }
@@ -4267,25 +4408,34 @@
       return attribution;
     }
 
+    async function requestEsvPassage(reference, signal) {
+      const url = new URL(esvEndpoint);
+      url.searchParams.set('q', reference);
+      const response = await fetch(url, { cache: 'no-store', signal });
+      if (response.status === 429) throw new Error('ESV request limit reached. Please try again later.');
+      if (!response.ok) throw new Error('The ESV passage couldn’t load.');
+      const data = await response.json();
+      if (data.translation !== 'ESV' || typeof data.text !== 'string' || !data.text.trim()) {
+        throw new Error('The ESV passage couldn’t load.');
+      }
+      return data;
+    }
+
+    function splitEsvPassage(text) {
+      const endNotice = text.match(/\s+(\(ESV\))\s*$/);
+      const verseText = endNotice ? text.slice(0, endNotice.index) : text;
+      const parts = verseText.split(/(\[\d{1,3}\] ?|(?:^|(?<=\n\n))[^\s\[\]][^\n\[\]]*(?=\n\n[ \t]*\[\d{1,3}\]))/g);
+      return { parts, notice: endNotice?.[1] ?? 'ESV' };
+    }
+
     async function renderEsvChapter(selected, chapterNumber, firstVerse, request) {
       const total = esvSectionBooks.get(selected.id)?.[chapterNumber - 1];
       const first = total ? Math.min(total, firstVerse) : 1;
       const last = total ? Math.min(first + esvSectionSize - 1, total) : null;
       const reference = selected.name + ' ' + chapterNumber + (total ? ':' + first + '-' + last : '');
-      const url = new URL(esvEndpoint);
-      url.searchParams.set('q', reference);
       esvRequest = new AbortController();
-      const response = await fetch(url, { cache: 'no-store', signal: esvRequest.signal });
+      const data = await requestEsvPassage(reference, esvRequest.signal);
       if (request !== requestId) return;
-      if (response.status === 429) {
-        throw new Error('ESV request limit reached. Please try again later.');
-      }
-      if (!response.ok) throw new Error('The ESV passage couldn’t load.');
-      const data = await response.json();
-      if (request !== requestId) return;
-      if (data.translation !== 'ESV' || typeof data.text !== 'string' || !data.text.trim()) {
-        throw new Error('The ESV passage couldn’t load.');
-      }
 
       resetVerseSelection();
       passage.style.paddingBlock = '';
@@ -4293,12 +4443,7 @@
       const paragraph = document.createElement('p');
       paragraph.className = 'esv-reading';
       const numbers = [];
-      // Move only Crossway's short end notice into the attribution footer.
-      const endNotice = data.text.match(/\s+(\(ESV\))\s*$/);
-      const verseText = endNotice ? data.text.slice(0, endNotice.index) : data.text;
-      // Crossway's plain-text format puts section headings on standalone,
-      // unindented lines with a blank line before the next numbered verse.
-      const parts = verseText.split(/(\[\d{1,3}\] ?|(?:^|(?<=\n\n))[^\s\[\]][^\n\[\]]*(?=\n\n[ \t]*\[\d{1,3}\]))/g);
+      const { parts, notice } = splitEsvPassage(data.text);
       paragraph.append(parts[0]);
       for (let index = 1; index < parts.length; index += 2) {
         const marker = parts[index].match(/^\[(\d{1,3})\]/);
@@ -4329,7 +4474,7 @@
       verse.replaceChildren(placeholder, ...numbers.map(number => new Option(number, number)));
       verse.disabled = verseToggle.disabled = !numbers.length;
       passage.replaceChildren(selectionHighlight, paragraph, selectionStart, selectionEnd,
-        selectionActions, renderEsvAttribution(endNotice?.[1] ?? 'ESV'));
+        selectionActions, renderEsvAttribution(notice));
       if (total) {
         const controls = document.createElement('div');
         controls.className = 'esv-part-controls';
@@ -4349,6 +4494,7 @@
         }
         passage.append(controls);
       }
+      refreshStudyMarks();
       updateChapterButtons();
       syncNavigator();
       if (!reader.hidden) window.scrollTo(0, 0);
@@ -4364,9 +4510,12 @@
 
     async function loadSelection(chapterNumber = 1, bookmark = null, esvVerse = 1) {
       esvRequest?.abort();
-      if (bookmark && readingEsv) {
-        readingEsv = false;
+      if (bookmark) {
+        readingEsv = bookmark.translation === 'ESV';
         updateReaderVersion();
+        if (readingEsv && esvSectionBooks.has(bookmark.id)) {
+          esvVerse = Math.floor((bookmark.number - 1) / esvSectionSize) * esvSectionSize + 1;
+        }
       }
       requestedEsvVerse = esvVerse;
       const currentRequest = ++requestId;
@@ -4580,7 +4729,9 @@
     window.addEventListener('popstate', restoreMainPage);
     window.addEventListener('hashchange', restoreMainPage);
     document.querySelector('#copy-selection').addEventListener('click', () => {
-      if (!readingEsv) void copySelectedText(exportSelection().text);
+      if (!selectedVerses.size) return;
+      if (readingEsv) void copyEsvSelection();
+      else void copySelectedText(exportSelection().text);
     });
     document.querySelector('#share-selection').addEventListener('click', shareSelectedPassage);
     document.querySelector('#clear-selection').addEventListener('click', event => {

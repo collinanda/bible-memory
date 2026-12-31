@@ -44,7 +44,7 @@
     #reader-version {
       position:relative;
       flex:none;
-      margin-top:0.45rem;
+      margin-top:0.3rem;
       margin-inline-start:-0.5rem;
       min-height:32px;
       padding:0 0.5rem 0 0.8rem;
@@ -53,6 +53,25 @@
       background:#ebe8de;
       color:#526557;
       font:600 0.75rem system-ui,sans-serif;
+    }
+    @supports (grid-template-rows: subgrid) {
+      .reader-navigator {
+        display:grid;
+        grid-template-columns:minmax(0, auto) auto;
+        grid-template-rows:auto auto;
+        margin-top:0.25rem;
+      }
+      .reader-navigator .passage-picker {
+        display:grid;
+        grid-template-rows:subgrid;
+        grid-area:1 / 1 / span 2 / 2;
+        margin-top:0;
+      }
+      #reader-version {
+        grid-area:1 / 2;
+        align-self:center;
+        margin-top:0;
+      }
     }
     #reader-version:active, #reader-version:focus-visible {
       background:#dfddd1;

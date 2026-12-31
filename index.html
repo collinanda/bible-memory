@@ -3735,29 +3735,40 @@
       row.addEventListener('pointerdown', e => {
         if (!e.isPrimary || e.button !== 0) return;
         dragged = false;
-        start = { x:e.clientX, y:e.clientY, id:e.pointerId, offset:revealedRow === row ? 48 : 0 };
+        start = { x:e.clientX, y:e.clientY, id:e.pointerId, open:revealedRow === row };
       });
       row.addEventListener('pointermove', e => {
         if (start?.id !== e.pointerId) return;
         const dx = e.clientX - start.x;
         if (!dragged) {
-          const horizontal = Math.abs(dx);
+          const horizontal = start.open ? -dx : dx;
           const vertical = Math.abs(e.clientY - start.y);
-          const clearlyHorizontal = horizontal >= 1.5 * vertical;
-          if (vertical >= 10 && !clearlyHorizontal) {
+          const directionRatio = start.open ? 1.15 : 1.5;
+          if (!start.open && vertical >= 10 && Math.abs(dx) < vertical * directionRatio) {
             start = null;
             return;
           }
-          if (horizontal < 12 || !clearlyHorizontal) return;
+          if (horizontal < (start.open ? 8 : 12) || horizontal < vertical * directionRatio) return;
           dragged = true;
           row.setPointerCapture(e.pointerId);
           row.classList.add('dragging');
         }
-        row.style.setProperty('--offset', Math.max(0, Math.min(48, start.offset + dx)) + 'px');
+        const offset = start.open ? 48 : 0;
+        row.style.setProperty('--offset', Math.max(0, Math.min(48, offset + dx)) + 'px');
       });
       function finish(e) {
         if (start?.id !== e.pointerId) return;
-        if (dragged && e.type === 'pointerup') revealRow(start.offset + e.clientX - start.x > 24 ? row : null);
+        if (e.type === 'pointerup') {
+          const dx = e.clientX - start.x;
+          const dy = Math.abs(e.clientY - start.y);
+          // A short closing flick can finish before a pointermove locks the drag.
+          if (start.open && dx <= -16 && (dragged || -dx >= dy * 1.15)) {
+            dragged = true;
+            revealRow(null);
+          } else if (dragged && !start.open && dx > 24) {
+            revealRow(row);
+          }
+        }
         row.classList.remove('dragging');
         row.style.removeProperty('--offset');
         start = null;

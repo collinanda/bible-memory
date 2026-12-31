@@ -393,7 +393,7 @@
 
 
     .selection-action-row { display: flex; gap: 0.125rem; }
-    .selection-action-row[hidden], .memorize-form[hidden], .folder-name-field[hidden] { display: none; }
+    .selection-action-row[hidden], .memorize-form[hidden], .memorize-form label[hidden] { display: none; }
     .selection-actions.is-saving {
       width: min(15rem, 100%);
       z-index: 5;
@@ -413,6 +413,7 @@
     .memorize-form-header .tab { flex: 0 0 36px; min-width: 36px; justify-items: start; padding-left: 0.15rem; font-size: calc(var(--app-font-unit) * 1.4); }
     .memorize-form-header > svg { width: 24px; height: 24px; margin-right: 0.5rem; }
     .memorize-form label { display: grid; gap: 0.25rem; margin-bottom: 0.5rem; }
+    .memorize-new-title { margin:0 0 0.5rem; font-weight:600; }
 
     .memorize-form select, .memorize-form input, .memorize-form .picker-trigger {
       width: 100%;
@@ -1347,7 +1348,8 @@
           </svg>
           </div>
           <div class="memorize-fields">
-            <label for="memorize-folder">Collection
+            <p class="memorize-new-title" id="memorize-new-title" hidden>New collection</p>
+            <label id="memorize-folder-picker" for="memorize-folder">Collection
               <select id="memorize-folder"></select>
               <span id="collection-error" role="alert"></span>
             </label>
@@ -1866,6 +1868,8 @@
     const readTab = document.querySelector('#read-tab');
     const memorizeForm = document.querySelector('#memorize-form');
     const memorizeFolder = document.querySelector('#memorize-folder');
+    const memorizeFolderPicker = document.querySelector('#memorize-folder-picker');
+    const memorizeNewTitle = document.querySelector('#memorize-new-title');
     const newFolderField = document.querySelector('#folder-name-field');
     const memorizeFolderName = document.querySelector('#memorize-folder-name');
     const memorizeStatus = document.querySelector('#memorize-status');
@@ -3228,12 +3232,18 @@
       memorizeForm.reset();
       setCollectionError(false);
       memorizeStatus.textContent = '';
+      let folders = [];
+      let firstCollection = false;
       try {
-        memorizeFolder.replaceChildren(...memorizeFolderOptions(readMemorizeLibrary().folders));
+        folders = readMemorizeLibrary().folders;
+        firstCollection = folders.length === 0;
       } catch {
-        memorizeFolder.replaceChildren(...memorizeFolderOptions([]));
         memorizeStatus.textContent = 'Saved passages couldn’t be loaded.';
       }
+      memorizeFolder.replaceChildren(...memorizeFolderOptions(folders));
+      memorizeFolderPicker.hidden = firstCollection;
+      memorizeNewTitle.hidden = !firstCollection;
+      if (firstCollection) memorizeFolder.value = 'new';
       selectionActionRow.hidden = true;
       selectionActions.classList.add('is-saving');
       memorizeForm.hidden = false;
@@ -3241,7 +3251,10 @@
       refreshPickers.get(memorizeFolder)?.();
       keepMemorizeFormInView();
       animateMemorizeForm(before, brainBefore, previousScroll);
-      if (event.detail === 0) memorizeFolder.focus({ preventScroll: true });
+      if (event.detail === 0) {
+        const picker = document.querySelector('#memorize-folder-trigger') ?? memorizeFolder;
+        (firstCollection ? memorizeFolderName : picker).focus({ preventScroll: true });
+      }
     }
 
     function updateCollectionNameField() {
@@ -3251,7 +3264,7 @@
     }
 
     function setCollectionError(invalid) {
-      const trigger = document.querySelector('#memorize-folder-trigger');
+      const trigger = document.querySelector('#memorize-folder-trigger') ?? memorizeFolder;
       const error = document.querySelector('#collection-error');
       trigger.setAttribute('aria-invalid', String(invalid));
       if (invalid) trigger.setAttribute('aria-describedby', error.id);

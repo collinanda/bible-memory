@@ -395,7 +395,8 @@
       max-height: var(--save-height, calc(100dvh - 24px));
       overflow-y: auto;
     }
-    body:has(#reader-page:not([hidden]) .selection-actions.is-saving) .tabs {
+    body:has(#reader-page:not([hidden]) .selection-actions.is-saving) .tabs,
+    body:has(#study-page:not([hidden]) #study-notes:focus) .tabs {
       visibility: hidden;
     }
     .reader:has(.selection-actions.is-saving) {

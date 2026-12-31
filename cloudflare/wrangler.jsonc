@@ -1,3 +1,4 @@
+// Set ESV_API_KEY as a runtime secret in the Cloudflare dashboard.
 // Workers Builds should upload a version for manual promotion in Deployments.
 {
   "name": "bible-memory-esv",

@@ -1,3 +1,4 @@
+// Workers Builds should upload a version for manual promotion in Deployments.
 {
   "name": "bible-memory-esv",
   "main": "esv-worker.js",

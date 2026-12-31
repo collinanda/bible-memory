@@ -4271,24 +4271,19 @@
       const paragraph = document.createElement('p');
       paragraph.className = 'esv-reading';
       const numbers = [];
-      // Preserve Crossway's returned text and notice. Span markers provide jump targets.
-      for (const part of data.text.split(/(\[\d{1,3}\])/g)) {
-        const marker = part.match(/^\[(\d{1,3})\]$/);
-        if (!marker) {
-          paragraph.append(part);
-          continue;
+      // Format the verse markers without changing the passage wording or notice.
+      const parts = data.text.split(/\[(\d{1,3})\] ?/g);
+      paragraph.append(parts[0]);
+      for (let index = 1; index < parts.length; index += 2) {
+        const number = Number(parts[index]);
+        const label = document.createElement('sup');
+        label.textContent = String(number);
+        if (!numbers.includes(number)) {
+          numbers.push(number);
+          label.id = 'verse-' + number;
+          label.tabIndex = -1;
         }
-        const number = Number(marker[1]);
-        if (numbers.includes(number)) {
-          paragraph.append(part);
-          continue;
-        }
-        numbers.push(number);
-        const label = document.createElement('span');
-        label.id = 'verse-' + number;
-        label.tabIndex = -1;
-        label.textContent = part;
-        paragraph.append(label);
+        paragraph.append(label, parts[index + 1]);
       }
 
       const placeholder = new Option('—', '', true, true);

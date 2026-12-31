@@ -3725,20 +3725,22 @@
       remove.className = 'passage-remove';
       remove.textContent = '×';
       remove.setAttribute('aria-label', removeLabel);
-      remove.addEventListener('focus', () => revealRow(row));
+      let start, dragged = false;
+      remove.addEventListener('focus', () => {
+        if (!dragged || remove.matches(':focus-visible')) revealRow(row);
+      });
       remove.addEventListener('blur', () => {
         if (revealedRow === row && !deleteStudy.open) revealRow(null);
       });
       remove.addEventListener('click', () => onRemove(row));
       row.append(button, remove);
-      let start, dragged = false;
       row.addEventListener('pointerdown', e => {
         if (!e.isPrimary || e.button !== 0) return;
         dragged = false;
         start = { x:e.clientX, y:e.clientY, id:e.pointerId, open:revealedRow === row };
       });
       row.addEventListener('pointermove', e => {
-        if (start?.id !== e.pointerId) return;
+        if (start?.id !== e.pointerId || start.closed) return;
         const dx = e.clientX - start.x;
         if (!dragged) {
           const horizontal = start.open ? -dx : dx;
@@ -3753,12 +3755,20 @@
           row.setPointerCapture(e.pointerId);
           row.classList.add('dragging');
         }
+        if (start.open && dx <= -16) {
+          // Keep the row closed if the browser cancels the rest of the swipe.
+          start.closed = true;
+          row.classList.remove('dragging');
+          revealRow(null);
+          row.style.removeProperty('--offset');
+          return;
+        }
         const offset = start.open ? 48 : 0;
         row.style.setProperty('--offset', Math.max(0, Math.min(48, offset + dx)) + 'px');
       });
       function finish(e) {
         if (start?.id !== e.pointerId) return;
-        if (e.type === 'pointerup') {
+        if (e.type === 'pointerup' && !start.closed) {
           const dx = e.clientX - start.x;
           const dy = Math.abs(e.clientY - start.y);
           // A short closing flick can finish before a pointermove locks the drag.
@@ -3775,6 +3785,9 @@
       }
       row.addEventListener('pointerup', finish);
       row.addEventListener('pointercancel', finish);
+      row.addEventListener('lostpointercapture', e => {
+        if (e.target === row) finish(e);
+      });
       row.addEventListener('click', e => {
         if ((dragged && e.detail) || (revealedRow === row && button.contains(e.target))) {
           e.stopImmediatePropagation();

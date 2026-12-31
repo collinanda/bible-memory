@@ -475,6 +475,7 @@
       --stamp-light: #f6d6a655;
       position: relative;
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       place-items: center;
       align-content: center;
       gap: 0.55rem;
@@ -556,11 +557,8 @@
     .book-cover[data-tone="9"] { --book-color: #484946; }
 
     .book-cover-title {
-      display: -webkit-box;
-      overflow: hidden;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 4;
-      overflow-wrap: anywhere;
+      width: 100%;
+      text-wrap: balance;
       text-shadow: 0 -1px var(--stamp-shadow), 0 1px var(--stamp-light);
     }
 
@@ -1603,6 +1601,7 @@
       ['oba', [21]], ['phm', [25]], ['2jn', [13]], ['3jn', [15]], ['jud', [25]], ['hag', [15, 23]],
     ]);
     const readerVersionKey = 'bible-memory.reader-version';
+    const readerLocationKey = 'bible-memory.reader-location';
     let readingEsv = false;
     try {
       readingEsv = localStorage.getItem(readerVersionKey) === 'ESV';
@@ -3134,7 +3133,26 @@
       return action;
     }
 
+    const coverTextMeasure = document.createElement('canvas').getContext('2d');
+    const coverTitleObserver = new ResizeObserver(entries => {
+      if (!coverTextMeasure) return;
+      for (const { target: title, contentRect } of entries) {
+        if (!contentRect.width) continue;
+        const style = getComputedStyle(title.parentElement);
+        const defaultSize = parseFloat(style.fontSize);
+        coverTextMeasure.font = style.fontWeight + " " + defaultSize + "px " + style.fontFamily;
+        // Use the cover's normal size unless an individual word would overflow.
+        const widths = title.textContent.trim().split(/\s+/).map(word => coverTextMeasure.measureText(word).width);
+        const widest = Math.max(...widths);
+        const available = contentRect.width - 1;
+        const size = widest > available ? Math.floor(defaultSize * available / widest * 10) / 10 : defaultSize;
+        const fontSize = size === defaultSize ? '' : size + 'px';
+        if (title.style.fontSize !== fontSize) title.style.fontSize = fontSize;
+      }
+    });
+
     function renderMemorizePage(recitalKey) {
+      coverTitleObserver.disconnect();
       memorizeList.replaceChildren();
       shelfEdit.hidden = true;
       let library;
@@ -3171,6 +3189,7 @@
         title.className = 'book-cover-title';
         title.textContent = folderDisplayName(folder);
         cover.append(title);
+        coverTitleObserver.observe(title);
         button.append(cover);
         button.addEventListener('click', () => openMemorizeFolder(button, folder, entries));
         const item = document.createElement('div');
@@ -4393,6 +4412,7 @@
       if (animated) await fadePassageTo(0, 130);
       if (request !== requestId) return;
       renderChapter();
+      rememberReaderLocation();
       verseToggle.disabled = false;
       await revealChapter(request, animated);
       if (request === requestId) autoScrollButton.disabled = false;
@@ -4459,6 +4479,27 @@
       refreshStudyMarks();
       updateChapterButtons();
       if (!reader.hidden) window.scrollTo(0, 0);
+    }
+
+    function rememberReaderLocation() {
+      try {
+        localStorage.setItem(readerLocationKey, JSON.stringify({
+          book: book.value,
+          chapter: Number(chapter.value),
+        }));
+      } catch {
+        // Reading is available even when storage is blocked.
+      }
+    }
+
+    function restoreReaderLocation() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(readerLocationKey));
+        if (typeof saved?.book === 'string' && Number.isInteger(saved.chapter) && saved.chapter > 0) return saved;
+      } catch {
+        // Start from the default location if the saved location is unavailable.
+      }
+      return { book: null, chapter: 1 };
     }
 
     function setReaderVersion(useEsv) {
@@ -4594,7 +4635,7 @@
       passage.textContent = 'Loading…';
     }
 
-    async function loadSelection(chapterNumber = 1, bookmark = null, esvVerse = 1) {
+    async function loadSelection(chapterNumber = 1, bookmark = null, esvVerse = 1, initialBookId = null) {
       esvRequest?.abort();
       if (bookmark) {
         setReaderVersion(bookmark.translation === 'ESV');
@@ -4632,8 +4673,13 @@
         }
 
         if (currentRequest !== requestId) return;
-        if (bookmark) book.value = bookmark.id;
+        const bookId = bookmark?.id ?? initialBookId;
+        if (books.has(bookId)) book.value = bookId;
         const selected = books.get(book.value);
+        if (initialBookId && (!books.has(initialBookId) || chapterNumber > selected.chapters)) {
+          chapterNumber = 1;
+          requestedChapter = 1;
+        }
         if (animated && !bookFiles.has(selected.id)) showPassageLoading();
         const loaded = await fetchBook(selected.id);
         if (currentRequest !== requestId) return;
@@ -4649,6 +4695,7 @@
           verse.disabled = false;
           verseToggle.disabled = false;
         }
+        rememberReaderLocation();
         chapter.disabled = false;
         readerVersion.disabled = false;
         syncNavigator();
@@ -4840,7 +4887,8 @@
     });
     updateReaderVersion();
     restoreMainPage();
-    loadSelection();
+    const savedReaderLocation = restoreReaderLocation();
+    void loadSelection(savedReaderLocation.chapter, null, 1, savedReaderLocation.book);
   </script>
 </body>
 </html>

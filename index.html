@@ -53,6 +53,12 @@
     }
     #reader-version[aria-pressed=true] { background:#e2e9df; }
     #passage .esv-reading { white-space:pre-wrap; overflow-wrap:anywhere; }
+    .esv-section-heading {
+      color: #526557;
+      font: 600 0.82rem/1.5 system-ui, sans-serif;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
     .esv-attribution { color:#526557; font:0.82rem/1.5 system-ui,sans-serif; }
     .esv-attribution a { color:inherit; }
     .esv-notice { display:block; margin-bottom:0.25rem; }
@@ -4290,18 +4296,30 @@
       // Move only Crossway's short end notice into the attribution footer.
       const endNotice = data.text.match(/\s+(\(ESV\))\s*$/);
       const verseText = endNotice ? data.text.slice(0, endNotice.index) : data.text;
-      const parts = verseText.split(/\[(\d{1,3})\] ?/g);
+      // Crossway's plain-text format puts section headings on standalone,
+      // unindented lines with a blank line before the next numbered verse.
+      const parts = verseText.split(/(\[\d{1,3}\] ?|(?:^|(?<=\n\n))[^\s\[\]][^\n\[\]]*(?=\n\n[ \t]*\[\d{1,3}\]))/g);
       paragraph.append(parts[0]);
       for (let index = 1; index < parts.length; index += 2) {
-        const number = Number(parts[index]);
+        const marker = parts[index].match(/^\[(\d{1,3})\]/);
+        const text = parts[index + 1];
+        if (!marker) {
+          const heading = document.createElement('span');
+          heading.className = 'esv-section-heading';
+          heading.setAttribute('role', 'heading');
+          heading.setAttribute('aria-level', '2');
+          heading.textContent = parts[index];
+          paragraph.append(heading, text);
+          continue;
+        }
+        const number = Number(marker[1]);
         if (numbers.includes(number)) {
           const label = document.createElement('sup');
           label.textContent = number;
-          paragraph.append(label, parts[index + 1]);
+          paragraph.append(label, text);
           continue;
         }
         numbers.push(number);
-        const text = parts[index + 1];
         const content = text.trimEnd();
         paragraph.append(buildSelectableVerse(number, content), text.slice(content.length));
       }

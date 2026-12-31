@@ -51,7 +51,8 @@ export default {
     try {
       const result = await fetch(source, {
         headers: { Authorization: 'Token ' + key },
-        redirect: 'error',
+        // Inspect redirects as responses so the credential never travels to another URL.
+        redirect: 'manual',
         signal: controller.signal,
       });
       if (result.status === 429) return response({ error: 'ESV request limit reached. Try again later.' }, 429);

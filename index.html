@@ -291,6 +291,7 @@
     .selection-actions .tab { min-width: 44px; }
     .selection-actions .tab:disabled { opacity: 0.5; }
     #clear-selection { color: #a23c39; }
+    #reader-page.reading-esv #selection-action-row > button:not(#clear-selection) { display:none; }
     .selection-actions svg { width: 21px; height: 21px; }
 
     .selection-status {
@@ -2024,9 +2025,13 @@
       return ranges;
     }
 
+    function renderedVerse(number) {
+      return renderedVerses.find(element => Number(element.dataset.verse) === number);
+    }
+
     function measureRange([start, end]) {
-      const first = renderedVerses[start - 1].getClientRects()[0];
-      const last = Array.from(renderedVerses[end - 1].getClientRects()).at(-1);
+      const first = renderedVerse(start).getClientRects()[0];
+      const last = Array.from(renderedVerse(end).getClientRects()).at(-1);
       return { first, last };
     }
 
@@ -2881,7 +2886,7 @@
     memorizeFolderName.addEventListener('focus', () => requestAnimationFrame(fitMemorizeForm));
 
     async function openMemorizeForm(event) {
-      if (!selectedVerses.size || selectionActionRow.inert) return;
+      if (readingEsv || !selectedVerses.size || selectionActionRow.inert) return;
       stopMemorizeFormAnimation();
       if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         selectionActionRow.inert = true;
@@ -3562,7 +3567,7 @@
     });
 
     document.querySelector('#add-study').addEventListener('click', () => {
-      if (!selectedVerses.size) return;
+      if (readingEsv || !selectedVerses.size) return;
       const { reference, text } = exportSelection();
       draftPassages = [{ reference, book: book.value, chapter: Number(chapter.value),
         numbers: [...selectedVerses], text: text.slice(reference.length + 2) }];
@@ -3848,6 +3853,7 @@
     }
 
     async function shareSelectedPassage() {
+      if (readingEsv) return;
       const { reference, text } = exportSelection();
       selectionStatus.textContent = '';
       if (!navigator.share) {
@@ -3864,7 +3870,7 @@
     function applyVerseSelection(selection) {
       for (const number of new Set([...selectedVerses, ...selection])) {
         if (selectedVerses.has(number) !== selection.has(number)) {
-          const element = renderedVerses[number - 1];
+          const element = renderedVerse(number);
           for (const animation of element.getAnimations()) animation.cancel();
           element.setAttribute('aria-pressed', String(selection.has(number)));
         }
@@ -3886,7 +3892,8 @@
     function resizeVerseSelection(edge, fixedVerse, targetVerse) {
       const first = edge === 'start' ? Math.min(targetVerse, fixedVerse) : fixedVerse;
       const last = edge === 'end' ? Math.max(targetVerse, fixedVerse) : fixedVerse;
-      applyVerseSelection(new Set(Array.from({ length: last - first + 1 }, (_, i) => first + i)));
+      const numbers = renderedVerses.map(element => Number(element.dataset.verse));
+      applyVerseSelection(new Set(numbers.filter(number => number >= first && number <= last)));
     }
 
     function verseAtPoint(x, y) {
@@ -3944,7 +3951,7 @@
       handle.addEventListener('pointerdown', event => {
         if (!event.isPrimary || event.button !== 0 || handleDrag) return;
 
-        const fragments = renderedVerses[(isStart ? lower() : upper()) - 1].getClientRects();
+        const fragments = renderedVerse(isStart ? lower() : upper()).getClientRects();
         const anchor = isStart ? fragments[0] : Array.from(fragments).at(-1);
         event.preventDefault();
         handle.setPointerCapture(event.pointerId);
@@ -4183,6 +4190,21 @@
       await loadSelection(direction === 1 ? 1 : books.get(book.value).chapters);
     }
 
+    function buildSelectableVerse(number, text) {
+      const anchor = document.createElement('span');
+      anchor.id = 'verse-' + number;
+      anchor.dataset.verse = number;
+      anchor.className = 'selectable-verse';
+      anchor.tabIndex = 0;
+      anchor.setAttribute('role', 'button');
+      anchor.setAttribute('aria-pressed', 'false');
+      const label = document.createElement('sup');
+      label.textContent = number;
+      anchor.append(label, text);
+      renderedVerses.push(anchor);
+      return anchor;
+    }
+
     function renderChapter() {
       clearReadingTail();
       resetVerseSelection();
@@ -4197,18 +4219,7 @@
 
         block.forEach(([number, text], index) => {
           if (index > 0) paragraph.append(' ');
-          const anchor = document.createElement('span');
-          anchor.id = 'verse-' + number;
-          anchor.dataset.verse = number;
-          anchor.className = 'selectable-verse';
-          anchor.tabIndex = 0;
-          anchor.setAttribute('role', 'button');
-          anchor.setAttribute('aria-pressed', 'false');
-          renderedVerses.push(anchor);
-          const label = document.createElement('sup');
-          label.textContent = number;
-          anchor.append(label, text);
-          paragraph.append(anchor);
+          paragraph.append(buildSelectableVerse(number, text));
           verseCount = number;
         });
         return paragraph;
@@ -4228,6 +4239,7 @@
     }
 
     function updateReaderVersion() {
+      reader.classList.toggle('reading-esv', readingEsv);
       readerVersion.textContent = readingEsv ? 'ESV' : 'KJV';
       readerVersion.setAttribute('aria-pressed', String(readingEsv));
       readerVersion.setAttribute('aria-label', readingEsv ? 'Switch to KJV (reading ESV)' : 'Read in ESV');
@@ -4282,21 +4294,24 @@
       paragraph.append(parts[0]);
       for (let index = 1; index < parts.length; index += 2) {
         const number = Number(parts[index]);
-        const label = document.createElement('sup');
-        label.textContent = String(number);
-        if (!numbers.includes(number)) {
-          numbers.push(number);
-          label.id = 'verse-' + number;
-          label.tabIndex = -1;
+        if (numbers.includes(number)) {
+          const label = document.createElement('sup');
+          label.textContent = number;
+          paragraph.append(label, parts[index + 1]);
+          continue;
         }
-        paragraph.append(label, parts[index + 1]);
+        numbers.push(number);
+        const text = parts[index + 1];
+        const content = text.trimEnd();
+        paragraph.append(buildSelectableVerse(number, content), text.slice(content.length));
       }
 
       const placeholder = new Option('—', '', true, true);
       placeholder.disabled = true;
       verse.replaceChildren(placeholder, ...numbers.map(number => new Option(number, number)));
       verse.disabled = verseToggle.disabled = !numbers.length;
-      passage.replaceChildren(paragraph, renderEsvAttribution(endNotice?.[1] ?? 'ESV'));
+      passage.replaceChildren(selectionHighlight, paragraph, selectionStart, selectionEnd,
+        selectionActions, renderEsvAttribution(endNotice?.[1] ?? 'ESV'));
       if (total) {
         const controls = document.createElement('div');
         controls.className = 'esv-part-controls';
@@ -4546,10 +4561,12 @@
     readTab.addEventListener('click', () => openMainPage('read'));
     window.addEventListener('popstate', restoreMainPage);
     window.addEventListener('hashchange', restoreMainPage);
-    document.querySelector('#copy-selection').addEventListener('click', () => copySelectedText(exportSelection().text));
+    document.querySelector('#copy-selection').addEventListener('click', () => {
+      if (!readingEsv) void copySelectedText(exportSelection().text);
+    });
     document.querySelector('#share-selection').addEventListener('click', shareSelectedPassage);
     document.querySelector('#clear-selection').addEventListener('click', event => {
-      const first = renderedVerses[Math.min(...selectedVerses) - 1];
+      const first = renderedVerse(Math.min(...selectedVerses));
       applyVerseSelection(new Set());
       if (event.detail === 0) first?.focus({ preventScroll: true });
     });

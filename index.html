@@ -39,19 +39,24 @@
       background: #f6f3eb;
     }
 
-    .reader-navigator { display:flex; align-items:flex-start; gap:0.25rem; min-width:0; }
+    .reader-navigator { display:flex; align-items:flex-start; min-width:0; isolation:isolate; }
+    .reader-navigator .passage-picker { position:relative; z-index:1; }
     #reader-version {
+      position:relative;
       flex:none;
-      margin-top:0.25rem;
-      min-height:36px;
-      padding:0 0.45rem;
-      border:1px solid #ddd9ce;
-      border-radius:0.65rem;
-      background:#faf8f1;
-      color:inherit;
+      margin-top:0.45rem;
+      margin-inline-start:-0.5rem;
+      min-height:32px;
+      padding:0 0.5rem 0 0.8rem;
+      border:1px solid #dedacf;
+      border-radius:0 0.55rem 0.55rem 0;
+      background:#ebe8de;
+      color:#526557;
       font:600 0.75rem system-ui,sans-serif;
     }
-    #reader-version[aria-pressed=true] { background:#e2e9df; }
+    #reader-version:active, #reader-version:focus-visible {
+      background:#dfddd1;
+    }
     #passage .esv-reading { white-space:pre-wrap; overflow-wrap:anywhere; }
     .esv-section-heading {
       color: #526557;
@@ -1201,7 +1206,6 @@
   <main class="reader" id="reader-page">
     <div class="selectors">
       <div class="reader-navigator">
-        <button id="reader-version" type="button" aria-label="Read in ESV" aria-pressed="false" disabled>KJV</button>
         <div class="passage-picker">
           <div class="selector-group">
             <div class="selector-field book-search-field">
@@ -1230,6 +1234,7 @@
             </div>
           </div>
         </div>
+        <button id="reader-version" type="button" aria-label="Read in ESV" aria-pressed="false" disabled>KJV</button>
       </div>
       <div class="chapter-buttons" role="group" aria-label="Chapter navigation">
         <button id="study-visibility" type="button" hidden aria-label="Study highlights" aria-pressed="true">
@@ -1580,7 +1585,13 @@
     const esvSectionBooks = new Map([
       ['oba', [21]], ['phm', [25]], ['2jn', [13]], ['3jn', [15]], ['jud', [25]], ['hag', [15, 23]],
     ]);
+    const readerVersionKey = 'bible-memory.reader-version';
     let readingEsv = false;
+    try {
+      readingEsv = localStorage.getItem(readerVersionKey) === 'ESV';
+    } catch {
+      // The reader remains usable when browser storage is unavailable.
+    }
     let esvRequest;
     let requestedEsvVerse = 1;
     const selectionHighlight = document.querySelector('#selection-highlight');
@@ -4385,6 +4396,16 @@
       if (!reader.hidden) window.scrollTo(0, 0);
     }
 
+    function setReaderVersion(useEsv) {
+      readingEsv = useEsv;
+      try {
+        localStorage.setItem(readerVersionKey, useEsv ? 'ESV' : 'KJV');
+      } catch {
+        // The selected version still applies to the current session.
+      }
+      updateReaderVersion();
+    }
+
     function updateReaderVersion() {
       reader.classList.toggle('reading-esv', readingEsv);
       readerVersion.textContent = readingEsv ? 'ESV' : 'KJV';
@@ -4511,8 +4532,7 @@
     async function loadSelection(chapterNumber = 1, bookmark = null, esvVerse = 1) {
       esvRequest?.abort();
       if (bookmark) {
-        readingEsv = bookmark.translation === 'ESV';
-        updateReaderVersion();
+        setReaderVersion(bookmark.translation === 'ESV');
         if (readingEsv && esvSectionBooks.has(bookmark.id)) {
           esvVerse = Math.floor((bookmark.number - 1) / esvSectionSize) * esvSectionSize + 1;
         }
@@ -4620,8 +4640,7 @@
     readerVersion.addEventListener('click', () => {
       if (!books.size) return;
       stopAutoScroll();
-      readingEsv = !readingEsv;
-      updateReaderVersion();
+      setReaderVersion(!readingEsv);
       studyVisibility.hidden = true;
       void loadSelection(Number(chapter.value) || requestedChapter);
     });
@@ -4753,6 +4772,7 @@
         toggleVerse(element);
       }
     });
+    updateReaderVersion();
     restoreMainPage();
     loadSelection();
   </script>

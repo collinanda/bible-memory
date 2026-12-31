@@ -10,12 +10,24 @@
       color-scheme: light;
       background: #f6f3eb;
       color: #26382d;
+      --app-font-unit: 1rem;
       font: 100% system-ui, sans-serif;
     }
 
     * { box-sizing: border-box; }
 
-    body { margin: 0; }
+    body { margin: 0; font-size:var(--app-font-unit); }
+    :where(button, input, select, textarea) { font:inherit; }
+    :root[data-enlarged-text] body { overflow-wrap:anywhere; }
+    :root[data-enlarged-text] .visibility-size-controls select { max-width:100%; }
+    :root[data-enlarged-text] .selector-number { min-width:3ch; }
+
+    @media (max-width: 30rem) {
+      :root[data-enlarged-text] .selectors { flex-wrap:wrap; }
+      :root[data-enlarged-text] .reader-navigator { max-width:100%; }
+      :root[data-enlarged-text] .chapter-buttons { margin-inline-start:auto; }
+      :root[data-enlarged-text] .reference-fields { flex-wrap:wrap; }
+    }
 
     .reader {
       max-width: 44rem;
@@ -65,17 +77,17 @@
       border-radius:0 var(--navigator-radius) var(--navigator-radius) 0;
       background:transparent;
       color:#526557;
-      font:600 0.75rem system-ui,sans-serif;
+      font:600 calc(var(--app-font-unit) * 0.75) system-ui,sans-serif;
     }
     #reader-version:focus-visible { outline:2px solid #526557; outline-offset:2px; }
     #passage .esv-reading { white-space:pre-wrap; overflow-wrap:anywhere; }
     .esv-section-heading {
       color: #526557;
-      font: 600 0.82rem/1.5 system-ui, sans-serif;
+      font: 600 calc(var(--app-font-unit) * 0.82)/1.5 system-ui, sans-serif;
       letter-spacing: 0.06em;
       text-transform: uppercase;
     }
-    .esv-attribution { color:#526557; font:0.82rem/1.5 system-ui,sans-serif; }
+    .esv-attribution { color:#526557; font:calc(var(--app-font-unit) * 0.82)/1.5 system-ui,sans-serif; }
     .esv-attribution a { color:inherit; }
     .study-lines .esv-attribution { margin-top:0.6rem; }
     .esv-study-retry {
@@ -84,13 +96,13 @@
       border:0;
       border-radius:0.4rem;
       padding:0.35rem 0.55rem;
-      font:0.85rem system-ui,sans-serif;
+      font:calc(var(--app-font-unit) * 0.85) system-ui,sans-serif;
     }
     .esv-notice { display:block; margin-bottom:0.25rem; }
     .esv-part-controls { display:flex; flex-wrap:wrap; gap:0.5rem; margin-block:1rem; }
     .esv-part-controls button {
       min-height:44px; padding:0.35rem 0.75rem; border:1px solid #ddd9ce;
-      border-radius:0.55rem; background:#faf8f1; color:inherit; font:0.875rem system-ui,sans-serif;
+      border-radius:0.55rem; background:#faf8f1; color:inherit; font:calc(var(--app-font-unit) * 0.875) system-ui,sans-serif;
     }
 
     .passage-picker {
@@ -100,7 +112,7 @@
       border: 1px solid var(--navigator-border);
       border-radius: var(--navigator-radius);
       background: #faf8f1;
-      font-size: 0.9375rem;
+      font-size: calc(var(--app-font-unit) * 0.9375);
     }
 
     .selector-group {
@@ -134,7 +146,7 @@
       align-self: center;
       margin-inline: 0.5rem;
       color: var(--navigator-border);
-      font-size: 0.8125rem;
+      font-size: calc(var(--app-font-unit) * 0.8125);
     }
 
     @media (max-width: 390px) {
@@ -252,7 +264,7 @@
       border-radius: 0.6rem;
       background: transparent;
       color: inherit;
-      font: 1.5rem/1 system-ui, sans-serif;
+      font: calc(var(--app-font-unit) * 1.5)/1 system-ui, sans-serif;
     }
 
     .chapter-buttons button:disabled { color: #a1a59b; }
@@ -264,14 +276,14 @@
       position: absolute;
       right: 4px;
       bottom: 4px;
-      font: 0.65rem/1 system-ui, sans-serif;
+      font: calc(var(--app-font-unit) * 0.65)/1 system-ui, sans-serif;
     }
 
     .auto-scroll-notice {
       margin: 0.75rem 0 0;
       text-align: center;
       color: #636f65;
-      font-size: 0.875rem;
+      font-size: calc(var(--app-font-unit) * 0.875);
       font-style: italic;
     }
 
@@ -280,7 +292,7 @@
       visibility: hidden;
     }
 
-    #passage { position: relative; isolation: isolate; font: 1.25rem/1.65 Georgia, serif; }
+    #passage { position: relative; isolation: isolate; font: calc(var(--app-font-unit) * 1.25)/1.65 Georgia, serif; }
     #passage p { margin: 0 0 1em; }
 
     #passage sup {
@@ -332,7 +344,7 @@
       border-radius: 0.45rem;
       background: #26382d;
       color: #fffdf8;
-      font-size: 0.85rem;
+      font-size: calc(var(--app-font-unit) * 0.85);
       white-space: nowrap;
     }
 
@@ -396,9 +408,9 @@
       padding-bottom: max(calc(19rem + env(safe-area-inset-bottom)), var(--auto-scroll-tail, 0px));
     }
 
-    .memorize-form { width: 100%; padding: 0 0.35rem 0.35rem; font-size: 0.9375rem; }
+    .memorize-form { width: 100%; padding: 0 0.35rem 0.35rem; font-size: calc(var(--app-font-unit) * 0.9375); }
     .memorize-form-header { display: flex; align-items: center; justify-content: space-between; }
-    .memorize-form-header .tab { flex: 0 0 36px; min-width: 36px; justify-items: start; padding-left: 0.15rem; font-size: 1.4rem; }
+    .memorize-form-header .tab { flex: 0 0 36px; min-width: 36px; justify-items: start; padding-left: 0.15rem; font-size: calc(var(--app-font-unit) * 1.4); }
     .memorize-form-header > svg { width: 24px; height: 24px; margin-right: 0.5rem; }
     .memorize-form label { display: grid; gap: 0.25rem; margin-bottom: 0.5rem; }
 
@@ -411,7 +423,7 @@
       color: inherit;
       background: #faf8f1;
       font: inherit;
-      font-size: 1rem;
+      font-size: var(--app-font-unit);
     }
 
     .memorize-form .memorize-save { min-height: 44px; }
@@ -429,14 +441,14 @@
     }
 
     .memorize-form .picker-trigger[aria-invalid="true"] { border-color: #c88883; }
-    #collection-error { color: #a23c39; font-size: 0.8125rem; }
+    #collection-error { color: #a23c39; font-size: calc(var(--app-font-unit) * 0.8125); }
     #collection-error:empty { display: none; }
 
-    .memorize-status { margin: 0.35rem 0 0; color: #a23c39; font-size: 0.85rem; }
+    .memorize-status { margin: 0.35rem 0 0; color: #a23c39; font-size: calc(var(--app-font-unit) * 0.85); }
     .memorize-status:empty { display: none; }
     .memorize-page { padding-top: calc(1rem + env(safe-area-inset-top)); }
-    .memorize-page h1 { margin: 0 0 1rem; font: 1.5rem/1.2 Georgia, serif; }
-    .memorize-page h2 { margin: 1.25rem 0 0.4rem; font-size: 1rem; font-weight: 600; }
+    .memorize-page h1 { margin: 0 0 1rem; font: calc(var(--app-font-unit) * 1.5)/1.2 Georgia, serif; }
+    .memorize-page h2 { margin: 1.25rem 0 0.4rem; font-size: var(--app-font-unit); font-weight: 600; }
     .memorize-page ul { margin: 0; padding: 0; list-style: none; }
     .memorize-page li { padding: 0.6rem 0; border-bottom: 1px solid #ddd9ce; }
     .memorize-page p { color: #636f65; }
@@ -493,7 +505,7 @@
         4px 9px 0 -1px #36251c,
         4px 11px 6px -2px #2a180e38;
       color: var(--book-ink);
-      font: 600 1.05rem/1.2 Georgia, serif;
+      font: 600 calc(var(--app-font-unit) * 1.05)/1.2 Georgia, serif;
       text-align: center;
     }
 
@@ -568,7 +580,7 @@
     .memorize-collection .reader { padding-top: calc(0.5rem + env(safe-area-inset-top)); }
     .collection-header { display: flex; align-items: center; gap: 0.55rem; margin-bottom: 0.65rem; }
     .collection-header h1 { margin: 0; overflow-wrap: anywhere; }
-    .collection-header .tab { flex: 0 0 44px; font-size: 1.5rem; }
+    .collection-header .tab { flex: 0 0 44px; font-size: calc(var(--app-font-unit) * 1.5); }
 
     .book-flap {
       position: fixed;
@@ -646,14 +658,14 @@
     }
 
     .folder-dialog::backdrop { background: #26382d44; }
-    .folder-dialog h2 { margin: 0 0 0.65rem; font: 1.2rem/1.25 Georgia, serif; overflow-wrap: anywhere; }
+    .folder-dialog h2 { margin: 0 0 0.65rem; font: calc(var(--app-font-unit) * 1.2)/1.25 Georgia, serif; overflow-wrap: anywhere; }
     .folder-dialog label { display: grid; gap: 0.3rem; margin-bottom: 0.6rem; }
     .folder-dialog label[hidden] { display: none; }
     .folder-dialog input { width: 100%; padding: 0.45rem; border: 1px solid #cfcbbe; border-radius: 0.4rem; font: inherit; }
     .folder-dialog-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
     .folder-dialog button { min-height: 40px; padding: 0.3rem 0.55rem; border: 0; border-radius: 0.4rem; background: #e2e9df; color: inherit; font: inherit; }
     .folder-dialog .negative-action, .folder-dialog-status { color: #a23c39; }
-    .folder-dialog-status { margin: 0; font-size: 0.9rem; }
+    .folder-dialog-status { margin: 0; font-size: calc(var(--app-font-unit) * 0.9); }
     .folder-dialog-status:not(:empty) { margin-top: 0.55rem; }
 
 
@@ -703,7 +715,7 @@
       border: 0;
       background: transparent;
       color: inherit;
-      font-size: 1.4rem;
+      font-size: calc(var(--app-font-unit) * 1.4);
     }
     .picker-query .picker-go {
       min-width: 44px;
@@ -726,7 +738,7 @@
       border-radius: 0.45rem;
       color: inherit;
       background: #faf8f1;
-      font: 1rem system-ui, sans-serif;
+      font: var(--app-font-unit) system-ui, sans-serif;
     }
 
     .picker-search input[hidden] { display: none; }
@@ -773,7 +785,7 @@
       border: 0;
       background: transparent;
       color: #636f65;
-      font: 0.875rem/1.35 system-ui, sans-serif;
+      font: calc(var(--app-font-unit) * 0.875)/1.35 system-ui, sans-serif;
       text-align: left;
     }
 
@@ -787,7 +799,7 @@
       line-height: 1.5;
     }
     #practice-guide::backdrop { background: #18291f55; }
-    #practice-guide h2 { margin: 0; font: 1.45rem Georgia, serif; }
+    #practice-guide h2 { margin: 0; font: calc(var(--app-font-unit) * 1.45) Georgia, serif; }
     #practice-guide #guide-mode { margin-top: 0.85rem; }
     #practice-guide #guide-mode label { padding: 0.55rem 0.75rem; }
     #practice-guide #guide-mode label:has(:checked) { background: #e2e9df; }
@@ -797,10 +809,10 @@
       background: #f6f3eb;
       border-radius: 0.6rem;
       text-align: center;
-      font: 1.3rem/1.5 Georgia, serif;
+      font: calc(var(--app-font-unit) * 1.3)/1.5 Georgia, serif;
     }
     .guide-example b { color: #305443; text-decoration: underline; text-underline-offset: 3px; }
-    #practice-guide .guide-settings { font-size: 0.9rem; color: #505e54; }
+    #practice-guide .guide-settings { font-size: calc(var(--app-font-unit) * 0.9); color: #505e54; }
     #practice-guide button { min-height: 44px; }
 
     .practice-input {
@@ -812,10 +824,10 @@
       padding: 0;
       opacity: 0;
       pointer-events: none;
-      font-size: 1rem;
+      font-size: var(--app-font-unit);
     }
 
-    .practice-passage { --practice-muted: #9ca698; color: var(--practice-muted); font: 1.25rem/1.65 Georgia, serif; }
+    .practice-passage { --practice-muted: #9ca698; color: var(--practice-muted); font: calc(var(--app-font-unit) * 1.25)/1.65 Georgia, serif; }
     .practice-passage p { margin: 0.75em 0; color: inherit; }
     .practice-passage sup { margin-inline-end: 0.22em; font-size: 0.65em; line-height: 0; }
     .practice-word.is-correct { color: #26382d; }
@@ -833,7 +845,7 @@
     }
     .practice-word.is-missing > span { visibility: hidden; }
 
-    .practice-status { margin: 0.75rem 0 0.5rem; font-size: 0.95rem; }
+    .practice-status { margin: 0.75rem 0 0.5rem; font-size: calc(var(--app-font-unit) * 0.95); }
     .practice-encouragement {
       position: fixed;
       z-index: 10;
@@ -846,7 +858,7 @@
       padding: 33dvh 1rem 1rem;
       overflow-y: auto;
       text-align: center;
-      font: 1.4rem/1.35 Georgia, serif;
+      font: calc(var(--app-font-unit) * 1.4)/1.35 Georgia, serif;
       background: #f6f3eb;
       color: #26382d;
     }
@@ -859,7 +871,7 @@
       margin: 1rem auto 0;
       width: min(100%, 14rem);
       min-height: 44px;
-      font: 500 1rem system-ui, sans-serif;
+      font: 500 var(--app-font-unit) system-ui, sans-serif;
     }
     .practice-status:empty, .practice-prompt[hidden] { display: none; }
 
@@ -874,7 +886,7 @@
       border-radius: 999px;
       background: #eee3c8;
       color: #68491f;
-      font-size: 0.85rem;
+      font-size: calc(var(--app-font-unit) * 0.85);
       font-weight: 600;
       line-height: 1.2;
     }
@@ -911,7 +923,7 @@
       border-radius: 0.3rem 0 0 0.3rem;
       background: #e2e9df;
       color: #26382d;
-      font: 500 0.9rem/1.3 system-ui, sans-serif;
+      font: 500 calc(var(--app-font-unit) * 0.9)/1.3 system-ui, sans-serif;
       text-align: left;
       overflow-wrap: anywhere;
       clip-path: polygon(0 0, 100% 0, calc(100% - 0.5rem) 50%, 100% 100%, 0 100%);
@@ -926,8 +938,8 @@
     .mastery-crown { display: inline-flex; }
     .mastery-crown[hidden] { display: none; }
     .mastery-crown svg { width: 1.1rem; height: 1.1rem; color: #926a2e; }
-    .practice-round-label { margin: 0.25rem 0 0; color: #46554b; font-size: 0.95rem; font-weight: 600; }
-    .practice-progress { margin: 0.3rem 0; color: #636f65; font-size: 0.9rem; }
+    .practice-round-label { margin: 0.25rem 0 0; color: #46554b; font-size: calc(var(--app-font-unit) * 0.95); font-weight: 600; }
+    .practice-progress { margin: 0.3rem 0; color: #636f65; font-size: calc(var(--app-font-unit) * 0.9); }
     .practice-progress[hidden], .practice-retry[hidden] { display: none; }
     .practice-retry { width: auto; padding: 0.4rem 0.8rem; }
 
@@ -936,10 +948,10 @@
     #study-save { border:0; outline:none; }
     #draft-passages { list-style:none; margin:0; padding:0; max-height:9rem; overflow:auto; }
     #draft-passages li, #reference-box:not([hidden]) { display:flex; align-items:center; }
-    #draft-passages li { font:1.1rem Georgia,serif; overflow-wrap:anywhere; }
+    #draft-passages li { font:calc(var(--app-font-unit) * 1.1) Georgia,serif; overflow-wrap:anywhere; }
     #draft-passages li + li { border-top:1px solid #ddd9ce; }
     #draft-passages button, #add-reference, #confirm-reference { flex:none; width:40px; padding:0; background:transparent; }
-    #draft-passages .remove-reference { margin-left:auto; font:1.2rem system-ui; color:#aa514d; }
+    #draft-passages .remove-reference { margin-left:auto; font:calc(var(--app-font-unit) * 1.2) system-ui; color:#aa514d; }
     #study-form .study-reason-section {
       margin-top: 0.75rem;
       padding: 0.75rem;
@@ -954,7 +966,7 @@
     #end-verse:disabled { display:none; }
     #end-verse[value=""] {
       color:#305443;
-      font-size:0.8rem;
+      font-size:calc(var(--app-font-unit) * 0.8);
       padding-inline:0.3rem;
       text-decoration:underline;
       text-underline-offset:0.15rem;
@@ -984,10 +996,10 @@
       background:#305443; transform:scale(1.3);
     }
     .study-caption { display:flex; align-items:baseline; gap:0.5rem; }
-    .study-version { color:#687269; font:500 0.72rem/1.5 system-ui; letter-spacing:0.05em; }
+    .study-version { color:#687269; font:500 calc(var(--app-font-unit) * 0.72)/1.5 system-ui; letter-spacing:0.05em; }
     .study-reference {
       display:block; padding:0.25rem 0; border:0; background:transparent;
-      color:#305443; text-align:left; font:600 0.92rem system-ui;
+      color:#305443; text-align:left; font:600 calc(var(--app-font-unit) * 0.92) system-ui;
       text-decoration:underline; text-underline-offset:0.18em;
     }
     #study-title .study-reference { font:inherit; text-decoration-thickness:1px; }
@@ -998,7 +1010,7 @@
       border: 1px solid currentColor;
       border-radius: 0.45rem;
       background: transparent;
-      font: 500 0.675rem/1.2 system-ui, sans-serif;
+      font: 500 calc(var(--app-font-unit) * 0.675)/1.2 system-ui, sans-serif;
     }
     #study-save .folder-dialog-actions { justify-content: flex-end; margin-top: 1rem; }
     #study-cancel { background: transparent; }
@@ -1024,11 +1036,11 @@
     .study-divider { color: #d9d4c9; font-weight: 400; margin-inline: 0.12em; }
     #study-list strong { font-weight: 550; }
     #study-list small { display: block; margin-top: 0.25rem; color: #606c62; overflow-wrap: anywhere; }
-    #study-list .saved-passage-button::after { content: '›'; font-size: 1.3rem; }
+    #study-list .saved-passage-button::after { content: '›'; font-size: calc(var(--app-font-unit) * 1.3); }
     #study-text {
       display:flex; overflow-x:auto; scroll-snap-type:x mandatory;
       overscroll-behavior-x:contain; scrollbar-width:none;
-      font:1.1rem/1.55 Georgia,serif;
+      font:calc(var(--app-font-unit) * 1.1)/1.55 Georgia,serif;
     }
     #study-text::-webkit-scrollbar, #study-jumps::-webkit-scrollbar { display:none; }
     #study-text section {
@@ -1052,8 +1064,8 @@
     #study-reminder { color: #526557; font-style: italic; overflow-wrap: anywhere; }
     #study-reminder:empty { display: none; }
     .notes-heading { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.7rem; }
-    .notes-heading h2 { margin: 0 auto 0 0; font: 1.2rem Georgia, serif; }
-    #notes-status { font-size: 0.82rem; color: #526557; }
+    .notes-heading h2 { margin: 0 auto 0 0; font: calc(var(--app-font-unit) * 1.2) Georgia, serif; }
+    #notes-status { font-size: calc(var(--app-font-unit) * 0.82); color: #526557; }
     #copy-notes { flex: 0 0 44px; }
     #copy-notes svg { width: 20px; }
     .notes-panel { background: #fffdf8; border: 1px solid #ddd9ce; border-radius: 0.75rem; }
@@ -1071,12 +1083,12 @@
       place-items: center;
       flex: 1 0 36px;
       min-height: 44px;
-      font: 0.9rem system-ui, sans-serif;
+      font: calc(var(--app-font-unit) * 0.9) system-ui, sans-serif;
       background: transparent;
       border: 0;
       color: inherit;
     }
-    #notes-tools [data-block="blockquote"] { font: 1.8rem Georgia, serif; padding-top: 0.4rem; }
+    #notes-tools [data-block="blockquote"] { font: calc(var(--app-font-unit) * 1.8) Georgia, serif; padding-top: 0.4rem; }
     #notes-tools button:active { background: #e2e9df; }
     #study-notes {
       min-height: 36dvh;
@@ -1090,9 +1102,9 @@
     #study-notes blockquote { margin: 0.5rem 0; border-left: 3px solid #9ba991; padding-left: 0.8rem; }
     #study-notes a { color: #305443; text-decoration: underline; }
     #study-notes :is(h1,h2,h3) { margin: 0.5rem 0; font-family: Georgia, serif; }
-    #study-notes h1 { font-size: 1.5rem; }
-    #study-notes h2 { font-size: 1.3rem; }
-    #study-notes h3 { font-size: 1.1rem; }
+    #study-notes h1 { font-size: calc(var(--app-font-unit) * 1.5); }
+    #study-notes h2 { font-size: calc(var(--app-font-unit) * 1.3); }
+    #study-notes h3 { font-size: calc(var(--app-font-unit) * 1.1); }
 
     #study-visibility[hidden],
     #study-visibility[aria-pressed="true"] .eye-closed,
@@ -1208,16 +1220,17 @@
     .typing-settings input { accent-color: #305443; width: 1.15rem; height: 1.15rem; }
     #settings-page .typing-settings label { align-items:flex-start; gap:0.75rem; }
     #settings-page .typing-settings input { flex:none; margin-top:0.125rem; }
-    .typing-help { display:block; margin-top:0.3rem; color:#606c62; font-size:0.9rem; line-height:1.45; }
+    .typing-help { display:block; margin-top:0.3rem; color:#606c62; font-size:calc(var(--app-font-unit) * 0.9); line-height:1.45; }
     .typing-help u { color:#26382d; text-underline-offset:0.16em; }
     #replay-guide { margin-top:0.75rem; }
-    .typing-settings p { color: #606c62; font-size: 0.9rem; line-height: 1.5; }
+    .typing-settings p { color: #606c62; font-size: calc(var(--app-font-unit) * 0.9); line-height: 1.5; }
     .practice-page:not(.is-showing-score) .practice-input.full-typing {
       position: sticky;
       top: 0;
       z-index: 1;
       width: 100%;
-      height: 44px;
+      height: auto;
+      min-height: max(44px, calc(1.5em + 2px));
       padding: 0 0.7rem;
       opacity: 1;
       pointer-events: auto;
@@ -1552,7 +1565,7 @@
       <legend>Visibility</legend>
       <div class="visibility-options">
         <div class="visibility-row">
-          <label for="passage-size">Passage font size</label>
+          <label for="passage-size">Font size</label>
           <div class="visibility-size-controls">
             <span class="passage-font-sample" id="passage-size-sample" aria-hidden="true">Abc</span>
             <select id="passage-size">
@@ -1787,10 +1800,16 @@
       passageBold.checked = passageFont.bold;
       editCustomSize.hidden = passageFont.size !== 'custom';
       editCustomSize.textContent = passageFont.custom + ' px';
-      const style = document.documentElement.style;
-      if (passageFont.size === 'medium') style.removeProperty('--passage-size');
-      else {
-        const pixels = passageSizes.get(passageFont.size) ?? passageFont.custom;
+      const root = document.documentElement;
+      const style = root.style;
+      const pixels = passageSizes.get(passageFont.size) ?? passageFont.custom;
+      root.toggleAttribute('data-enlarged-text', pixels >= passageSizes.get('large'));
+      if (passageFont.size === 'medium') {
+        style.removeProperty('--app-font-unit');
+        style.removeProperty('--passage-size');
+      } else {
+        // Keep the selected pixel size for passages and scale interface text in proportion.
+        style.setProperty('--app-font-unit', (pixels / 1.25) + 'px');
         style.setProperty('--passage-size', pixels + 'px');
       }
       style.setProperty('--passage-weight', passageFont.bold ? '700' : '400');

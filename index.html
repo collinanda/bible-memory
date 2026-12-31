@@ -1163,6 +1163,35 @@
       transform: translateX(calc(200% + 2 * var(--tab-gap)));
     }
 
+    .visibility-settings { border:0; margin:0 0 1.25rem; padding:0; min-inline-size:0; }
+    .visibility-settings legend { font-weight:600; padding:0 0 0.65rem; }
+    .visibility-options {
+      border:1px solid #cfcbbe; border-radius:0.75rem; background:#faf8f1;
+    }
+    .visibility-row {
+      display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
+      gap:0.25rem 0.65rem; min-height:48px; padding:0.4rem 0.75rem;
+    }
+    .visibility-row + .visibility-row { border-top:1px solid #cfcbbe; }
+    .visibility-size-controls { display:flex; flex-wrap:wrap; align-items:center; gap:0.25rem 0.5rem; }
+    .visibility-size-controls select, #custom-size-edit {
+      min-height:44px; background:transparent; color:inherit; font:inherit;
+    }
+    .visibility-size-controls select { padding:0 0.45rem; border:1px solid #cfcbbe; border-radius:0.4rem; }
+    #custom-size-edit { padding:0 0.25rem; border:0; text-decoration:underline; text-underline-offset:0.15em; }
+    #passage-bold { accent-color:#305443; width:1.15rem; height:1.15rem; }
+    .passage-font-sample { font-family:Georgia,serif; font-weight:var(--passage-weight,400); }
+    #passage-size-sample { font-size:var(--passage-size,1.25rem); }
+    #custom-size-sample {
+      margin:0.75rem 0; padding:0.65rem; border-radius:0.45rem; background:#f6f3eb;
+      font-size:var(--sample-size,1.25rem); line-height:1.45; overflow-wrap:anywhere;
+    }
+    #passage, .practice-passage, #study-text .study-lines {
+      font-size:var(--passage-size,1.25rem); font-weight:var(--passage-weight,400);
+      overflow-wrap:anywhere;
+    }
+    #study-text .study-lines { font-size:var(--passage-size,1.1rem); }
+
     .typing-settings { border: 0; margin: 0; padding: 0; }
     .typing-settings legend { font-weight: 600; padding: 0 0 0.65rem; }
     .typing-settings label {
@@ -1514,6 +1543,28 @@
 
   <main class="reader memorize-page" id="settings-page" hidden>
     <div class="main-page-header"><h1>Settings</h1></div>
+    <fieldset class="visibility-settings">
+      <legend>Visibility</legend>
+      <div class="visibility-options">
+        <div class="visibility-row">
+          <label for="passage-size">Passage font size</label>
+          <div class="visibility-size-controls">
+            <span class="passage-font-sample" id="passage-size-sample" aria-hidden="true">Abc</span>
+            <select id="passage-size">
+              <option value="small">Small</option>
+              <option value="medium" selected>Medium</option>
+              <option value="large">Large</option>
+              <option value="custom">Custom</option>
+            </select>
+            <button id="custom-size-edit" type="button" aria-label="Edit custom font size" hidden></button>
+          </div>
+        </div>
+        <label class="visibility-row" for="passage-bold">Bold passages
+          <input id="passage-bold" type="checkbox" role="switch">
+        </label>
+      </div>
+      <p id="visibility-status" class="folder-dialog-status" role="status" hidden></p>
+    </fieldset>
     <fieldset class="typing-settings">
       <legend>Memorize</legend>
       <label>First letter of each word <input type="radio" name="typing" value="initials" checked></label>
@@ -1523,6 +1574,21 @@
       <p id="settings-status" role="status" hidden></p>
     </fieldset>
   </main>
+
+  <dialog class="folder-dialog" id="custom-size-dialog" aria-labelledby="custom-size-title">
+    <h2 id="custom-size-title">Custom font size</h2>
+    <form id="custom-size-form">
+      <label for="custom-size-value">Font size (px)
+        <input id="custom-size-value" type="number" min="14" max="64" step="1" required aria-describedby="custom-size-range">
+      </label>
+      <small id="custom-size-range">14–64 px</small>
+      <p class="passage-font-sample" id="custom-size-sample">The quick brown fox.</p>
+      <div class="folder-dialog-actions">
+        <button type="button" id="custom-size-cancel">Cancel</button>
+        <button type="submit">Apply</button>
+      </div>
+    </form>
+  </dialog>
 
   <nav class="tabs" aria-label="App navigation">
     <button class="tab" id="read-tab" type="button" aria-label="Read" aria-current="page">
@@ -1673,6 +1739,95 @@
       if (localStorage.getItem(typingKey) === 'full') fullTyping.checked = true;
     } catch { /* Keep the default when device storage is unavailable. */ }
     typingSettings.addEventListener('change', event => saveTypingPreference(event.target.value));
+    const passageSize = document.querySelector('#passage-size');
+    const passageBold = document.querySelector('#passage-bold');
+    const customSizeDialog = document.querySelector('#custom-size-dialog');
+    const customSizeInput = document.querySelector('#custom-size-value');
+    const customSizeSample = document.querySelector('#custom-size-sample');
+    const editCustomSize = document.querySelector('#custom-size-edit');
+    const visibilityStatus = document.querySelector('#visibility-status');
+    const passageFontKey = 'bible-memory.passage-font';
+    const passageSizes = new Map([['small', 18], ['medium', 20], ['large', 26]]);
+    let passageFont = { size: 'medium', custom: 20, bold: false };
+
+    function validCustomSize(value) {
+      return Number.isInteger(value) && value >= Number(customSizeInput.min) &&
+        value <= Number(customSizeInput.max);
+    }
+
+    try {
+      const savedFont = JSON.parse(localStorage.getItem(passageFontKey));
+      if (savedFont && (passageSizes.has(savedFont.size) || savedFont.size === 'custom')) {
+        passageFont = {
+          size: savedFont.size,
+          custom: validCustomSize(savedFont.custom) ? savedFont.custom : passageSizes.get('medium'),
+          bold: savedFont.bold === true
+        };
+      }
+    } catch { /* Keep defaults when device storage is unavailable. */ }
+
+    function renderPassageFont() {
+      passageSize.value = passageFont.size;
+      passageBold.checked = passageFont.bold;
+      editCustomSize.hidden = passageFont.size !== 'custom';
+      editCustomSize.textContent = passageFont.custom + ' px';
+      const style = document.documentElement.style;
+      if (passageFont.size === 'medium') style.removeProperty('--passage-size');
+      else {
+        const pixels = passageSizes.get(passageFont.size) ?? passageFont.custom;
+        style.setProperty('--passage-size', pixels + 'px');
+      }
+      style.setProperty('--passage-weight', passageFont.bold ? '700' : '400');
+    }
+
+    function savePassageFont() {
+      renderPassageFont();
+      try {
+        localStorage.setItem(passageFontKey, JSON.stringify(passageFont));
+        visibilityStatus.hidden = true;
+      } catch {
+        visibilityStatus.textContent = 'These preferences apply until you reload the app.';
+        visibilityStatus.hidden = false;
+      }
+    }
+
+    function updateCustomSizeSample() {
+      const pixels = customSizeInput.valueAsNumber;
+      customSizeSample.style.setProperty('--sample-size',
+        (validCustomSize(pixels) ? pixels : passageFont.custom) + 'px');
+    }
+
+    function showCustomSize() {
+      customSizeInput.value = passageFont.custom;
+      updateCustomSizeSample();
+      customSizeDialog.showModal();
+    }
+
+    passageSize.addEventListener('change', () => {
+      if (passageSize.value === 'custom') showCustomSize();
+      else {
+        passageFont.size = passageSize.value;
+        savePassageFont();
+      }
+    });
+    passageBold.addEventListener('change', () => {
+      passageFont.bold = passageBold.checked;
+      savePassageFont();
+    });
+    editCustomSize.addEventListener('click', showCustomSize);
+    customSizeInput.addEventListener('input', updateCustomSizeSample);
+    customSizeDialog.addEventListener('close', renderPassageFont);
+    document.querySelector('#custom-size-cancel').addEventListener('click', () => customSizeDialog.close());
+    document.querySelector('#custom-size-form').addEventListener('submit', event => {
+      event.preventDefault();
+      if (!validCustomSize(customSizeInput.valueAsNumber)) return;
+      passageFont.size = 'custom';
+      passageFont.custom = customSizeInput.valueAsNumber;
+      savePassageFont();
+      customSizeDialog.close();
+    });
+    renderPassageFont();
+
     const readTab = document.querySelector('#read-tab');
     const memorizeForm = document.querySelector('#memorize-form');
     const memorizeFolder = document.querySelector('#memorize-folder');

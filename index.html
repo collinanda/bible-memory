@@ -39,6 +39,28 @@
       background: #f6f3eb;
     }
 
+    .reader-navigator { display:flex; align-items:flex-start; gap:0.25rem; min-width:0; }
+    #reader-version {
+      flex:none;
+      margin-top:0.25rem;
+      min-height:36px;
+      padding:0 0.45rem;
+      border:1px solid #ddd9ce;
+      border-radius:0.65rem;
+      background:#faf8f1;
+      color:inherit;
+      font:600 0.75rem system-ui,sans-serif;
+    }
+    #reader-version[aria-pressed=true] { background:#e2e9df; }
+    #passage .esv-reading { white-space:pre-wrap; overflow-wrap:anywhere; }
+    .esv-attribution { color:#526557; font:0.82rem/1.5 system-ui,sans-serif; }
+    .esv-attribution a { color:inherit; }
+    .esv-part-controls { display:flex; flex-wrap:wrap; gap:0.5rem; margin-block:1rem; }
+    .esv-part-controls button {
+      min-height:44px; padding:0.35rem 0.75rem; border:1px solid #ddd9ce;
+      border-radius:0.55rem; background:#faf8f1; color:inherit; font:0.875rem system-ui,sans-serif;
+    }
+
     .passage-picker {
       --navigator-border: #ddd9ce;
       --navigator-field-padding: 0.4rem;
@@ -1161,29 +1183,32 @@
 <body>
   <main class="reader" id="reader-page">
     <div class="selectors">
-      <div class="passage-picker">
-        <div class="selector-group">
-          <div class="selector-field book-search-field">
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-              <circle cx="10" cy="10" r="7"/>
-              <path d="m15.2 15.2 5.8 5.8"/>
-            </svg>
-            <span class="selector-value" aria-hidden="true"></span>
-            <select id="book" aria-label="Book" disabled></select>
+      <div class="reader-navigator">
+        <button id="reader-version" type="button" aria-label="Read in ESV" aria-pressed="false" disabled>KJV</button>
+        <div class="passage-picker">
+          <div class="selector-group">
+            <div class="selector-field book-search-field">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <circle cx="10" cy="10" r="7"/>
+                <path d="m15.2 15.2 5.8 5.8"/>
+              </svg>
+              <span class="selector-value" aria-hidden="true"></span>
+              <select id="book" aria-label="Book" disabled></select>
+            </div>
+            <span class="selector-divider" aria-hidden="true">|</span>
+            <div class="selector-field selector-number">
+              <span class="selector-value" aria-hidden="true"></span>
+              <select id="chapter" aria-label="Chapter" disabled></select>
+            </div>
+            <button class="verse-toggle" id="verse-toggle" type="button" aria-label="Jump to verse" aria-expanded="false" aria-controls="verse-menu" disabled></button>
           </div>
-          <span class="selector-divider" aria-hidden="true">|</span>
-          <div class="selector-field selector-number">
-            <span class="selector-value" aria-hidden="true"></span>
-            <select id="chapter" aria-label="Chapter" disabled></select>
-          </div>
-          <button class="verse-toggle" id="verse-toggle" type="button" aria-label="Jump to verse" aria-expanded="false" aria-controls="verse-menu" disabled></button>
-        </div>
-        <div class="verse-menu" id="verse-menu" inert>
-          <div class="verse-menu-clip">
-            <div class="verse-row">
-              <label for="verse">Verse</label>
-              <div class="verse-input">
-                <select id="verse" disabled></select>
+          <div class="verse-menu" id="verse-menu" inert>
+            <div class="verse-menu-clip">
+              <div class="verse-row">
+                <label for="verse">Verse</label>
+                <div class="verse-input">
+                  <select id="verse" disabled></select>
+                </div>
               </div>
             </div>
           </div>
@@ -1531,6 +1556,16 @@
     const passage = document.querySelector('#passage');
     const reader = passage.parentElement;
     const readerHeader = document.querySelector('.selectors');
+    const readerVersion = document.querySelector('#reader-version');
+    const esvEndpoint = 'https://bible-memory-esv.collinanda.workers.dev/passage';
+    // Match the Worker's small-book limit. Counts follow ESV verse numbering.
+    const esvSectionSize = 6;
+    const esvSectionBooks = new Map([
+      ['oba', [21]], ['phm', [25]], ['2jn', [13]], ['3jn', [15]], ['jud', [25]], ['hag', [15, 23]],
+    ]);
+    let readingEsv = false;
+    let esvRequest;
+    let requestedEsvVerse = 1;
     const selectionHighlight = document.querySelector('#selection-highlight');
     const selectionActions = document.querySelector('#selection-actions');
     const selectionStatus = document.querySelector('#selection-status');
@@ -3376,7 +3411,7 @@
       } catch {
         chapterStudies = [];
       }
-      studyVisibility.hidden = chapterStudies.length === 0;
+      studyVisibility.hidden = readingEsv || chapterStudies.length === 0;
       for (const element of renderedVerses) {
         const number = Number(element.dataset.verse);
         const marked = chapterStudies.some(item => item.numbers.includes(number));
@@ -4116,6 +4151,7 @@
     }
 
     async function changeChapter() {
+      if (readingEsv) return loadSelection(Number(chapter.value));
       const request = ++requestId;
       const animated = useChapterFade();
       verseToggle.disabled = true;
@@ -4190,6 +4226,100 @@
       if (!reader.hidden) window.scrollTo(0, 0);
     }
 
+    function updateReaderVersion() {
+      readerVersion.textContent = readingEsv ? 'ESV' : 'KJV';
+      readerVersion.setAttribute('aria-pressed', String(readingEsv));
+      readerVersion.setAttribute('aria-label', readingEsv ? 'Switch to KJV (reading ESV)' : 'Read in ESV');
+    }
+
+    function renderEsvAttribution() {
+      const attribution = document.createElement('footer');
+      attribution.className = 'esv-attribution';
+      const link = document.createElement('a');
+      link.href = 'https://www.esv.org/';
+      link.textContent = 'ESV.org';
+      const copyright = document.createElement('a');
+      copyright.href = './copyright.html';
+      copyright.textContent = 'ESV copyright';
+      attribution.append(link, ' · ', copyright);
+      return attribution;
+    }
+
+    async function renderEsvChapter(selected, chapterNumber, firstVerse, request) {
+      const total = esvSectionBooks.get(selected.id)?.[chapterNumber - 1];
+      const first = total ? Math.min(total, firstVerse) : 1;
+      const last = total ? Math.min(first + esvSectionSize - 1, total) : null;
+      const reference = selected.name + ' ' + chapterNumber + (total ? ':' + first + '-' + last : '');
+      const url = new URL(esvEndpoint);
+      url.searchParams.set('q', reference);
+      esvRequest = new AbortController();
+      const response = await fetch(url, { cache: 'no-store', signal: esvRequest.signal });
+      if (request !== requestId) return;
+      if (response.status === 429) {
+        throw new Error('ESV request limit reached. Please try again later.');
+      }
+      if (!response.ok) throw new Error('The ESV passage couldn’t load.');
+      const data = await response.json();
+      if (request !== requestId) return;
+      if (data.translation !== 'ESV' || typeof data.text !== 'string' || !data.text.trim()) {
+        throw new Error('The ESV passage couldn’t load.');
+      }
+
+      resetVerseSelection();
+      passage.style.paddingBlock = '';
+      passage.setAttribute('aria-label', (data.reference || reference) + ' (ESV)');
+      const paragraph = document.createElement('p');
+      paragraph.className = 'esv-reading';
+      const numbers = [];
+      // Preserve Crossway's returned text and notice. Span markers provide jump targets.
+      for (const part of data.text.split(/(\[\d{1,3}\])/g)) {
+        const marker = part.match(/^\[(\d{1,3})\]$/);
+        if (!marker) {
+          paragraph.append(part);
+          continue;
+        }
+        const number = Number(marker[1]);
+        if (numbers.includes(number)) {
+          paragraph.append(part);
+          continue;
+        }
+        numbers.push(number);
+        const label = document.createElement('span');
+        label.id = 'verse-' + number;
+        label.tabIndex = -1;
+        label.textContent = part;
+        paragraph.append(label);
+      }
+
+      const placeholder = new Option('—', '', true, true);
+      placeholder.disabled = true;
+      verse.replaceChildren(placeholder, ...numbers.map(number => new Option(number, number)));
+      verse.disabled = verseToggle.disabled = !numbers.length;
+      passage.replaceChildren(paragraph, renderEsvAttribution());
+      if (total) {
+        const controls = document.createElement('div');
+        controls.className = 'esv-part-controls';
+        for (const [label, start, visible] of [
+          ['Previous verses', Math.max(1, first - esvSectionSize), first > 1],
+          ['Next verses', last + 1, last < total],
+        ]) {
+          if (!visible) continue;
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = label;
+          button.addEventListener('click', () => {
+            stopAutoScroll();
+            void loadSelection(chapterNumber, null, start);
+          });
+          controls.append(button);
+        }
+        passage.append(controls);
+      }
+      updateChapterButtons();
+      syncNavigator();
+      if (!reader.hidden) window.scrollTo(0, 0);
+    }
+
     function showPassageLoading() {
       clearReadingTail();
       clearPassageFade();
@@ -4198,7 +4328,13 @@
       passage.textContent = 'Loading…';
     }
 
-    async function loadSelection(chapterNumber = 1, bookmark = null) {
+    async function loadSelection(chapterNumber = 1, bookmark = null, esvVerse = 1) {
+      esvRequest?.abort();
+      if (bookmark && readingEsv) {
+        readingEsv = false;
+        updateReaderVersion();
+      }
+      requestedEsvVerse = esvVerse;
       const currentRequest = ++requestId;
       const animated = useChapterFade();
       requestedChapter = chapterNumber;
@@ -4216,7 +4352,7 @@
       syncNavigator();
       if (animated) await fadePassageTo(0, 130);
       if (currentRequest !== requestId) return;
-      if (!animated) showPassageLoading();
+      if (!animated || readingEsv) showPassageLoading();
 
       try {
         if (books.size === 0) {
@@ -4237,22 +4373,34 @@
         chapters = loaded;
         chapter.replaceChildren(...numberOptions(selected.chapters));
         chapter.value = String(chapterNumber);
-        renderChapter();
+        if (readingEsv) {
+          await renderEsvChapter(selected, chapterNumber, esvVerse, currentRequest);
+          if (currentRequest !== requestId) return;
+        } else {
+          renderChapter();
+          verse.disabled = false;
+          verseToggle.disabled = false;
+        }
         chapter.disabled = false;
-        verse.disabled = false;
-        verseToggle.disabled = false;
+        readerVersion.disabled = false;
+        syncNavigator();
         await revealChapter(currentRequest, animated);
         if (currentRequest !== requestId) return;
-        autoScrollButton.disabled = false;
+        autoScrollButton.disabled = readingEsv && esvSectionBooks.has(selected.id);
+        if (autoScrollButton.disabled) stopAutoScroll();
         if (bookmark && !reader.hidden) {
           verse.value = String(bookmark.number);
           await jumpToVerse();
         }
-      } catch {
+      } catch (error) {
         if (currentRequest !== requestId) return;
         clearPassageFade();
         resetVerseSelection();
-        passage.textContent = 'The passage couldn’t load.';
+        chapter.disabled = !chapter.options.length;
+        readerVersion.disabled = !books.size;
+        passage.textContent = readingEsv && error?.message?.startsWith('ESV request limit')
+          ? error.message : 'The passage couldn’t load.';
+        syncNavigator();
         retry.hidden = false;
       }
     }
@@ -4285,7 +4433,15 @@
         verseToggle.focus({ preventScroll: true });
       }
     });
-    retry.addEventListener('click', () => loadSelection(requestedChapter, requestedBookmark));
+    retry.addEventListener('click', () => loadSelection(requestedChapter, requestedBookmark, requestedEsvVerse));
+    readerVersion.addEventListener('click', () => {
+      if (!books.size) return;
+      stopAutoScroll();
+      readingEsv = !readingEsv;
+      updateReaderVersion();
+      studyVisibility.hidden = true;
+      void loadSelection(Number(chapter.value) || requestedChapter);
+    });
     autoScrollButton.addEventListener('click', cycleAutoScroll);
     document.addEventListener('pointerdown', event => {
       suppressScrollStopClick = Boolean(autoScroll && !autoScrollButton.contains(event.target));

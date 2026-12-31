@@ -1206,6 +1206,11 @@
     .typing-settings label:first-of-type { border-radius: 0.75rem 0.75rem 0 0; }
     .typing-settings label:last-of-type { border-radius: 0 0 0.75rem 0.75rem; border-top: 0; }
     .typing-settings input { accent-color: #305443; width: 1.15rem; height: 1.15rem; }
+    #settings-page .typing-settings label { align-items:flex-start; gap:0.75rem; }
+    #settings-page .typing-settings input { flex:none; margin-top:0.125rem; }
+    .typing-help { display:block; margin-top:0.3rem; color:#606c62; font-size:0.9rem; line-height:1.45; }
+    .typing-help u { color:#26382d; text-underline-offset:0.16em; }
+    #replay-guide { margin-top:0.75rem; }
     .typing-settings p { color: #606c62; font-size: 0.9rem; line-height: 1.5; }
     .practice-page:not(.is-showing-score) .practice-input.full-typing {
       position: sticky;
@@ -1567,9 +1572,20 @@
     </fieldset>
     <fieldset class="typing-settings">
       <legend>Memorize</legend>
-      <label>First letter of each word <input type="radio" name="typing" value="initials" checked></label>
-      <label>Entire passage <input type="radio" name="typing" value="full"></label>
-      <p>When typing the entire passage, press space after each word. Capitalization and punctuation are optional.</p>
+      <label>
+        <span>
+          <span id="typing-initials-label">First letter of each word</span>
+          <small class="typing-help" id="typing-initials-help"><u>I</u>n <u>t</u>he <u>b</u>eginning. Type <strong>ITB</strong>.</small>
+        </span>
+        <input type="radio" name="typing" value="initials" aria-labelledby="typing-initials-label" aria-describedby="typing-initials-help" checked>
+      </label>
+      <label>
+        <span>
+          <span id="typing-full-label">Entire passage</span>
+          <small class="typing-help" id="typing-full-help">Press space after each word. Capitalization and punctuation are optional.</small>
+        </span>
+        <input type="radio" name="typing" value="full" aria-labelledby="typing-full-label" aria-describedby="typing-full-help">
+      </label>
       <button type="button" id="replay-guide" class="memorize-save">Replay walkthrough</button>
       <p id="settings-status" role="status" hidden></p>
     </fieldset>

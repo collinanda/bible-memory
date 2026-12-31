@@ -1059,7 +1059,14 @@
     #study-delete button:disabled { opacity:0.45; }
     #study-delete .negative-action { background:#a23c39; color:#fffdf8; }
     .study-divider { color: #d9d4c9; font-weight: 400; margin-inline: 0.12em; }
+    #study-search {
+      width:100%; min-height:44px; margin-bottom:0.5rem; padding:0.45rem 0.65rem;
+      border:1px solid #cfcbbe; border-radius:0.55rem; background:#faf8f1; color:inherit; font:inherit;
+    }
+    #study-title { min-width:0; }
+    #study-rename { margin-inline-start:auto; }
     #study-list strong { font-weight: 550; }
+    #study-list strong, #study-matches strong { overflow-wrap:anywhere; }
     #study-list small { display: block; margin-top: 0.25rem; color: #606c62; overflow-wrap: anywhere; }
     #study-list .saved-passage-button::after { content: '›'; font-size: calc(var(--app-font-unit) * 1.3); }
     #study-text {
@@ -1148,6 +1155,18 @@
     #study-choices { max-height: 65dvh; overflow-y: auto; }
     #study-matches button { background: transparent; border-bottom: 1px solid #ddd9ce; }
     #study-matches small { display: block; overflow-wrap: anywhere; }
+    #sermon-new { flex:0 0 44px; }
+    #sermon-list button { border-bottom:1px solid #ddd9ce; padding-block:0.85rem; }
+    #sermon-list button span { overflow-wrap:anywhere; }
+    #sermon-list small, #sermon-date { display:block; color:#606c62; }
+    #sermon-editor label { display:grid; gap:0.35rem; margin-bottom:0.8rem; }
+    #sermon-editor input, #sermon-editor textarea {
+      width:100%; padding:0.65rem; border:1px solid #cfcbbe; border-radius:0.55rem;
+      background:#fffdf8; color:inherit; font:inherit;
+    }
+    #sermon-editor textarea { min-height:32dvh; resize:vertical; line-height:1.55; }
+    body:has(#sermon-editor :is(input, textarea):focus) .tabs { visibility:hidden; }
+
     .tabs {
       --tab-inset: 0.25rem;
       --tab-gap: 0.25rem;
@@ -1157,7 +1176,7 @@
       left: 50%;
       transform: translateX(-50%);
       display: flex;
-      width: min(66vw, 20rem);
+      width: min(max(244px, 76vw), calc(100% - 2rem), 24rem);
       gap: var(--tab-gap);
       padding: var(--tab-inset);
       border: 1px solid #cfcbbe;
@@ -1181,7 +1200,7 @@
       position: absolute;
       inset-block: var(--tab-inset);
       left: var(--tab-inset);
-      width: calc((100% - var(--tab-inset) - var(--tab-inset) - 3 * var(--tab-gap)) / 4);
+      width: calc((100% - var(--tab-inset) - var(--tab-inset) - 4 * var(--tab-gap)) / 5);
       border-radius: 0.6rem;
       background: #e2e9df;
       pointer-events: none;
@@ -1192,8 +1211,12 @@
       transform: translateX(calc(100% + var(--tab-gap)));
     }
 
-    .tabs:has(#settings-tab[aria-current="page"])::before {
+    .tabs:has(#sermons-tab[aria-current="page"])::before {
       transform: translateX(calc(300% + 3 * var(--tab-gap)));
+    }
+
+    .tabs:has(#settings-tab[aria-current="page"])::before {
+      transform: translateX(calc(400% + 4 * var(--tab-gap)));
     }
 
     .tabs:has(#study-tab[aria-current="page"])::before {
@@ -1516,6 +1539,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </div>
+      <label>
+        <span class="study-label">Study title <span class="optional-chip">Optional</span></span>
+        <input id="study-draft-title" type="text" maxlength="80" autocomplete="off">
+      </label>
       <label class="study-reason-section">
         <span class="study-label">Why study this? <span class="optional-chip">Optional</span></span>
         <input id="study-reason" type="text" placeholder="Add a reminder">
@@ -1531,12 +1558,16 @@
   <main class="reader memorize-page" id="study-page" hidden>
     <section id="study-index">
       <div class="main-page-header"><h1>Study</h1></div>
+      <input id="study-search" type="search" aria-label="Search studies by title or passage" placeholder="Search studies" hidden>
       <div id="study-list"></div>
     </section>
     <section id="study-detail" hidden>
       <header class="collection-header">
         <button class="tab" id="study-back" type="button" aria-label="Back to Study">‹</button>
         <h1 id="study-title"></h1>
+        <button class="tab" id="study-rename" type="button" aria-label="Rename study">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m14 5 5 5M5 19l4.3-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L5 19Z"/></svg>
+        </button>
       </header>
       <article id="study-text" aria-label="Saved passages"></article>
       <div id="study-jumps" role="group" aria-label="Choose passage" hidden></div>
@@ -1566,6 +1597,20 @@
     </section>
   </main>
 
+  <dialog class="folder-dialog" id="study-rename-dialog" aria-labelledby="study-rename-heading">
+    <h2 id="study-rename-heading">Study title</h2>
+    <form>
+      <label>Title
+        <input type="text" maxlength="80" autocomplete="off" placeholder="Optional">
+      </label>
+      <p class="folder-dialog-status" role="alert"></p>
+      <div class="folder-dialog-actions">
+        <button type="button">Cancel</button>
+        <button type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog class="folder-dialog" id="link-dialog" aria-label="Add link">
     <form id="link-form">
       <label>Link address
@@ -1584,6 +1629,32 @@
     <div id="study-matches"></div>
     <form method="dialog"><button>Cancel</button></form>
   </dialog>
+
+  <main class="reader memorize-page" id="sermons-page" hidden>
+    <section id="sermon-index">
+      <div class="main-page-header">
+        <h1>Sermon notes</h1>
+        <button class="tab" id="sermon-new" type="button" aria-label="New sermon note">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 12h12M12 6v12"/></svg>
+        </button>
+      </div>
+      <div id="sermon-list"></div>
+    </section>
+    <section id="sermon-editor" hidden>
+      <header class="collection-header">
+        <button class="tab" id="sermon-back" type="button" aria-label="Back to sermon notes">‹</button>
+        <h1>Sermon note</h1>
+      </header>
+      <p><time id="sermon-date"></time></p>
+      <label>Title
+        <input id="sermon-title" type="text" maxlength="100" autocomplete="off" placeholder="Optional">
+      </label>
+      <label>Notes
+        <textarea id="sermon-notes"></textarea>
+      </label>
+      <p id="sermon-save-status" role="status"></p>
+    </section>
+  </main>
 
   <main class="reader memorize-page" id="settings-page" hidden>
     <div class="main-page-header"><h1>Settings</h1></div>
@@ -1661,6 +1732,11 @@
     </button>
     <button class="tab" id="study-tab" type="button" aria-label="Study">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17l-7-4-7 4Z"/></svg>
+    </button>
+    <button class="tab" id="sermons-tab" type="button" aria-label="Sermon notes">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 7h18l-2 5H5L3 7Zm5 5v8m8-8v8M5 20h14M12 7V4l3-2"/>
+      </svg>
     </button>
     <button class="tab" id="settings-tab" type="button" aria-label="Settings">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
@@ -2055,10 +2131,21 @@
       positionSearchPicker(true);
     }
 
-    function chooseBookForChapter(bookId) {
+    function chooseBookForChapter(bookId, event) {
       const selectedBook = books.get(bookId);
+      if (!selectedBook) return;
+      if (selectedBook.chapters === 1) {
+        const bookTrigger = activePicker?.trigger;
+        searchPicker.hidePopover();
+        if (event.detail === 0) bookTrigger?.focus({ preventScroll: true });
+        if (bookId !== book.value || chapter.value !== '1' || !retry.hidden) {
+          stopAutoScroll();
+          void loadSelection(1, null, 1, bookId);
+        }
+        return;
+      }
       const trigger = document.getElementById('chapter-trigger');
-      if (!selectedBook || !trigger) return;
+      if (!trigger) return;
       const chaptersForBook = document.createElement('select');
       chaptersForBook.replaceChildren(...numberOptions(selectedBook.chapters));
       chaptersForBook.selectedIndex = -1;
@@ -3470,6 +3557,13 @@
     const studyList = document.querySelector('#study-list');
     const studySave = document.querySelector('#study-save');
     const studyReason = document.querySelector('#study-reason');
+    const draftStudyTitle = document.querySelector('#study-draft-title');
+    const studySearch = document.querySelector('#study-search');
+    const studyHeading = document.querySelector('#study-title');
+    const studyRename = document.querySelector('#study-rename');
+    const studyRenameDialog = document.querySelector('#study-rename-dialog');
+    const studyRenameInput = studyRenameDialog.querySelector('input');
+    const studyRenameError = studyRenameDialog.querySelector('[role=alert]');
     const studyError = document.querySelector('#study-error');
     const studyNotes = document.querySelector('#study-notes');
     const notesStatus = document.querySelector('#notes-status');
@@ -3776,14 +3870,29 @@
       }
     }
 
+    function updateStudyHeading(item) {
+      const entries = studyPassages(item);
+      if (entries.length > 1) {
+        studyHeading.textContent = item.title || entries.length + ' passages';
+        return;
+      }
+      const caption = document.querySelector('#study-text .study-caption');
+      const reference = caption.querySelector('.study-reference') ?? studyHeading.querySelector('.study-reference');
+      if (item.title) {
+        caption.prepend(reference);
+        studyHeading.textContent = item.title;
+      } else {
+        studyHeading.replaceChildren(reference);
+      }
+    }
+
     function renderStudyPassages(item) {
       studyScrollObserver.disconnect();
       const entries = studyPassages(item);
       const article = document.querySelector('#study-text');
       const jumps = document.querySelector('#study-jumps');
-      const heading = document.querySelector('#study-title');
       const multiple = entries.length > 1;
-      heading.textContent = multiple ? entries.length + ' passages' : '';
+      studyHeading.replaceChildren();
       article.replaceChildren();
       jumps.replaceChildren();
       jumps.hidden = !multiple;
@@ -3805,11 +3914,11 @@
             id: entry.book, number: Number(entry.numbers[0]), translation: entry.translation,
           });
         });
+        const caption = document.createElement('div');
+        caption.className = 'study-caption';
+        caption.append(link, version);
+        section.append(caption);
         if (multiple) {
-          const caption = document.createElement('div');
-          caption.className = 'study-caption';
-          caption.append(link, version);
-          section.append(caption);
           section.setAttribute('aria-label', (i + 1) + ' of ' + entries.length);
           const dot = document.createElement('button');
           dot.type = 'button';
@@ -3820,9 +3929,6 @@
             behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
           }));
           jumps.append(dot);
-        } else {
-          heading.append(link);
-          section.append(version);
         }
         const lines = document.createElement('div');
         lines.className = 'study-lines';
@@ -3845,6 +3951,7 @@
         studyScrollObserver.observe(lines);
         article.append(section);
       }
+      updateStudyHeading(item);
       jumps.scrollLeft = 0;
       article.scrollLeft = 0;
       function showStudyPassage(index) {
@@ -3936,9 +4043,10 @@
     });
 
     function swipeableStudyRow(item) {
-      return swipeablePassageRow(studyRow(item), 'Delete ' + studySummary(item), () => {
+      const name = item.title || studySummary(item);
+      return swipeablePassageRow(studyRow(item), 'Delete ' + name, () => {
         pendingStudyId = item.id;
-        deleteStudy.querySelector('#delete-study-name').textContent = studySummary(item);
+        deleteStudy.querySelector('#delete-study-name').textContent = name;
         deleteError.textContent = '';
         deleteInput.value = '';
         deleteConfirm.disabled = true;
@@ -4034,7 +4142,12 @@
       button.type = 'button';
       button.className = 'saved-passage-button';
       const label = document.createElement('span');
-      const reference = document.createElement('strong');
+      if (item.title) {
+        const title = document.createElement('strong');
+        title.textContent = item.title;
+        label.append(title);
+      }
+      const reference = document.createElement(item.title ? 'small' : 'strong');
       const [first, second] = studySummary(item).split(' · ');
       reference.textContent = first;
       if (second) {
@@ -4074,6 +4187,7 @@
             numbers: [...selectedVerses], text: kjvSelection.text.slice(kjvSelection.reference.length + 2) }];
       toggleReferenceSearch(false);
       renderDraft();
+      draftStudyTitle.value = '';
       studyReason.value = '';
       studyError.textContent = '';
       studySave.showModal();
@@ -4091,16 +4205,23 @@
         studyError.textContent = 'Confirm or discard the new passage before saving.';
         return;
       }
+      const title = draftStudyTitle.value.trim();
       const reason = studyReason.value.trim();
       try {
-        const existing = readStudies().find(item => {
+        const matching = readStudies().filter(item => {
           const parts = studyPassages(item);
           return parts.length === draftPassages.length &&
             parts.every((part, index) => part.reference === draftPassages[index].reference);
         });
+        const existing = title
+          ? matching.find(item => item.title === title) ?? matching.find(item => !item.title)
+          : matching[0];
         if (existing) {
-          if (reason && reason !== existing.reason) {
-            existing.reason = [existing.reason, reason].filter(Boolean).join(' · ');
+          const addTitle = title && !existing.title;
+          const addReason = reason && reason !== existing.reason;
+          if (addTitle || addReason) {
+            if (addTitle) existing.title = title;
+            if (addReason) existing.reason = [existing.reason, reason].filter(Boolean).join(' · ');
             localStorage.setItem(studyPrefix + existing.id, JSON.stringify(existing));
           }
           studySave.close();
@@ -4109,7 +4230,7 @@
         }
         const item = {
           id: crypto.randomUUID(), created: Date.now(), passages: draftPassages,
-          reason, notes: '', hasNotes: false
+          title, reason, notes: '', hasNotes: false
         };
         localStorage.setItem(studyPrefix + item.id, JSON.stringify(item));
       } catch {
@@ -4148,6 +4269,57 @@
       studyNotes.replaceChildren(template.content);
     }
 
+    function normalizeStudySearch(value) {
+      return value.toLocaleLowerCase().trim().replace(/[–—]/g, '-').replace(/\s*([:-])\s*/g, '$1')
+        .replace(/\s+/g, ' ');
+    }
+
+    function renderStudyList(items) {
+      revealRow(null);
+      studySearch.hidden = !items.length;
+      if (!items.length) {
+        studySearch.value = '';
+        studyList.textContent = 'Select a passage in Read and tap the bookmark to save it here.';
+        return;
+      }
+      const query = normalizeStudySearch(studySearch.value);
+      const matching = items.filter(item => [item.title ?? '', ...studyPassages(item).map(part => part.reference)]
+        .some(value => normalizeStudySearch(value).includes(query)));
+      studyList.replaceChildren(...matching.map(swipeableStudyRow));
+      if (!matching.length) studyList.textContent = 'No studies match your search.';
+    }
+
+    studySearch.addEventListener('input', () => {
+      try {
+        renderStudyList(readStudies());
+      } catch {
+        studyList.textContent = 'Couldn’t load studies on this device.';
+      }
+    });
+
+    studyRename.addEventListener('click', () => {
+      if (!currentStudy) return;
+      studyRenameInput.value = currentStudy.title ?? '';
+      studyRenameError.textContent = '';
+      studyRenameDialog.showModal();
+    });
+    studyRenameDialog.querySelector('[type=button]').addEventListener('click', () => studyRenameDialog.close());
+    studyRenameDialog.querySelector('form').addEventListener('submit', event => {
+      event.preventDefault();
+      if (!currentStudy) return;
+      const title = studyRenameInput.value.trim();
+      const item = { ...currentStudy, title };
+      try {
+        localStorage.setItem(studyPrefix + item.id, JSON.stringify(item));
+      } catch {
+        studyRenameError.textContent = 'Couldn’t save the title. Try again.';
+        return;
+      }
+      currentStudy = item;
+      updateStudyHeading(item);
+      studyRenameDialog.close();
+    });
+
     function renderStudy() {
       clearStudyEsv();
       const id = location.hash.split('/')[2];
@@ -4158,8 +4330,7 @@
         const items = readStudies();
         const item = items.find(entry => entry.id === id);
         if (!item) {
-          studyList.replaceChildren(...items.map(swipeableStudyRow));
-          if (!items.length) studyList.textContent = 'Select a passage in Read and tap the bookmark to save it here.';
+          renderStudyList(items);
           return;
         }
         document.querySelector('#study-reminder').textContent = item.reason;
@@ -4278,6 +4449,84 @@
     studyTab.addEventListener('click', () => openMainPage('study'));
     document.querySelector('#study-back').addEventListener('click', () => openMainPage('study'));
 
+    const sermonsPage = document.querySelector('#sermons-page');
+    const sermonsTab = document.querySelector('#sermons-tab');
+    const sermonIndex = document.querySelector('#sermon-index');
+    const sermonList = document.querySelector('#sermon-list');
+    const sermonEditor = document.querySelector('#sermon-editor');
+    const sermonTitle = document.querySelector('#sermon-title');
+    const sermonNotes = document.querySelector('#sermon-notes');
+    const sermonSaveStatus = document.querySelector('#sermon-save-status');
+    const sermonDate = document.querySelector('#sermon-date');
+    const sermonPrefix = 'bible-memory.sermon.v1.';
+    const sermonDateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+    let currentSermon = null;
+
+    function renderSermons() {
+      const id = location.hash.split('/')[2];
+      sermonIndex.hidden = false;
+      sermonEditor.hidden = true;
+      currentSermon = null;
+      try {
+        const item = id === 'new' ? { id: null, created: Date.now(), title: '', notes: '' }
+          : id && JSON.parse(localStorage.getItem(sermonPrefix + id));
+        if (item) {
+          currentSermon = item;
+          sermonDate.dateTime = new Date(item.created).toISOString();
+          sermonDate.textContent = sermonDateFormat.format(item.created);
+          sermonTitle.value = item.title;
+          sermonNotes.value = item.notes;
+          sermonSaveStatus.textContent = '';
+          sermonIndex.hidden = true;
+          sermonEditor.hidden = false;
+          return;
+        }
+        const items = Object.keys(localStorage).filter(key => key.startsWith(sermonPrefix))
+          .map(key => JSON.parse(localStorage.getItem(key)))
+          .sort((a, b) => b.created - a.created);
+        sermonList.replaceChildren(...items.map(note => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'saved-passage-button';
+          const label = document.createElement('span');
+          const title = document.createElement('strong');
+          const date = document.createElement('small');
+          title.textContent = note.title || 'Untitled sermon';
+          date.textContent = sermonDateFormat.format(note.created);
+          label.append(title, date);
+          button.append(label);
+          button.addEventListener('click', () => openMainPage('sermons/' + note.id));
+          return button;
+        }));
+        if (!items.length) sermonList.textContent = 'Tap + to start a sermon note.';
+      } catch {
+        sermonList.textContent = 'Couldn’t load sermon notes on this device.';
+      }
+    }
+
+    function saveSermon() {
+      if (!currentSermon) return;
+      const title = sermonTitle.value.trim();
+      const notes = sermonNotes.value;
+      if (!currentSermon.id && !title && !notes.trim()) return;
+      try {
+        const id = currentSermon.id ?? crypto.randomUUID();
+        const item = { ...currentSermon, id, title, notes };
+        localStorage.setItem(sermonPrefix + id, JSON.stringify(item));
+        if (!currentSermon.id) history.replaceState(null, '', '#/sermons/' + id);
+        currentSermon = item;
+        sermonSaveStatus.textContent = 'Saved';
+      } catch {
+        sermonSaveStatus.textContent = 'Couldn’t save this note on this device.';
+      }
+    }
+
+    sermonsTab.addEventListener('click', () => openMainPage('sermons'));
+    document.querySelector('#sermon-new').addEventListener('click', () => openMainPage('sermons/new'));
+    document.querySelector('#sermon-back').addEventListener('click', () => openMainPage('sermons'));
+    sermonTitle.addEventListener('input', saveSermon);
+    sermonNotes.addEventListener('input', saveSermon);
+
     function showMainPage(page, recitalKey) {
       const show = page === 'memorize';
       const reading = page === 'read';
@@ -4302,6 +4551,7 @@
       memorizePage.hidden = !show;
       settingsPage.hidden = page !== 'settings';
       studyPage.hidden = page !== 'study';
+      sermonsPage.hidden = page !== 'sermons';
       if (studyPage.hidden) {
         clearStudyEsv();
         currentStudy = null;
@@ -4309,8 +4559,9 @@
       if (studySave.open) studySave.close();
       if (deleteStudy.open) deleteStudy.close();
       if (studyChoices.open) studyChoices.close();
+      if (studyRenameDialog.open) studyRenameDialog.close();
       if (linkDialog.open) linkDialog.close();
-      for (const tab of [readTab, memorizeTab, studyTab, settingsTab]) {
+      for (const tab of [readTab, memorizeTab, studyTab, sermonsTab, settingsTab]) {
         if (tab.id === page + '-tab') tab.setAttribute('aria-current', 'page');
         else tab.removeAttribute('aria-current');
       }
@@ -4320,19 +4571,20 @@
         layoutVerseSelection();
       }
       if (page === 'study') renderStudy();
+      if (page === 'sermons') renderSermons();
       if (show) renderMemorizePage(recitalKey);
     }
 
     function openMainPage(page, recitalKey) {
       const route = '#/' + page;
       if (window.location.hash !== route) window.history.pushState(null, '', route);
-      showMainPage(page, recitalKey);
+      showMainPage(page.split('/')[0], recitalKey);
     }
 
     function restoreMainPage() {
       let page = window.location.hash.slice(2);
-      if (page.startsWith('study/')) page = 'study';
-      if (!['read', 'memorize', 'study', 'settings'].includes(page)) {
+      if (page.startsWith('study/') || page.startsWith('sermons/')) page = page.split('/')[0];
+      if (!['read', 'memorize', 'study', 'sermons', 'settings'].includes(page)) {
         page = 'read';
         window.history.replaceState(null, '', '#/read');
       }

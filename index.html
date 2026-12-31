@@ -39,18 +39,30 @@
       background: #f6f3eb;
     }
 
-    .reader-navigator { display:flex; align-items:stretch; min-width:0; isolation:isolate; margin-top:0.25rem; }
+    .reader-navigator, .passage-picker {
+      --navigator-border: #ddd9ce;
+      --navigator-radius: 0.75rem;
+    }
+
+    .reader-navigator {
+      --version-overlap: calc(var(--navigator-radius) + 1px);
+      display:flex;
+      align-items:stretch;
+      min-width:0;
+      isolation:isolate;
+      margin-top:0.25rem;
+    }
     .reader-navigator .passage-picker { position:relative; z-index:1; margin-top:0; }
     #reader-version {
       position:relative;
       flex:none;
       display:grid;
       place-items:center;
-      margin-inline-start:-0.5rem;
+      margin-inline-start:calc(-1 * var(--version-overlap));
       min-height:32px;
-      padding:0 0.5rem 0 0.8rem;
-      border:1px solid #dedacf;
-      border-radius:0 0.75rem 0.75rem 0;
+      padding:0 0.5rem 0 calc(var(--version-overlap) + 0.3rem);
+      border:1px solid var(--navigator-border);
+      border-radius:0 var(--navigator-radius) var(--navigator-radius) 0;
       background:transparent;
       color:#526557;
       font:600 0.75rem system-ui,sans-serif;
@@ -82,12 +94,11 @@
     }
 
     .passage-picker {
-      --navigator-border: #ddd9ce;
       --navigator-field-padding: 0.4rem;
       min-width: 0;
       margin-top: 0.25rem;
       border: 1px solid var(--navigator-border);
-      border-radius: 0.75rem;
+      border-radius: var(--navigator-radius);
       background: #faf8f1;
       font-size: 0.9375rem;
     }

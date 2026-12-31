@@ -39,39 +39,21 @@
       background: #f6f3eb;
     }
 
-    .reader-navigator { display:flex; align-items:flex-start; min-width:0; isolation:isolate; }
-    .reader-navigator .passage-picker { position:relative; z-index:1; }
+    .reader-navigator { display:flex; align-items:stretch; min-width:0; isolation:isolate; margin-top:0.25rem; }
+    .reader-navigator .passage-picker { position:relative; z-index:1; margin-top:0; }
     #reader-version {
       position:relative;
       flex:none;
-      margin-top:0.3rem;
+      display:grid;
+      place-items:center;
       margin-inline-start:-0.5rem;
       min-height:32px;
       padding:0 0.5rem 0 0.8rem;
       border:1px solid #dedacf;
-      border-radius:0 0.55rem 0.55rem 0;
+      border-radius:0 0.75rem 0.75rem 0;
       background:transparent;
       color:#526557;
       font:600 0.75rem system-ui,sans-serif;
-    }
-    @supports (grid-template-rows: subgrid) {
-      .reader-navigator {
-        display:grid;
-        grid-template-columns:minmax(0, auto) auto;
-        grid-template-rows:auto auto;
-        margin-top:0.25rem;
-      }
-      .reader-navigator .passage-picker {
-        display:grid;
-        grid-template-rows:subgrid;
-        grid-area:1 / 1 / span 2 / 2;
-        margin-top:0;
-      }
-      #reader-version {
-        grid-area:1 / 2;
-        align-self:center;
-        margin-top:0;
-      }
     }
     #reader-version:focus-visible { outline:2px solid #526557; outline-offset:2px; }
     #passage .esv-reading { white-space:pre-wrap; overflow-wrap:anywhere; }
@@ -1009,10 +991,10 @@
     }
     #study-save .folder-dialog-actions { justify-content: flex-end; margin-top: 1rem; }
     #study-cancel { background: transparent; }
-    .swipeable-passage-row { position:relative; overflow:hidden; border-bottom:1px solid #ddd9ce; }
+    .swipeable-passage-row { position:relative; overflow:hidden; border-bottom:1px solid #ddd9ce; touch-action:pan-y pinch-zoom; }
     .memorize-page li.swipeable-passage-row { padding:0; }
     .swipeable-passage-row .saved-passage-button {
-      padding:0.9rem 0; touch-action:pan-y pinch-zoom; user-select:none; -webkit-user-select:none;
+      padding:0.9rem 0; user-select:none; -webkit-user-select:none;
       transform:translateX(var(--offset,0px));
     }
     .swipeable-passage-row.revealed { --offset:48px; }
@@ -3739,19 +3721,19 @@
       remove.addEventListener('click', () => onRemove(row));
       row.append(button, remove);
       let start, dragged = false;
-      button.addEventListener('pointerdown', e => {
+      row.addEventListener('pointerdown', e => {
         if (!e.isPrimary || e.button !== 0) return;
         dragged = false;
         start = { x:e.clientX, y:e.clientY, id:e.pointerId, offset:revealedRow === row ? 48 : 0 };
       });
-      button.addEventListener('pointermove', e => {
+      row.addEventListener('pointermove', e => {
         if (start?.id !== e.pointerId) return;
         const dx = e.clientX - start.x;
         if (!dragged) {
           if (Math.abs(dx) < 8) return;
           if (Math.abs(dx) <= Math.abs(e.clientY - start.y)) { start = null; return; }
           dragged = true;
-          button.setPointerCapture(e.pointerId);
+          row.setPointerCapture(e.pointerId);
           row.classList.add('dragging');
         }
         row.style.setProperty('--offset', Math.max(0, Math.min(48, start.offset + dx)) + 'px');
@@ -3763,10 +3745,10 @@
         row.style.removeProperty('--offset');
         start = null;
       }
-      button.addEventListener('pointerup', finish);
-      button.addEventListener('pointercancel', finish);
-      button.addEventListener('click', e => {
-        if ((dragged && e.detail) || revealedRow === row) {
+      row.addEventListener('pointerup', finish);
+      row.addEventListener('pointercancel', finish);
+      row.addEventListener('click', e => {
+        if ((dragged && e.detail) || (revealedRow === row && button.contains(e.target))) {
           e.stopImmediatePropagation();
           if (!dragged) revealRow(null);
         }

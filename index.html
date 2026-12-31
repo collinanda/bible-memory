@@ -55,6 +55,7 @@
     #passage .esv-reading { white-space:pre-wrap; overflow-wrap:anywhere; }
     .esv-attribution { color:#526557; font:0.82rem/1.5 system-ui,sans-serif; }
     .esv-attribution a { color:inherit; }
+    .esv-notice { display:block; margin-bottom:0.25rem; }
     .esv-part-controls { display:flex; flex-wrap:wrap; gap:0.5rem; margin-block:1rem; }
     .esv-part-controls button {
       min-height:44px; padding:0.35rem 0.75rem; border:1px solid #ddd9ce;
@@ -4232,7 +4233,7 @@
       readerVersion.setAttribute('aria-label', readingEsv ? 'Switch to KJV (reading ESV)' : 'Read in ESV');
     }
 
-    function renderEsvAttribution() {
+    function renderEsvAttribution(notice) {
       const attribution = document.createElement('footer');
       attribution.className = 'esv-attribution';
       const link = document.createElement('a');
@@ -4241,7 +4242,10 @@
       const copyright = document.createElement('a');
       copyright.href = './copyright.html';
       copyright.textContent = 'ESV copyright';
-      attribution.append(link, ' · ', copyright);
+      const label = document.createElement('span');
+      label.className = 'esv-notice';
+      label.textContent = notice;
+      attribution.append(label, link, ' · ', copyright);
       return attribution;
     }
 
@@ -4271,8 +4275,10 @@
       const paragraph = document.createElement('p');
       paragraph.className = 'esv-reading';
       const numbers = [];
-      // Format the verse markers without changing the passage wording or notice.
-      const parts = data.text.split(/\[(\d{1,3})\] ?/g);
+      // Move only Crossway's short end notice into the attribution footer.
+      const endNotice = data.text.match(/\s+(\(ESV\))\s*$/);
+      const verseText = endNotice ? data.text.slice(0, endNotice.index) : data.text;
+      const parts = verseText.split(/\[(\d{1,3})\] ?/g);
       paragraph.append(parts[0]);
       for (let index = 1; index < parts.length; index += 2) {
         const number = Number(parts[index]);
@@ -4290,7 +4296,7 @@
       placeholder.disabled = true;
       verse.replaceChildren(placeholder, ...numbers.map(number => new Option(number, number)));
       verse.disabled = verseToggle.disabled = !numbers.length;
-      passage.replaceChildren(paragraph, renderEsvAttribution());
+      passage.replaceChildren(paragraph, renderEsvAttribution(endNotice?.[1] ?? 'ESV'));
       if (total) {
         const controls = document.createElement('div');
         controls.className = 'esv-part-controls';

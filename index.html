@@ -20,12 +20,36 @@
     :where(button, input, select, textarea) { font:inherit; }
     :root[data-enlarged-text] body { overflow-wrap:anywhere; }
     :root[data-enlarged-text] .visibility-size-controls select { max-width:100%; }
-    :root[data-enlarged-text] .selector-number { min-width:3ch; }
+    :root[data-enlarged-text] .selectors {
+      --reader-toolbar-height: max(44px, calc(var(--app-font-unit) * 1.2 + 0.8rem + 2px));
+      flex-wrap:wrap;
+      justify-content:center;
+      row-gap:0.25rem;
+    }
+    :root[data-enlarged-text] .reader-navigator {
+      flex:1 1 min(100%, calc(3.5rem + var(--app-font-unit) * 5));
+      margin-top:0;
+    }
+    :root[data-enlarged-text] .reader-navigator .selector-group {
+      min-height:calc(var(--reader-toolbar-height) - 2px);
+    }
+    :root[data-enlarged-text] .reader-navigator .book-search-field {
+      grid-template-columns:1rem minmax(0, 1fr);
+      column-gap:0.25rem;
+    }
+    :root[data-enlarged-text] .reader-navigator .selector-number {
+      flex:none;
+      min-width:1.75rem;
+      padding-inline:0.2rem;
+    }
+    :root[data-enlarged-text] .reader-navigator .selector-divider { margin-inline:0.1rem; }
+    :root[data-enlarged-text] .reader-navigator .verse-toggle {
+      min-width:1.5rem;
+      padding-inline:0.25rem;
+    }
+    :root[data-enlarged-text] .chapter-buttons button { height:var(--reader-toolbar-height); }
 
     @media (max-width: 30rem) {
-      :root[data-enlarged-text] .selectors { flex-wrap:wrap; }
-      :root[data-enlarged-text] .reader-navigator { max-width:100%; }
-      :root[data-enlarged-text] .chapter-buttons { margin-inline-start:auto; }
       :root[data-enlarged-text] .reference-fields { flex-wrap:wrap; }
     }
 

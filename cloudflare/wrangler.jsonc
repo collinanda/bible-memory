@@ -1,0 +1,8 @@
+{
+  "name": "bible-memory-esv",
+  "main": "esv-worker.js",
+  "compatibility_date": "2025-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "keep_vars": true
+}

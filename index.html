@@ -461,11 +461,13 @@
     .selection-actions {
       position: absolute;
       z-index: 2;
+      --action-size: 44px;
+      --action-gap: 0.125rem;
+      --action-padding: 0.2rem;
       display: flex;
-      width: max-content;
+      width: calc(var(--action-count) * (var(--action-size) + var(--action-gap)) - var(--action-gap) + 2 * var(--action-padding) + 2px);
       max-width: 100%;
-      gap: 0.125rem;
-      padding: 0.2rem;
+      padding: var(--action-padding);
       border: 1px solid var(--border-control);
       border-radius: 0.75rem;
       background: var(--surface-raised);
@@ -578,8 +580,8 @@
     #selection-end::after { top: 11px; }
 
 
-    .selection-action-row { display: flex; min-width: 0; gap: 0.125rem; }
-    .selection-action-row .tab { flex: 0 1 44px; min-width: 0; padding: 0; }
+    .selection-action-row { display: flex; min-width: 0; gap: var(--action-gap); }
+    .selection-action-row .tab { flex: 0 1 var(--action-size); min-width: 0; padding: 0; }
     .selection-action-row .tab svg { width: min(21px, 50%); height: auto; }
     .selection-action-row[hidden], .memorize-form[hidden], .memorize-form label[hidden] { display: none; }
     .selection-actions.is-saving {
@@ -2790,6 +2792,8 @@
       selectionEnd.style.top = (last.bottom - bounds.top) + 'px';
       matchingStudies = chapterStudies.filter(item => item.numbers.some(number => selectedVerses.has(number)));
       openNotes.hidden = matchingStudies.length === 0;
+      const actionCount = selectionActionRow.querySelectorAll(':scope > button:not([hidden])').length;
+      selectionActions.style.setProperty('--action-count', actionCount);
       positionSelectionToolbar(first, last, bounds);
     }
 

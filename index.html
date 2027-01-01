@@ -3365,6 +3365,13 @@
           ? library.folders.filter(name => name !== folderToEdit)
           : library.folders.map(name => name === folderToEdit ? title : name);
 
+        if (library.coverTones) {
+          const coverTones = new Map(library.coverTones);
+          const tone = coverTones.get(folderToEdit);
+          if (coverTones.delete(folderToEdit) && !deleting) coverTones.set(title, tone);
+          library.coverTones = [...coverTones];
+        }
+
         if (deleting) {
           library.passages = library.passages.filter(entry => entry.folder !== folderToEdit);
         } else {
@@ -3666,6 +3673,31 @@
       }
     });
 
+    const bookCoverTones = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+    function assignCollectionCovers(library, folders) {
+      const coverTones = new Map(library.coverTones);
+      const usedTones = new Set(coverTones.values());
+      const unassignedFolders = folders.filter(folder => !coverTones.has(folder));
+      if (!unassignedFolders.length) return coverTones;
+
+      const availableTones = bookCoverTones.filter(tone => !usedTones.has(tone));
+      for (const folder of unassignedFolders) {
+        if (!availableTones.length) availableTones.push(...bookCoverTones);
+        const index = Math.floor(Math.random() * availableTones.length);
+        const [tone] = availableTones.splice(index, 1);
+        coverTones.set(folder, tone);
+      }
+
+      library.coverTones = [...coverTones];
+      try {
+        localStorage.setItem('bible-memory.memorize.v1', JSON.stringify(library));
+      } catch {
+        // The shelf still works if storage is full.
+      }
+      return coverTones;
+    }
+
     function renderMemorizePage(recitalKey) {
       coverTitleObserver.disconnect();
       memorizeList.replaceChildren();
@@ -3687,10 +3719,11 @@
       }
       const shelf = document.createElement('div');
       shelf.className = 'memorize-shelf';
+      const folders = library.passages.some(entry => entry.folder === '') ? ['', ...library.folders] : library.folders;
+      const coverTones = assignCollectionCovers(library, folders);
       let destination;
-      for (const folder of ['', ...library.folders]) {
+      for (const folder of folders) {
         const entries = library.passages.filter(entry => entry.folder === folder);
-        if (!folder && !entries.length) continue;
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'shelf-book';
@@ -3699,7 +3732,7 @@
         }
         const cover = document.createElement('span');
         cover.className = 'book-cover';
-        cover.dataset.tone = shelf.children.length % 10;
+        cover.dataset.tone = coverTones.get(folder);
         const title = document.createElement('span');
         title.className = 'book-cover-title';
         title.textContent = folderDisplayName(folder);

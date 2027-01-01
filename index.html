@@ -977,12 +977,14 @@
     #draft-passages li + li { border-top:1px solid #ddd9ce; }
     #draft-passages button, #add-reference, #confirm-reference { flex:none; width:40px; padding:0; background:transparent; }
     #draft-passages .remove-reference { margin-left:auto; font:calc(var(--app-font-unit) * 1.2) system-ui; color:#aa514d; }
-    #study-form .study-reason-section {
-      margin-top: 0.75rem;
+    .study-details {
+      margin-bottom: 0.6rem;
       padding: 0.75rem;
       border-radius: 0.65rem;
       background: #f5f2ea;
     }
+    .study-details label + label { margin-top: 0.75rem; }
+    .study-details label:last-child { margin-bottom: 0; }
     #add-reference { display:grid; place-items:center; background:transparent; color:#305443; }
     #add-reference svg { width:22px; height:22px; }
     #add-reference[aria-expanded=true] svg { transform:rotate(45deg); border:none; width:22px; height:22px; color:#69746b; }
@@ -1523,14 +1525,16 @@
   </dialog>
   <dialog class="folder-dialog" id="study-save">
     <form id="study-form">
-      <label>
-        <span class="study-label">Study title <span class="optional-chip">Optional</span></span>
-        <input id="study-draft-title" type="text" maxlength="80" autocomplete="off">
-      </label>
-      <label class="study-reason-section">
-        <span class="study-label">Description <span class="optional-chip">Optional</span></span>
-        <input id="study-reason" type="text" placeholder="Add a description">
-      </label>
+      <div class="study-details">
+        <label>
+          <span class="study-label">Study title <span class="optional-chip">Optional</span></span>
+          <input id="study-draft-title" type="text" maxlength="80" autocomplete="off">
+        </label>
+        <label>
+          <span class="study-label">Description <span class="optional-chip">Optional</span></span>
+          <input id="study-reason" type="text" placeholder="Add a description">
+        </label>
+      </div>
       <ul id="draft-passages" aria-label="Passages"></ul>
       <button id="add-reference" type="button" aria-label="Add passage" aria-controls="reference-box" aria-expanded="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>

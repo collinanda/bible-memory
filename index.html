@@ -1317,6 +1317,25 @@
       line-height: 1.2;
     }
 
+    .collection-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .5rem;
+      margin-bottom: .85rem;
+    }
+    .collection-summary .memorize-count { margin: 0; min-width: 0; }
+    #collection-version {
+      flex: none;
+      font: 600 calc(var(--app-font-unit) * .85) system-ui, sans-serif;
+      color: var(--secondary-text);
+      background-color: transparent;
+      border: 1px solid var(--border-control);
+      border-radius: .55rem;
+      padding: .35rem .5rem;
+      min-height: 2rem;
+    }
+
     .memorize-page .memorize-count:has(span:empty) { display: none; }
     .memorize-count svg { width: 1rem; height: 1rem; flex: 0 0 auto; color: var(--reward-icon); }
     .saved-passage-label { display: flex; align-items: center; gap: 0.45rem; }
@@ -2028,10 +2047,13 @@
         <button class="tab" id="memorize-collection-back" type="button" aria-label="Back to Memorize shelf">‹</button>
         <h1 id="memorize-collection-title"></h1>
       </header>
-      <p class="memorize-count">
+      <div class="collection-summary">
+        <p class="memorize-count">
         <svg aria-hidden="true" viewBox="0 0 64 64" fill="currentColor"><use href="./assets/memorized-crown.svg#crown-mark"/></svg>
         <span id="collection-total"></span>
-      </p>
+        </p>
+        <select id="collection-version" aria-label="Filter passages by Bible version"></select>
+      </div>
       <div id="memorize-collection-list"></div>
     </div>
   </section>
@@ -2523,6 +2545,7 @@
     const shelfEdit = document.querySelector('#shelf-edit');
     const memorizeCollection = document.querySelector('#memorize-collection');
     const memorizeCollectionTitle = document.querySelector('#memorize-collection-title');
+    const collectionVersion = document.querySelector('#collection-version');
     const memorizeCollectionList = document.querySelector('#memorize-collection-list');
     const memorizeCollectionBack = document.querySelector('#memorize-collection-back');
     const practicePage = document.querySelector('#practice-page');
@@ -4281,6 +4304,29 @@
       if (location.hash !== route) history.pushState({ openingFromShelf }, '', route);
       memorizeCollectionTitle.textContent = folderDisplayName(folder);
       openedPassageRows = [];
+      const versionOf = entry => entry.translation || 'KJV';
+      const rows = new Map();
+      function refreshVersions(preferred) {
+        const versions = [...new Set(entries.map(versionOf))].sort();
+        collectionVersion.replaceChildren(...versions.map(v => new Option(v, v)));
+        collectionVersion.hidden = !versions.length;
+        if (versions.includes(preferred)) collectionVersion.value = preferred;
+        showVersion();
+      }
+      function showVersion() {
+        revealRow(null);
+        openedPassageRows = entries.filter(entry => versionOf(entry) === collectionVersion.value)
+          .map(entry => rows.get(entry));
+        list.replaceChildren(...openedPassageRows.map(row => row.item));
+        empty.hidden = entries.length > 0;
+        status.hidden = true;
+        try {
+          updateMasteryDisplays(new Set(readMemorizeLibrary().memorizedVerses));
+        } catch {
+          collectionTotal.textContent = 'Memorized count unavailable';
+        }
+      }
+      collectionVersion.onchange = showVersion;
       let recital;
       const list = document.createElement('ul');
       const empty = document.createElement('p');
@@ -4304,12 +4350,8 @@
         const next = row.nextElementSibling ?? row.previousElementSibling;
         const index = entries.indexOf(entry);
         if (index !== -1) entries.splice(index, 1);
-        openedPassageRows = openedPassageRows.filter(saved => saved.entry.key !== entry.key);
-        revealRow(null);
-        row.remove();
-        updateMasteryDisplays(new Set(library.memorizedVerses));
-        empty.hidden = entries.length > 0;
-        status.hidden = true;
+        rows.delete(entry);
+        refreshVersions(collectionVersion.value);
         (next?.querySelector('.saved-passage-button') ?? memorizeCollectionBack).focus({ preventScroll: true });
       }
       for (const entry of entries) {
@@ -4324,28 +4366,24 @@
         crown.setAttribute('aria-label', 'Memorized');
         crown.hidden = true;
         crown.innerHTML = '<svg aria-hidden="true" viewBox="0 0 64 64" fill="currentColor"><use href="./assets/memorized-crown.svg#crown-mark"/></svg>';
-        label.append(document.createTextNode(entry.reference), crown);
+        const suffix = ' (' + versionOf(entry) + ')';
+        const reference = entry.reference;
+        label.append(document.createTextNode(reference.endsWith(suffix) ? reference.slice(0, -suffix.length) : reference), crown);
         const age = document.createElement('small');
         age.className = 'saved-practice-age';
         age.hidden = true;
         const details = document.createElement('span');
         details.append(label, age);
         button.append(details);
-        openedPassageRows.push({ entry, crown, age });
         button.insertAdjacentHTML('beforeend', '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>');
         if (recitalKey && entry.key === recitalKey) recital = { entry, button };
         button.addEventListener('click', () => beginRecital(entry, button));
         const item = swipeablePassageRow(button, 'Remove ' + entry.reference,
           row => removePassage(entry, row), 'li');
-        list.append(item);
+        rows.set(entry, { item, entry, crown, age });
       }
       memorizeCollectionList.replaceChildren(status, list, empty);
-      collectionTotal.textContent = '';
-      try {
-        updateMasteryDisplays(new Set(readMemorizeLibrary().memorizedVerses));
-      } catch {
-        collectionTotal.textContent = 'Memorized count unavailable';
-      }
+      refreshVersions(recital ? versionOf(recital.entry) : readingEsv ? 'ESV' : 'KJV');
       memorizeCollection.hidden = false;
       memorizeCollection.scrollTop = 0;
       memorizePage.inert = true;
@@ -4364,6 +4402,7 @@
       }
       closePractice(false);
       openedBook = null;
+      collectionVersion.onchange = null;
       openedPassageRows = [];
       closingBook = false;
       memorizeCollection.hidden = true;

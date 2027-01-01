@@ -774,7 +774,19 @@
     .collection-header h1 { margin: 0; overflow-wrap: anywhere; }
     .collection-header .tab { flex: 0 0 44px; font-size: calc(var(--app-font-unit) * 1.5); }
 
+    .memorize-collection.turning-page {
+      transform-origin: center top;
+      overflow: hidden;
+      touch-action: none;
+    }
+    .book-page-shade {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, #301e1080, #58341520 14%, transparent 75%);
+      transform-origin: left top;
+    }
     .book-flap {
+      transform-origin: left top;
       position: fixed;
       z-index: 5;
       pointer-events: none;
@@ -3613,7 +3625,8 @@
       bookTransition = null;
       for (const animation of previous?.animations ?? []) animation.cancel();
       previous?.flap.remove();
-      memorizeCollection.style.clipPath = '';
+      memorizeCollection.classList.remove('turning-page');
+      memorizeCollection.style.height = '';
     }
 
     async function playBookPhase(transition, tracks, duration, direction) {
@@ -3635,7 +3648,25 @@
       const panel = memorizeCollection.getBoundingClientRect();
       if (!rect.width || !rect.height || rect.bottom <= panel.top || rect.top >= panel.bottom) return;
 
-      const clip = `inset(${rect.top - panel.top}px ${panel.right - rect.right}px ${panel.bottom - rect.bottom}px ${rect.left - panel.left}px round 9px)`;
+      // Fit the reader to the book without stretching the type. Mask only the
+      // excess paper where the viewport and cover have different proportions.
+      const pageWidth = memorizeCollection.querySelector('.reader').getBoundingClientRect().width || panel.width;
+      const scale = rect.width / pageWidth;
+      const pageHeight = rect.height / scale;
+      const sheetHeight = Math.max(pageHeight, panel.height);
+      const edge = (panel.width - pageWidth) / 2;
+      const dx = rect.left + rect.width / 2 - panel.left - panel.width / 2;
+      const dy = rect.top - panel.top;
+      memorizeCollection.classList.add('turning-page');
+      memorizeCollection.style.height = sheetHeight + 'px';
+      const small = {
+        transform: `translate(${dx}px, ${dy}px) scale(${scale})`,
+        clipPath: `inset(0px ${edge}px ${sheetHeight - pageHeight}px round ${3/scale}px)`
+      };
+      const full = {
+        transform: 'translate(0px, 0px) scale(1)',
+        clipPath: `inset(0px 0px ${sheetHeight - panel.height}px round 0px)`
+      };
       const flap = document.createElement('div');
       flap.className = 'book-flap';
       flap.setAttribute('aria-hidden', 'true');
@@ -3645,22 +3676,28 @@
       const lining = document.createElement('div');
       lining.className = 'book-flap-lining';
       hinge.append(cover.cloneNode(true), lining);
-      flap.append(hinge);
+      const shade = document.createElement('div');
+      shade.className = 'book-page-shade';
+      flap.append(shade, hinge);
       document.body.append(flap);
 
       const openAngle = 'rotateY(-148deg)';
       hinge.style.transform = opening ? 'rotateY(0deg)' : openAngle;
-      memorizeCollection.style.clipPath = clip;
-
-      const turn = [[hinge, [{ transform: 'rotateY(0deg)' }, { transform: openAngle }]]];
+      const turn = [
+        [hinge, [{ transform: 'rotateY(0deg)' }, { transform: openAngle }]],
+        [shade, [{ opacity: 1 }, { opacity: .55 }, { opacity: .24 }]]
+      ];
       const zoom = [
-        [memorizeCollection, [{ clipPath: clip }, { clipPath: 'inset(0px round 0px)' }]],
-        [flap, [{ transform: 'translate(0px, 0px)' }, { transform: `translate(${panel.left - rect.left}px, ${panel.top - rect.top}px)` }]]
+        [memorizeCollection, [small, full]],
+        [shade, [{ opacity: .24 }, { opacity: 0 }]],
+        [flap, [{ transform: 'translate(0px, 0px) scale(1)' },
+          { transform: `translate(${panel.left - rect.left}px, ${-dy}px) scale(${1/scale})` }]]
       ];
       const transition = { flap, animations: [] };
       bookTransition = transition;
       if (opening) {
-        if (!await playBookPhase(transition, turn, 700, 'normal')) return;
+        // Hold the miniature page in place throughout the cover turn.
+        if (!await playBookPhase(transition, [...turn, [memorizeCollection, [small, small]]], 700, 'normal')) return;
         if (!await playBookPhase(transition, zoom, 900, 'normal')) return;
         clearBookAnimation();
       } else {

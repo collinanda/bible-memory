@@ -1523,10 +1523,18 @@
   </dialog>
   <dialog class="folder-dialog" id="study-save">
     <form id="study-form">
+      <label>
+        <span class="study-label">Study title <span class="optional-chip">Optional</span></span>
+        <input id="study-draft-title" type="text" maxlength="80" autocomplete="off">
+      </label>
+      <label class="study-reason-section">
+        <span class="study-label">Description <span class="optional-chip">Optional</span></span>
+        <input id="study-reason" type="text" placeholder="Add a description">
+      </label>
       <ul id="draft-passages" aria-label="Passages"></ul>
-        <button id="add-reference" type="button" aria-label="Add passage" aria-controls="reference-box" aria-expanded="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-        </button>
+      <button id="add-reference" type="button" aria-label="Add passage" aria-controls="reference-box" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
 
       <div id="reference-box" hidden>
         <div class="passage-picker reference-fields" role="group" aria-label="Passage">
@@ -1537,16 +1545,8 @@
         </div>
         <button type="button" id="confirm-reference" aria-label="Confirm passage">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
+      </button>
       </div>
-      <label>
-        <span class="study-label">Study title <span class="optional-chip">Optional</span></span>
-        <input id="study-draft-title" type="text" maxlength="80" autocomplete="off">
-      </label>
-      <label class="study-reason-section">
-        <span class="study-label">Why study this? <span class="optional-chip">Optional</span></span>
-        <input id="study-reason" type="text" placeholder="Add a reminder">
-      </label>
       <p class="folder-dialog-status" role="alert" id="study-error"></p>
       <div class="folder-dialog-actions">
         <button type="button" id="study-cancel">Cancel</button>

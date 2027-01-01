@@ -1800,6 +1800,38 @@
     .memorize-form input:focus, .memorize-form .picker-trigger:focus,
     .practice-page:not(.is-showing-score) .practice-input.full-typing:focus { background-color: var(--surface-focus, #f2efe6); }
     .typing-settings label:has(input:focus-visible) { background-color: var(--surface-focus, #eeebe2); }
+    #progress-open, #progress-page button:not(.tab) { color:inherit; font:inherit; border:0; background:none; min-height:42px; padding:.25rem .45rem; }
+    #progress-open { display:flex; align-items:center; gap:.45rem; margin-left:auto; font-size:calc(.9 * var(--app-font-unit)); }
+    #progress-open svg { width:1.25em; height:1.25em; }
+    #memorize-page .main-page-header { flex-wrap:wrap; }
+    #progress-page .habit-box { background:var(--surface); border:1px solid var(--border-subtle); border-radius:.9rem; margin:1rem 0; padding:.75rem; }
+    #progress-page h2 { font:1.18em Georgia,serif; margin:0; }
+    .habit-row,.habit-key,#progress-page dl>div { display:flex; align-items:center; justify-content:space-between; gap:.4rem; }
+    #progress-page .habit-box p,.habit-key,#habit-detail, #habit-reminder { font-size:.87em; color:var(--practice-muted); }
+    #habit-summary { line-height:1.45; }
+    #progress-page p { margin:.5rem 0; }
+    #progress-page :is(select,input) { font:inherit; max-width:100%; padding:.5rem; background:var(--surface-raised); color:inherit; border:1px solid var(--border-control); border-radius:.45rem; margin:.5rem 0; }
+    #progress-page button.habit-save, #progress-page #habit-edit { background:var(--surface-active); border-radius:.55rem; padding:.45rem .8rem; }
+    #habit-reminder { margin-top:.7rem; border-top:1px solid var(--border-subtle); padding-top:.65rem; }
+    #habit-reminder summary { cursor:pointer; }
+    :is(#habit-days,#habit-alerts):not([hidden]) { display:flex; flex-wrap:wrap; gap:.25rem .7rem; }
+    :is(#habit-days,#habit-alerts) label { display:flex; align-items:center; gap:.25rem; }
+    #habit-calendar { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; margin:.5rem 0; text-align:center; font-size:.92em; }
+    #habit-calendar small { color:var(--practice-muted); padding-bottom:.3rem; }
+    #progress-page #habit-calendar button { position:relative; padding:0 0 .45em; min-width:0; border-radius:.65rem; min-height:max(40px,2.55em); font-size:min(1em,5.1vw); font-variant-numeric:tabular-nums; }
+    #progress-page #habit-calendar [data-state=met] { background:var(--surface-pressed); font-weight:600; }
+    #progress-page #habit-calendar [data-state=miss] { background:var(--danger-subtle); color:var(--danger-text,#93443d); }
+    #habit-calendar button::after { content:attr(data-mark); position:absolute; bottom:.1em; left:0; right:0; font-size:.74em; line-height:1; }
+    #habit-calendar [aria-current] { text-decoration:underline; text-underline-offset:.14em; }
+    #habit-calendar [aria-pressed=true] { box-shadow:inset 0 0 0 1.5px var(--reward-icon); }
+    #progress-page button:disabled { opacity:.45; }
+    #progress-page :is(#habit-prev,#habit-next) { width:42px; font-size:1.6em; }
+    .habit-key { justify-content:center; flex-wrap:wrap; gap:.35rem .8rem; font-size:.78em; }
+    #habit-detail, #progress-page dl>div { border-top:1px solid var(--border-subtle); margin-top:.65rem; padding-top:.65rem; line-height:1.5; }
+    #habit-detail li { padding:.2rem 0; border:0; }
+    #progress-page dl { margin:0; font-size:.92em; }
+    #progress-page dd { text-align:right; margin:0; font-weight:600; max-width:55%; overflow-wrap:anywhere; }
+    #habit-error { color:var(--danger-text,#93443d); }
   </style>
 </head>
 <body>
@@ -1918,9 +1950,42 @@
     <button id="retry" type="button" hidden>Retry</button>
   </main>
 
+  <main class="reader memorize-page" id="progress-page" hidden>
+    <header class="collection-header"><button type="button" class="tab" id="progress-back" aria-label="Back to Memorize">‹</button><h1>My Progress</h1></header>
+    <p id="habit-summary"></p>
+    <section class="habit-box">
+      <div class="habit-row"><h2>My Goal</h2><button id="habit-edit" aria-expanded="false" aria-controls="habit-form">Set goal</button></div>
+      <div id="habit-goal"></div>
+      <form hidden id="habit-form">
+        <select aria-label="Practice frequency" id="habit-mode">
+          <option value="daily">Every day</option><option value="fixed">Specific days of the week</option><option value="weekly">Days per week</option>
+        </select>
+        <div id="habit-days" hidden></div>
+        <label id="habit-number" hidden>Practice days per week <select id="habit-count"></select></label>
+        <p>Complete any round to count the day, whatever your score. Changes start today.</p>
+        <div class="habit-row"><button type="button" id="habit-cancel">Cancel</button><button class="habit-save">Save goal</button></div>
+      </form>
+      <details hidden id="habit-reminder"><summary>Practice reminders</summary>
+        <p id="habit-reminder-help"></p>
+        <div id="habit-alerts" hidden></div><label>Time <input type="time" id="habit-time" value="09:00"></label>
+        <button id="habit-export" class="habit-save">Add to calendar</button>
+        <p>Import the event and allow calendar alerts. If you change your schedule, remove the old event and import again.</p>
+      </details>
+      <div id="habit-error" role="alert"></div>
+    </section>
+    <section class="habit-box">
+      <div class="habit-row"><button id="habit-prev" aria-label="Previous month">‹</button><h2 id="habit-month" aria-live="polite"></h2><button id="habit-next" aria-label="Next month">›</button></div>
+      <div id="habit-calendar"></div>
+      <div class="habit-key"><span>✓ Met</span><span>– Missed</span><span>• Extra practice</span></div>
+      <div id="habit-detail" aria-live="polite"></div>
+    </section>
+    <section class="habit-box"><h2 id="habit-heading"></h2><dl id="habit-stats"></dl><p id="habit-note"></p></section>
+    <section class="habit-box"><h2>All time</h2><dl id="habit-life"></dl><p>Streaks count consecutive practice days. Earlier history includes only the last practice date saved for each passage.</p></section>
+  </main>
   <main class="reader memorize-page" id="memorize-page" hidden>
     <div class="main-page-header">
       <h1>Memorize</h1>
+      <button type="button" id="progress-open"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5"/></svg>My Progress</button>
       <button class="tab shelf-edit" id="shelf-edit" type="button" aria-label="Edit collections" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m14 5 5 5M5 19l4.3-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L5 19Z"/></svg></button>
     </div>
     <div class="mastery-summary">
@@ -3109,6 +3174,7 @@
         throw new Error('Invalid saved passages');
       }
       if (!Array.isArray(library.coverTones)) library.coverTones = [];
+      if (!library.activity) initActivity(library);
       return library;
     }
 
@@ -3210,11 +3276,251 @@
       collectionTotal.textContent = countLabel(inCollection.size);
     }
 
+    // Use local calendar dates, including across daylight-saving changes.
+    const habit = id => document.getElementById('habit-' + id);
+    const weekdayNames = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    const dateKey = d => [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
+    const localDate = key => new Date(key + 'T12:00:00');
+    const weekday = d => (d.getDay()+6)%7;
+    function shiftDay(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()+n, 12); }
+    function monthStart(d, n=0) { return new Date(d.getFullYear(), d.getMonth()+n, 1, 12); }
+    function logActivity(library, entry, timestamp) {
+      const day = dateKey(new Date(timestamp));
+      const visits = library.activity[day] ??= [];
+      const keys = savedVerseKeys(entry);
+      if (!visits.some(v => v.keys.join('|') === keys.join('|'))) visits.push({reference:entry.reference, keys});
+    }
+    function initActivity(library) {
+      library.goals ??= [];
+      if (library.activity) return;
+      library.activity = {};
+      for (const entry of library.passages) {
+        if (Number.isFinite(entry.lastPracticedAt) && entry.ranges?.length) logActivity(library,entry,entry.lastPracticedAt);
+      }
+    }
+    const progressPage = document.getElementById('progress-page');
+    document.getElementById('progress-open').onclick = () => openMainPage('progress');
+    document.getElementById('progress-back').onclick = () => openMainPage('memorize');
+    let monthShown, selectedDay;
+    const goalOn = (goals,key) => goals.findLast(g => g.start <= key);
+    const scheduled = (g,d) => g?.mode === 'daily' || (g?.mode === 'fixed' && g.days.includes(weekday(d)));
+    const times = (n,unit='day') => n + ' ' + unit + (n===1?'':'s');
+    function weekResult(g,d,goals,activity) {
+      const monday = shiftDay(d,-weekday(d));
+      const dates = Array.from({length:7},(_,i)=>dateKey(shiftDay(monday,i))).filter(k=>goalOn(goals,k)===g);
+      return { target:Math.min(g.count,dates.length), done:dates.filter(k=>activity[k]?.length).length, end:dates.at(-1) };
+    }
+    function goalLabel(g) {
+      if (!g) return 'Choose how often you’d like to practice.';
+      if (g.mode==='daily') return 'Every day';
+      if (g.mode==='fixed') return g.days.map(i=>weekdayNames[i]).join(', ');
+      return times(g.count) + ' per week';
+    }
+    function statRows(node,rows) {
+      node.replaceChildren();
+      for (const [name,value] of rows) {
+        const row = document.createElement('div');
+        const dt = document.createElement('dt'), dd = document.createElement('dd');
+        dt.textContent=name; dd.textContent=value;
+        row.append(dt,dd); node.append(row);
+      }
+    }
+    function renderProgress(reset=false) {
+      const now = new Date(), today = dateKey(now);
+      if (reset) {
+        monthShown = monthStart(now);
+        selectedDay = today;
+        editGoal(false);
+      }
+      let library;
+      try { library=readMemorizeLibrary(); initActivity(library); }
+      catch { habit('error').textContent='Couldn’t read progress on this device.'; return; }
+      const {activity,goals} = library;
+      const active=goalOn(goals,today);
+      const dates=Object.keys(activity).filter(k=>k<=today).sort();
+      const recent=dates.filter(k=>k>=dateKey(shiftDay(now,-6))).length;
+      const returning=activity[today] && dates.length>1 && dates.at(-2)<dateKey(shiftDay(now,-1));
+      habit('summary').textContent=dates.length ? (returning?'Welcome back! ':'') +
+        (recent ? 'You practiced ' + recent + ' of the last 7 days.' : 'You’ve practiced on ' + times(dates.length) + '. Pick up where you left off.') :
+        'Complete one round to start your practice history. Every score counts.';
+      habit('edit').textContent=active?'Edit goal':'Set goal';
+      let label=goalLabel(active);
+      if(active?.mode==='weekly'){
+        const week=weekResult(active,now,goals,activity);
+        label+=' · '+week.done+' of '+week.target+' this week (Mon–Sun)';
+      }
+      habit('goal').textContent=label;
+      habit('reminder').hidden=!active || !habit('form').hidden;
+      habit('reminder-help').textContent=active?.mode==='weekly'?'Choose reminder days for your flexible goal.':'Repeat on your practice days.';
+      habit('alerts').hidden=active?.mode!=='weekly';
+      if(active?.mode==='weekly' && habit('alerts').dataset.count!==String(active.count)){
+        habit('alerts').dataset.count=active.count;
+        const defaults=Array.from({length:active.count},(_,i)=>Math.floor(i*7/active.count));
+        for(const el of habit('alerts').querySelectorAll('input')) el.checked=defaults.includes(+el.value);
+      }
+      habit('month').textContent=monthShown.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+      habit('heading').textContent=monthShown.toLocaleDateString('en-US',{month:'long'})+' statistics';
+      habit('next').disabled=monthShown>=monthStart(now);
+      const grid=habit('calendar');
+      grid.replaceChildren();
+      for(const name of weekdayNames) {
+        const day=document.createElement('small'); day.textContent=name[0];grid.append(day);
+      }
+      let due=0,met=0,days=0,flex=false;
+      const unique=new Set(), frequency=new Map();
+      const end=monthStart(monthShown,1);
+      for(let d=monthShown;d<end;d=shiftDay(d,1)){
+        const key=dateKey(d), goal=goalOn(goals,key), visits=activity[key]||[];
+        const did=visits.length>0 && key<=today;
+        if(did){
+          days++;
+          for(const v of visits) for(const id of v.keys) unique.add(id);
+          for(const name of new Set(visits.map(v=>v.reference))) frequency.set(name,(frequency.get(name)||0)+1);
+        }
+        let state=did?'extra':'', status=goal?'Rest day':'No goal scheduled';
+        if(goal?.mode==='weekly'){
+          flex=true;
+          const w=weekResult(goal,d,goals,activity);
+          status='Week ending '+localDate(w.end).toLocaleDateString('en-US',{month:'short',day:'numeric'})+' · '+w.done+' of '+times(w.target);
+          if(did) state='met';
+          if(key===w.end && (key<today || w.done>=w.target)){
+            due+=w.target; met+=Math.min(w.done,w.target);
+            if(w.done<w.target){state='miss';status+=' · Weekly goal missed';}
+          }
+        } else if(scheduled(goal,d)){
+          status=did?'Goal met':'Scheduled';
+          if(key<today || did){
+            due++; if(did) met++;
+            state=did?'met':'miss';
+            if(!did) status='Goal missed';
+          }
+        } else if(did) status='Extra practice';
+        const button=document.createElement('button');
+        if(d.getDate()===1) button.style.gridColumnStart=weekday(d)+1;
+        button.textContent=d.getDate();
+        button.disabled=key>today;
+        button.dataset.state=state;
+        button.dataset.mark={met:'✓',miss:'–',extra:'•'}[state]||'';
+        const dateLabel=d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+        button.setAttribute('aria-label',dateLabel+', '+status+(did?', practiced':''));
+        if(key===today) button.setAttribute('aria-current','date');
+        button.setAttribute('aria-pressed',String(key===selectedDay));
+        function detail(){
+          const heading=document.createElement('strong'); heading.textContent=dateLabel+' · '+status;
+          const list=document.createElement('ul');
+          for(const visit of visits){
+            const li=document.createElement('li');li.textContent=visit.reference;list.append(li);
+          }
+          habit('detail').replaceChildren(heading,list);
+          if(!did) list.after(key===today?'There’s still time to practice today.':'No practice recorded.');
+        }
+        button.onclick=()=>{
+          grid.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false');
+          button.setAttribute('aria-pressed','true'); selectedDay=key; detail();
+          const gap=habit('detail').getBoundingClientRect().bottom-document.querySelector('.tabs').getBoundingClientRect().top+16;
+          if(gap>0) window.scrollBy(0,Math.min(gap,button.getBoundingClientRect().top-12));
+        };
+        if(key===selectedDay) detail();
+        grid.append(button);
+      }
+      const best=[...frequency].sort((a,b)=>b[1]-a[1])[0];
+      statRows(habit('stats'),[
+        ['Goal completion',due?met+' of '+due+' · '+Math.round(100*met/due)+'%':'None due yet'],
+        ['Days practiced',days+' / '+shiftDay(end,-1).getDate()],
+        ['Unique verses practiced',unique.size],
+        ['Most practiced',best?best[0]+' · '+times(best[1]):'—']
+      ]);
+      habit('note').textContent=flex?'Weekly goals count in the month the week ends. A dash on the last day marks a missed week. Partial weeks are capped at the days available.':'Today counts toward your goal once you practice. You have until midnight.';
+      let run=0,longest=0,last;
+      for(const k of dates){run=last===dateKey(shiftDay(localDate(k),-1))?run+1:1;longest=Math.max(run,longest);last=k;}
+      statRows(habit('life'),[['Current streak',times(last>=dateKey(shiftDay(now,-1))?run:0)],['Longest streak',times(longest)],['Verses memorized',new Set(library.memorizedVerses).size]]);
+    }
+    for (const dir of [-1,1]) habit(dir===1?'next':'prev').onclick=()=>{
+      monthShown=monthStart(monthShown,dir);
+      selectedDay=dateKey(monthShown).slice(0,7)===dateKey(new Date()).slice(0,7)?dateKey(new Date()):dateKey(monthShown);
+      renderProgress();
+    };
+    for(const id of ['days','alerts']){
+      weekdayNames.forEach((name,i)=>{
+        const label=document.createElement('label'), check=document.createElement('input');
+        check.type='checkbox'; check.value=i; check.checked=i%2===0 && i<6;
+        label.append(check,name); habit(id).append(label);
+      });
+    }
+    for(let i=1;i<=7;i++) habit('count').add(new Option(i,i));
+    const checkedDays=id=>Array.from(habit(id).querySelectorAll(':checked'),el=>Number(el.value));
+    habit('mode').onchange=()=>{
+      habit('days').hidden=habit('mode').value!=='fixed';
+      habit('number').hidden=habit('mode').value!=='weekly';
+    };
+    function editGoal(open){
+      habit('form').hidden=!open;
+      habit('edit').setAttribute('aria-expanded',String(open));
+      habit('goal').hidden=open;
+      habit('error').textContent='';
+      if(!open) return;
+      habit('reminder').hidden=true;
+      const current=goalOn(readMemorizeLibrary().goals||[],dateKey(new Date()));
+      habit('mode').value=current?.mode||'daily';
+      habit('count').value=current?.count||3;
+      for(const el of habit('days').querySelectorAll('input')) el.checked=(current?.days?.length?current.days:[0,2,4]).includes(+el.value);
+      habit('mode').onchange();
+    }
+    habit('edit').onclick=()=>habit('form').hidden?editGoal(true):habit('cancel').click();
+    habit('cancel').onclick=()=>{editGoal(false);renderProgress();};
+    habit('form').onsubmit=e=>{
+      e.preventDefault();
+      const start=dateKey(new Date()),mode=habit('mode').value,days=checkedDays('days'),count=+habit('count').value;
+      if(mode==='fixed'&&!days.length){habit('error').textContent='Choose at least one day.';return;}
+      try{
+        const library=readMemorizeLibrary();initActivity(library);
+        const prev=goalOn(library.goals,start);
+        if(!prev||prev.mode!==mode||(mode==='fixed'&&String(days)!==String(prev.days))||(mode==='weekly'&&prev.count!==count)){
+          library.goals=library.goals.filter(g=>g.start!==start);
+          library.goals.push({start,mode,days,count});
+          library.goals.sort((a,b)=>a.start.localeCompare(b.start));
+        }
+        localStorage.setItem('bible-memory.memorize.v1',JSON.stringify(library));
+        renderProgress(true);
+      }catch{habit('error').textContent='Couldn’t save your goal on this device.';}
+    };
+    habit('export').onclick=()=>{
+      const now=new Date(),g=goalOn(readMemorizeLibrary().goals,dateKey(now));
+      const days=g.mode==='daily'?[0,1,2,3,4,5,6]:g.mode==='weekly'?checkedDays('alerts'):g.days;
+      const time=habit('time').value;
+      if(!days.length||!time){habit('error').textContent='Choose a time and at least one reminder day.';return;}
+      habit('error').textContent='';
+      let first=now;
+      if(time<=now.toTimeString().slice(0,5))first=shiftDay(first,1);
+      while(!days.includes(weekday(first))) first=shiftDay(first,1);
+      const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Bible Memory//Practice//EN','BEGIN:VEVENT',
+        'UID:'+crypto.randomUUID()+'@collinanda.github.io','DTSTAMP:'+now.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',
+        'DTSTART:'+dateKey(first).replaceAll('-','')+'T'+time.replace(':','')+'00','DURATION:PT10M',
+        'RRULE:FREQ=WEEKLY;BYDAY='+days.map(i=>weekdayNames[i].slice(0,2).toUpperCase()).join(','),
+        'SUMMARY:Practice Scripture','URL:'+location.origin+location.pathname+'#/memorize','BEGIN:VALARM','ACTION:DISPLAY',
+        'DESCRIPTION:Time to practice Scripture','TRIGGER:PT0S','END:VALARM','END:VEVENT','END:VCALENDAR',''];
+      const link=document.createElement('a');
+      link.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/calendar;charset=utf-8'}));
+      link.download='Practice.ics';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+    };
+    function refreshHabit(){
+      if(!progressPage.hidden && habit('form').hidden) renderProgress();
+    }
+    window.addEventListener('focus',refreshHabit);
+    window.addEventListener('storage',refreshHabit);
+    function nextHabitDay(){
+      const now=new Date();
+      setTimeout(()=>{if(!progressPage.hidden && habit('form').hidden) renderProgress(true);nextHabitDay();},
+        new Date(now.getFullYear(),now.getMonth(),now.getDate()+1)-now+100);
+    }
+    nextHabitDay();
     function recordPassagePractice(entry) {
       const library = readMemorizeLibrary();
       const saved = library.passages.find(passage => passage.key === entry.key);
       if (!saved) return;
+      initActivity(library);
       saved.lastPracticedAt = Date.now();
+      logActivity(library,entry,saved.lastPracticedAt);
       localStorage.setItem('bible-memory.memorize.v1', JSON.stringify(library));
       entry.lastPracticedAt = saved.lastPracticedAt;
       updateMasteryDisplays(new Set(library.memorizedVerses));
@@ -3562,9 +3868,10 @@
       const percentage = Math.floor(100 * practice.correct / practice.targets.length);
       const encouragement = percentage >= 80 ? 'Great work!' : 'Keep going!';
       let score = encouragement + ' ' + percentage + '% correct.';
-      if (practice.round === 1) {
+      if (practice.loggedDay !== dateKey(new Date())) {
         try {
           recordPassagePractice(practice.entry);
+          practice.loggedDay = dateKey(new Date());
         } catch {
           score += ' The practice date couldn’t be saved.';
         }
@@ -5625,6 +5932,8 @@
       closeMasteryList();
       reader.hidden = !reading;
       memorizePage.hidden = !show;
+      progressPage.hidden = page !== 'progress';
+      if (!progressPage.hidden) renderProgress(true);
       settingsPage.hidden = page !== 'settings';
       studyPage.hidden = page !== 'study';
       sermonsPage.hidden = page !== 'sermons';
@@ -5641,7 +5950,7 @@
       if (studyRenameDialog.open) studyRenameDialog.close();
       if (linkDialog.open) linkDialog.close();
       for (const tab of [readTab, memorizeTab, studyTab, sermonsTab, settingsTab]) {
-        if (tab.id === page + '-tab') tab.setAttribute('aria-current', 'page');
+        if (tab.id === (page==='progress'?'memorize':page) + '-tab') tab.setAttribute('aria-current', 'page');
         else tab.removeAttribute('aria-current');
       }
       window.scrollTo({ top: reading ? readerScrollPosition : 0, behavior: 'instant' });
@@ -5663,7 +5972,7 @@
     function restoreMainPage() {
       let page = window.location.hash.slice(2);
       if (page.startsWith('study/') || page.startsWith('sermons/') || page.startsWith('memorize/')) page = page.split('/')[0];
-      if (!['read', 'memorize', 'study', 'sermons', 'settings'].includes(page)) {
+      if (!['read', 'memorize', 'study', 'sermons', 'settings','progress'].includes(page)) {
         page = 'read';
         window.history.replaceState(null, '', '#/read');
       }

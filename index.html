@@ -2377,7 +2377,8 @@
       }
 
       const above = anchor.top - topEdge - gap;
-      const opensAbove = below < roomToBrowse && above > below;
+      const opensAbove = (activePicker.preferAbove && above >= roomToBrowse) ||
+        (below < roomToBrowse && above > below);
       const sideHeight = opensAbove ? above : below;
       const minimumHeight = compactPicker ? pickerChrome + rowHeight : roomToBrowse;
       const height = Math.min(320, availableHeight, Math.max(minimumHeight, sideHeight));
@@ -2451,10 +2452,10 @@
 
     function openSearchPicker({
       select, trigger, label, numeric = false, choose, placeholder = 'Search', bookTitle = '',
-      compactPicker = select === book || numeric
+      compactPicker = select === book || numeric, preferAbove = false, focusInput = true
     }) {
       activePicker?.trigger.setAttribute('aria-expanded', 'false');
-      activePicker = { select, trigger, label, choose, numeric };
+      activePicker = { select, trigger, label, choose, numeric, preferAbove };
       searchPicker.toggleAttribute('data-compact-picker', compactPicker);
       searchPicker.removeAttribute('data-picker-expanded');
       pickerGo.hidden = !numeric;
@@ -2475,7 +2476,7 @@
       renderPickerOptions();
       if (!searchPicker.matches(':popover-open')) searchPicker.showPopover();
       trigger.setAttribute('aria-expanded', 'true');
-      pickerInput.focus({ preventScroll: true });
+      (focusInput ? pickerInput : searchPicker).focus({ preventScroll: true });
       positionSearchPicker(true);
     }
 
@@ -4145,36 +4146,44 @@
       const select = document.createElement('select');
       referenceError().textContent = '';
       function populate(values) {
+        select.replaceChildren();
         if (i === 2) select.add(new Option('Whole chapter', 'whole'));
-        if (i === 3 && trigger.value) select.add(new Option('Clear end verse', ''));
+        if (i === 3) select.add(new Option('Single verse', ''));
         for (const value of values) select.add(new Option(value, value));
         select.value = trigger.value;
       }
       if (!i) populate([...books.values()].map(b => b.name));
       if (i === 1) populate(Array.from({length: refBook().chapters}, (_, n) => String(n + 1)));
+      if (i === 3) populate([]);
       // A modal makes controls outside it inert, including the shared reader picker.
       const dialog = sermonPassageDialog.open ? sermonPassageDialog : studySave;
       if (!dialog.contains(searchPicker)) dialog.append(searchPicker);
       openSearchPicker({
         select, trigger, label: refLabels[i], numeric: i > 0, compactPicker: true,
+        preferAbove: i === 3, focusInput: i !== 3,
         placeholder: i === 3 ? 'Through verse' : i ? refLabels[i] : 'Search books',
         choose(value) {
           const changed = value !== trigger.value;
           setRefField(i, value);
           if (changed) for (let j = i + 1; j < refFields.length; j++) setRefField(j, '');
-          if (i < 2) openRefField(i + 1);
+          if (i < 2 || (i === 2 && value !== 'whole')) openRefField(i + 1);
           else searchPicker.hidePopover();
         }
       });
       if (i < 2) return;
-      pickerOptions.textContent = 'Loading…';
+      if (i === 2) pickerOptions.textContent = 'Loading…';
       try {
         const rows = await chapterRows();
         if (version !== searchVersion || activePicker?.select !== select) return;
-        populate(rows.filter(([n]) => i === 2 || Number(n) >= Number(refVerse.value)).map(([n]) => String(n)));
+        const restingFocus = i === 3 && (document.activeElement === searchPicker || pickerOptions.contains(document.activeElement));
+        populate(rows.filter(([n]) => i === 2 || Number(n) > Number(refVerse.value)).map(([n]) => String(n)));
         renderPickerOptions();
+        if (restingFocus) pickerOptions.querySelector('button')?.focus({ preventScroll: true });
       } catch {
-        if (activePicker?.select === select) pickerOptions.textContent = 'Could not load verses. Try again.';
+        if (activePicker?.select === select) {
+          if (i === 2) pickerOptions.textContent = 'Could not load verses. Try again.';
+          else referenceError().textContent = 'Could not load ending verses. You can still save a single verse.';
+        }
       }
     }
 

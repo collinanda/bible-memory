@@ -4982,7 +4982,7 @@
 
     function draftPassageRow(entry, onRemove) {
       const row = document.createElement('li');
-      row.textContent = entry.reference.replace(' (KJV)', '');
+      row.textContent = entry.reference.replace(/ \((?:KJV|ESV)\)$/, '');
       const remove = document.createElement('button');
       remove.type = 'button';
       remove.className = 'remove-reference';

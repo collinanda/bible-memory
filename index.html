@@ -2721,14 +2721,43 @@
     }
 
 
+    const bookCoverTones = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+
     function readMemorizeLibrary() {
       const data = localStorage.getItem('bible-memory.memorize.v1');
-      if (!data) return { folders: [], passages: [], memorizedVerses: [] };
+      if (!data) return { folders: [], passages: [], memorizedVerses: [], coverTones: [] };
       const library = JSON.parse(data);
       if (!Array.isArray(library?.folders) || !Array.isArray(library?.passages)) {
         throw new Error('Invalid saved passages');
       }
+      if (!Array.isArray(library.coverTones)) library.coverTones = [];
       return library;
+    }
+
+    function collectionCoverTone(coverTones, folder) {
+      const savedTone = coverTones.get(folder);
+      if (bookCoverTones.includes(savedTone)) return savedTone;
+
+      // Older collections without a saved cover get a stable choice from their title.
+      let hash = 2166136261;
+      for (const character of folder) {
+        hash = Math.imul(hash ^ character.codePointAt(0), 16777619);
+      }
+      return ((hash ^ (hash >>> 16)) >>> 0) % bookCoverTones.length;
+    }
+
+    function addMemorizeFolder(library, folder) {
+      const coverTones = new Map(library.coverTones);
+      const usedTones = new Set(library.folders.map(name => collectionCoverTone(coverTones, name)));
+      if (library.passages.some(entry => entry.folder === '')) {
+        usedTones.add(collectionCoverTone(coverTones, ''));
+      }
+
+      const availableTones = bookCoverTones.filter(tone => !usedTones.has(tone));
+      const choices = availableTones.length ? availableTones : bookCoverTones;
+      coverTones.set(folder, choices[Math.floor(Math.random() * choices.length)]);
+      library.coverTones = [...coverTones];
+      library.folders.push(folder);
     }
 
 
@@ -3491,12 +3520,11 @@
           ? library.folders.filter(name => name !== folderToEdit)
           : library.folders.map(name => name === folderToEdit ? title : name);
 
-        if (library.coverTones) {
-          const coverTones = new Map(library.coverTones);
-          const tone = coverTones.get(folderToEdit);
-          if (coverTones.delete(folderToEdit) && !deleting) coverTones.set(title, tone);
-          library.coverTones = [...coverTones];
-        }
+        const coverTones = new Map(library.coverTones);
+        const tone = collectionCoverTone(coverTones, folderToEdit);
+        coverTones.delete(folderToEdit);
+        if (!deleting) coverTones.set(title, tone);
+        library.coverTones = [...coverTones];
 
         if (deleting) {
           library.passages = library.passages.filter(entry => entry.folder !== folderToEdit);
@@ -3730,7 +3758,7 @@
             return;
           }
           folder = library.folders.find(existing => existing.toLocaleLowerCase() === name.toLocaleLowerCase()) ?? name;
-          if (!library.folders.includes(folder)) library.folders.push(folder);
+          if (!library.folders.includes(folder)) addMemorizeFolder(library, folder);
         }
         if (!folder) {
           setCollectionError(true);
@@ -3799,31 +3827,6 @@
       }
     });
 
-    const bookCoverTones = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-
-    function assignCollectionCovers(library, folders) {
-      const coverTones = new Map(library.coverTones);
-      const usedTones = new Set(coverTones.values());
-      const unassignedFolders = folders.filter(folder => !coverTones.has(folder));
-      if (!unassignedFolders.length) return coverTones;
-
-      const availableTones = bookCoverTones.filter(tone => !usedTones.has(tone));
-      for (const folder of unassignedFolders) {
-        if (!availableTones.length) availableTones.push(...bookCoverTones);
-        const index = Math.floor(Math.random() * availableTones.length);
-        const [tone] = availableTones.splice(index, 1);
-        coverTones.set(folder, tone);
-      }
-
-      library.coverTones = [...coverTones];
-      try {
-        localStorage.setItem('bible-memory.memorize.v1', JSON.stringify(library));
-      } catch {
-        // The shelf still works if storage is full.
-      }
-      return coverTones;
-    }
-
     function renderMemorizePage(recitalKey) {
       coverTitleObserver.disconnect();
       memorizeList.replaceChildren();
@@ -3846,7 +3849,7 @@
       const shelf = document.createElement('div');
       shelf.className = 'memorize-shelf';
       const folders = library.passages.some(entry => entry.folder === '') ? ['', ...library.folders] : library.folders;
-      const coverTones = assignCollectionCovers(library, folders);
+      const coverTones = new Map(library.coverTones);
       let destination;
       for (const folder of folders) {
         const entries = library.passages.filter(entry => entry.folder === folder);
@@ -3858,7 +3861,7 @@
         }
         const cover = document.createElement('span');
         cover.className = 'book-cover';
-        cover.dataset.tone = coverTones.get(folder);
+        cover.dataset.tone = collectionCoverTone(coverTones, folder);
         const title = document.createElement('span');
         title.className = 'book-cover-title';
         title.textContent = folderDisplayName(folder);

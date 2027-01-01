@@ -972,12 +972,11 @@
     #study-save { width: min(22rem, calc(100% - 2rem)); }
     #study-save label { gap: 0.65rem; }
     #study-save { border:0; outline:none; }
-    #draft-passages { list-style:none; margin:0; padding:0; max-height:9rem; overflow:auto; }
-    #draft-passages li, #reference-box:not([hidden]) { display:flex; align-items:center; }
-    #draft-passages li { font:calc(var(--app-font-unit) * 1.1) Georgia,serif; overflow-wrap:anywhere; }
-    #draft-passages li + li { border-top:1px solid #ddd9ce; }
-    #draft-passages button, #add-reference, #confirm-reference { flex:none; width:40px; padding:0; background:transparent; }
-    #draft-passages .remove-reference { margin-left:auto; font:calc(var(--app-font-unit) * 1.2) system-ui; color:#aa514d; }
+    .draft-passage-list li, #reference-box:not([hidden]) { display:flex; align-items:center; }
+    .draft-passage-list li { font:calc(var(--app-font-unit) * 1.1) Georgia,serif; overflow-wrap:anywhere; }
+    .draft-passage-list li + li { border-top:1px solid #ddd9ce; }
+    .draft-passage-list button, #add-reference, #confirm-reference { flex:none; width:40px; padding:0; background:transparent; }
+    .draft-passage-list .remove-reference { margin-left:auto; font:calc(var(--app-font-unit) * 1.2) system-ui; color:#aa514d; }
     .study-details {
       margin-bottom: 0.6rem;
       padding: 0.75rem;
@@ -1162,7 +1161,8 @@
     #sermon-list button { border-bottom:1px solid #ddd9ce; padding-block:0.85rem; }
     #sermon-list button span { overflow-wrap:anywhere; }
     #sermon-list small, #sermon-date { display:block; color:#606c62; }
-    .sermon-heading { min-width:0; }
+    #sermon-editor > .collection-header { align-items:flex-start; }
+    .sermon-heading { flex:1; min-width:0; }
     .sermon-title-line { display:flex; align-items:center; gap:0.35rem; }
     #sermon-title-display { min-width:0; }
     #sermon-date { font-size:calc(var(--app-font-unit) * 0.85); }
@@ -1180,18 +1180,24 @@
       grid-auto-rows:var(--passage-row-height); align-content:start;
       gap:var(--passage-row-gap) 0.5rem;
       max-height:calc(2 * var(--passage-row-height) + var(--passage-row-gap));
-      list-style:none; margin:0; padding:0; overflow-y:auto; overscroll-behavior-y:contain;
+      width:min(100%, 20rem); list-style:none; margin:0; padding:0 0 0 0.75rem;
+      overflow-y:auto; overscroll-behavior-y:contain;
       scrollbar-width:thin; scrollbar-color:currentColor transparent;
     }
     #sermon-passages li {
-      display:flex; align-items:center; justify-content:space-between; min-width:0; padding:0; border:0;
+      display:flex; align-items:center; gap:0.15rem; min-width:0; padding:0; border:0;
     }
+    #sermon-passages li::before { content:""; flex:0 0 0.25rem; height:0.25rem; margin-inline-end:0.25rem; border-radius:50%; background:#606c62; }
     #sermon-passages .study-reference { min-width:0; }
     #sermon-passages .study-reference span {
       display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
       overflow:hidden; overflow-wrap:anywhere;
     }
-    #sermon-passages .remove-reference { color:#aa514d; flex:0 0 44px; padding:0; }
+    #sermon-passages .remove-reference { color:#aa514d; flex:0 0 36px; padding:0; }
+    #sermon-passage-dialog { width:min(22rem, calc(100% - 2rem)); }
+    .draft-passage-list { list-style:none; margin:0; padding:0; max-height:9rem; overflow:auto; }
+    #sermon-passage-dialog .folder-dialog-actions { justify-content:flex-end; margin-top:0.75rem; }
+    #sermon-passage-dialog button:disabled { opacity:0.5; }
     @media (pointer:coarse) {
       #sermon-passages { scrollbar-width:none; }
       #sermon-passages::-webkit-scrollbar { display:none; }
@@ -1567,7 +1573,7 @@
         </label>
       </div>
       <div class="study-label" id="draft-verses-label">Verses</div>
-      <ul id="draft-passages" aria-labelledby="draft-verses-label"></ul>
+      <ul class="draft-passage-list" id="draft-passages" aria-labelledby="draft-verses-label"></ul>
       <button id="add-reference" type="button" aria-label="Add passage" aria-controls="reference-box" aria-expanded="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
       </button>
@@ -1734,11 +1740,13 @@
   </dialog>
 
   <dialog class="folder-dialog" id="sermon-passage-dialog" aria-labelledby="sermon-passage-heading">
-    <h2 id="sermon-passage-heading">Add related passage</h2>
+    <h2 id="sermon-passage-heading">Add related passages</h2>
+    <ul class="draft-passage-list" id="sermon-draft-passages" aria-label="Passages to add"></ul>
     <div id="sermon-reference-fields"></div>
     <p class="folder-dialog-status" role="alert" id="sermon-reference-error"></p>
     <div class="folder-dialog-actions">
       <button type="button" id="sermon-passage-cancel">Cancel</button>
+      <button type="button" id="sermon-passage-save" disabled>Save passages</button>
     </div>
   </dialog>
 
@@ -3737,24 +3745,25 @@
     const referenceInput = document.querySelector('#reference-input');
     let searchVersion = 0;
 
+    function draftPassageRow(entry, onRemove) {
+      const row = document.createElement('li');
+      row.textContent = entry.reference.replace(' (KJV)', '');
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'remove-reference';
+      remove.textContent = '×';
+      remove.setAttribute('aria-label', 'Remove ' + row.textContent);
+      remove.addEventListener('click', onRemove);
+      row.append(remove);
+      return row;
+    }
+
     function renderDraft() {
-      draftList.replaceChildren();
-      draftPassages.forEach((entry, index) => {
-        const row = document.createElement('li');
-        row.textContent = entry.reference.replace(' (KJV)', '');
-        const remove = document.createElement('button');
-        remove.type = 'button';
-        remove.className = 'remove-reference';
-        remove.textContent = '×';
-        remove.setAttribute('aria-label', 'Remove ' + row.textContent);
-        remove.addEventListener('click', () => {
-          draftPassages.splice(index, 1);
-          renderDraft();
-          studyError.textContent = '';
-        });
-        row.append(remove);
-        draftList.append(row);
-      });
+      draftList.replaceChildren(...draftPassages.map((entry, index) => draftPassageRow(entry, () => {
+        draftPassages.splice(index, 1);
+        renderDraft();
+        studyError.textContent = '';
+      })));
       placeReferenceAction();
       draftList.scrollTop = draftList.scrollHeight;
     }
@@ -4707,22 +4716,38 @@
     sermonPassages.addEventListener('scroll', () => syncStudyThumb(sermonPassages), { passive:true });
     new ResizeObserver(() => syncStudyThumb(sermonPassages)).observe(sermonPassages);
 
+    const sermonDraftList = document.querySelector('#sermon-draft-passages');
+    const sermonPassageSave = document.querySelector('#sermon-passage-save');
+    let sermonDraftPassages = [];
+
+    function renderSermonDraft() {
+      sermonDraftList.replaceChildren(...sermonDraftPassages.map((entry, index) => draftPassageRow(entry, () => {
+        sermonDraftPassages.splice(index, 1);
+        sermonReferenceError.textContent = '';
+        renderSermonDraft();
+      })));
+      sermonDraftList.scrollTop = sermonDraftList.scrollHeight;
+      sermonPassageSave.disabled = !sermonDraftPassages.length;
+    }
+
     function addSermonPassage(entry) {
       if (!currentSermon) return;
-      const passages = currentSermon.passages ?? [];
+      const passages = [...(currentSermon.passages ?? []), ...sermonDraftPassages];
       if (passages.some(item => item.reference === entry.reference && item.translation === entry.translation)) {
         sermonReferenceError.textContent = 'That passage is already listed.';
         return;
       }
-      if (!saveSermon([...passages, entry])) {
-        sermonReferenceError.textContent = 'Couldn’t save this passage on this device.';
-        return;
-      }
-      renderSermonPassages();
-      sermonPassageDialog.close();
+      sermonDraftPassages.push(entry);
+      renderSermonDraft();
+      refFields.forEach((field, i) => setRefField(i, ''));
+      sermonReferenceError.textContent = '';
+      if (searchPicker.matches(':popover-open')) searchPicker.hidePopover();
+      referenceInput.focus({ preventScroll: true });
     }
 
     document.querySelector('#sermon-add-passage').addEventListener('click', () => {
+      sermonDraftPassages = [];
+      renderSermonDraft();
       document.querySelector('#sermon-reference-fields').append(referenceBox);
       referenceBox.hidden = false;
       refFields.forEach((field, i) => setRefField(i, ''));
@@ -4730,10 +4755,24 @@
       sermonPassageDialog.showModal();
       void openRefField(0);
     });
+    sermonPassageSave.addEventListener('click', () => {
+      if (!currentSermon || !sermonDraftPassages.length) return;
+      if (referenceInput.value) {
+        sermonReferenceError.textContent = 'Confirm the passage before saving.';
+        return;
+      }
+      if (!saveSermon([...(currentSermon.passages ?? []), ...sermonDraftPassages])) {
+        sermonReferenceError.textContent = 'Couldn’t save these passages on this device.';
+        return;
+      }
+      renderSermonPassages();
+      sermonPassageDialog.close();
+    });
     document.querySelector('#sermon-passage-cancel').addEventListener('click', () => sermonPassageDialog.close());
     sermonPassageDialog.addEventListener('close', () => {
       if (sermonPassageDialog.open) return;
       releaseReferencePicker(sermonPassageDialog);
+      sermonDraftPassages = [];
       referenceBox.hidden = true;
       studyReferenceHost.insertBefore(referenceBox, studyError);
     });

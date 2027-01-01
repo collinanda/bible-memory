@@ -1111,6 +1111,16 @@
     #notes-status { font-size: calc(var(--app-font-unit) * 0.82); color: #526557; }
     #copy-notes { flex: 0 0 44px; }
     #copy-notes svg { width: 20px; }
+    .reader:not([hidden]):has(> .notes-detail:not([hidden])) {
+      display:flex;
+      flex-direction:column;
+      min-height:100dvh;
+    }
+    .notes-detail:not([hidden]), .notes-panel {
+      display:flex;
+      flex-direction:column;
+      flex:1 0 auto;
+    }
     .notes-panel { background: #fffdf8; border: 1px solid #ddd9ce; border-radius: 0.75rem; }
     .notes-tools {
       display: flex;
@@ -1134,7 +1144,8 @@
     .notes-tools [data-block="blockquote"] { font: calc(var(--app-font-unit) * 1.8) Georgia, serif; padding-top: 0.4rem; }
     .notes-tools button:active { background: #e2e9df; }
     .notes-content {
-      min-height: 36dvh;
+      flex: 1 0 auto;
+      min-height: 9rem;
       padding: 0.85rem;
       line-height: 1.55;
       overflow-wrap: anywhere;
@@ -1619,7 +1630,7 @@
       <input id="study-search" type="search" aria-label="Search studies by topic or passage" placeholder="Search studies" hidden>
       <div id="study-list"></div>
     </section>
-    <section id="study-detail" hidden>
+    <section class="notes-detail" id="study-detail" hidden>
       <header class="collection-header">
         <button class="tab" id="study-back" type="button" aria-label="Back to Study">‹</button>
         <h1 id="study-title"></h1>
@@ -1706,7 +1717,7 @@
       </div>
       <div id="sermon-list"></div>
     </section>
-    <section id="sermon-editor" hidden>
+    <section class="notes-detail" id="sermon-editor" hidden>
       <header class="collection-header">
         <button class="tab" id="sermon-back" type="button" aria-label="Back to sermon notes">‹</button>
         <div class="sermon-heading">

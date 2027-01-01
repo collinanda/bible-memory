@@ -983,13 +983,7 @@
 
     .saved-passage-button svg { width: 1rem; height: 1rem; flex: 0 0 auto; color: var(--secondary-text, #636f65); }
     .practice-page { z-index: 4; }
-    .practice-page .reader {
-      --practice-left: max(1rem, calc((100vw - 42rem) / 2), env(safe-area-inset-left));
-      --practice-right: max(1rem, calc((100vw - 42rem) / 2), env(safe-area-inset-right));
-      position: relative;
-      max-width: none;
-      padding-inline: var(--practice-left) var(--practice-right);
-    }
+    .practice-page .reader { position: relative; }
     .practice-prompt {
       display: block;
       min-height: 36px;
@@ -1042,9 +1036,8 @@
     .practice-passage {
       min-block-size: calc(6.6em + 1.5rem);
       margin-block: 0.5rem;
-      margin-inline: calc(-1 * var(--practice-left)) calc(-1 * var(--practice-right));
-      padding: 0.75rem max(0.75rem, calc((100vw - 42rem) / 2), env(safe-area-inset-right))
-        0.75rem max(0.75rem, calc((100vw - 42rem) / 2), env(safe-area-inset-left));
+      padding: 0.75rem;
+      border-radius: 0.75rem;
       background: var(--practice-panel);
       color: var(--practice-muted);
       font: calc(var(--app-font-unit) * 1.25)/1.65 Georgia, serif;

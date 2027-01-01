@@ -1172,10 +1172,6 @@
     #add-reference svg { width:22px; height:22px; }
     #add-reference[aria-expanded=true] svg { transform:rotate(45deg); border:none; width:22px; height:22px; color:var(--secondary-text, #69746b); }
     #reference-box { margin-top:0.4rem; flex-wrap:wrap; gap:0.35rem; }
-    #reference-box #add-next-reference {
-      flex:0 0 100%; padding-inline:0; background:transparent; text-align:start;
-      color:var(--accent-text, #305443);
-    }
     .reference-fields { display:flex; align-items:center; min-width:0; margin:0; padding:0 0.125rem; }
     #end-verse:disabled { display:none; }
     #end-verse[value=""] {
@@ -1225,7 +1221,7 @@
       font: 500 calc(var(--app-font-unit) * 0.675)/1.2 system-ui, sans-serif;
     }
     #study-save .folder-dialog-actions { justify-content: flex-end; margin-top: 1rem; }
-    #study-cancel { background: transparent; }
+    #study-cancel, #sermon-passage-cancel { background: transparent; }
     .swipeable-passage-row { position:relative; overflow:hidden; border-bottom:1px solid var(--border-subtle); touch-action:pan-y pinch-zoom; }
     .memorize-page li.swipeable-passage-row { padding:0; }
     .swipeable-passage-row .saved-passage-button {
@@ -1813,7 +1809,6 @@
           <button type="button" id="ref-verse">V</button>
           <button type="button" id="end-verse">Add range</button>
         </div>
-        <button type="button" id="add-next-reference">Add another passage</button>
       </div>
       <p class="folder-dialog-status" role="alert" id="study-error"></p>
       <div class="folder-dialog-actions">
@@ -4054,7 +4049,6 @@
     const draftList = document.querySelector('#draft-passages');
     const addReference = document.querySelector('#add-reference');
     const referenceBox = document.querySelector('#reference-box');
-    const addNextReference = document.querySelector('#add-next-reference');
     const studyReferenceHost = referenceBox.parentElement;
     const sermonPassageDialog = document.querySelector('#sermon-passage-dialog');
     const sermonReferenceError = document.querySelector('#sermon-reference-error');
@@ -4082,14 +4076,14 @@
         renderDraft();
         studyError.textContent = '';
       })));
-      placeReferenceAction();
+      if (!sermonPassageDialog.open) placeReferenceAction(draftList);
       draftList.scrollTop = draftList.scrollHeight;
     }
 
-    function placeReferenceAction() {
-      if (!referenceBox.hidden) referenceBox.insertBefore(addReference, addNextReference);
-      else if (draftList.lastElementChild) draftList.lastElementChild.lastElementChild.before(addReference);
-      else draftList.after(addReference);
+    function placeReferenceAction(list) {
+      if (!referenceBox.hidden) referenceBox.append(addReference);
+      else if (list.lastElementChild) list.lastElementChild.lastElementChild.before(addReference);
+      else list.after(addReference);
     }
 
     function toggleReferenceSearch(open) {
@@ -4099,9 +4093,9 @@
       addReference.setAttribute('aria-label', open ? 'Discard current passage' : 'Add passage');
       refFields.forEach((field, i) => setRefField(i, ''));
       if (activePicker && referenceBox.contains(activePicker.trigger)) searchPicker.hidePopover();
-      studyError.textContent = '';
-      placeReferenceAction();
-      if (open) openRefField(0);
+      referenceError().textContent = '';
+      placeReferenceAction(sermonPassageDialog.open ? sermonDraftList : draftList);
+      if (open) void openRefField(0);
     }
 
     function appendReference(item) {
@@ -4162,12 +4156,16 @@
         select, trigger, label: refLabels[i], numeric: i > 0, compactPicker: true,
         preferAbove: i === 3, focusInput: i !== 3,
         placeholder: i === 3 ? 'Through verse' : i ? refLabels[i] : 'Search books',
-        choose(value) {
+        async choose(value) {
           const changed = value !== trigger.value;
           setRefField(i, value);
           if (changed) for (let j = i + 1; j < refFields.length; j++) setRefField(j, '');
-          if (i < 2 || (i === 2 && value !== 'whole')) openRefField(i + 1);
-          else searchPicker.hidePopover();
+          if (i < 2 || (i === 2 && value !== 'whole')) {
+            void openRefField(i + 1);
+            return;
+          }
+          searchPicker.hidePopover();
+          if (await addDraftPassage()) addReference.focus({ preventScroll: true });
         }
       });
       if (i < 2) return;
@@ -4250,11 +4248,6 @@
     }
 
     addReference.addEventListener('click', () => toggleReferenceSearch(referenceBox.hidden));
-    addNextReference.addEventListener('click', async () => {
-      if (!await addDraftPassage()) return;
-      if (sermonPassageDialog.open) void openRefField(0);
-      else if (studySave.open) toggleReferenceSearch(true);
-    });
     refFields.forEach((field, i) => {
       field.setAttribute('aria-controls', searchPicker.id);
       field.setAttribute('aria-expanded', 'false');
@@ -5083,6 +5076,7 @@
         sermonReferenceError.textContent = '';
         renderSermonDraft();
       })));
+      placeReferenceAction(sermonDraftList);
       sermonDraftList.scrollTop = sermonDraftList.scrollHeight;
     }
 
@@ -5095,10 +5089,7 @@
       }
       sermonDraftPassages.push(entry);
       renderSermonDraft();
-      refFields.forEach((field, i) => setRefField(i, ''));
-      sermonReferenceError.textContent = '';
-      if (searchPicker.matches(':popover-open')) searchPicker.hidePopover();
-      referenceInput.focus({ preventScroll: true });
+      toggleReferenceSearch(false);
       return true;
     }
 
@@ -5106,11 +5097,8 @@
       sermonDraftPassages = [];
       renderSermonDraft();
       document.querySelector('#sermon-reference-fields').append(referenceBox);
-      referenceBox.hidden = false;
-      refFields.forEach((field, i) => setRefField(i, ''));
-      sermonReferenceError.textContent = '';
       sermonPassageDialog.showModal();
-      void openRefField(0);
+      toggleReferenceSearch(true);
     });
     sermonPassageSave.addEventListener('click', async () => {
       if (!currentSermon) return;
@@ -5131,8 +5119,8 @@
       if (sermonPassageDialog.open) return;
       releaseReferencePicker(sermonPassageDialog);
       sermonDraftPassages = [];
-      referenceBox.hidden = true;
       studyReferenceHost.insertBefore(referenceBox, studyError);
+      toggleReferenceSearch(false);
     });
 
     sermonsTab.addEventListener('click', () => openMainPage('sermons'));

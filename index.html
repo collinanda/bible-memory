@@ -1091,6 +1091,14 @@
       width: min(100%, 26rem);
       margin: 1rem auto 1.5rem;
       padding: clamp(1.25rem, 5vw, 1.85rem);
+      isolation: isolate;
+      text-align: center;
+    }
+    .practice-celebration::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
       border: 1px solid var(--celebration-edge);
       border-radius: 1rem;
       background: var(--celebration-paper);
@@ -1101,7 +1109,7 @@
     .practice-celebration-frame {
       position: absolute;
       inset: 0.42rem;
-      border: 1px solid color-mix(in srgb, var(--celebration-edge) 58%, transparent);
+      border: 1px solid var(--celebration-edge);
       border-radius: 0.65rem;
       pointer-events: none;
     }
@@ -1195,20 +1203,38 @@
       min-height: 44px;
       margin-top: 0.65rem;
     }
+    .practice-page:has(#practice-celebration:not([hidden])) .reader > :not(#practice-celebration) { display:none; }
+    .practice-celebration { width:100%; max-width:34rem; margin:0 auto 6rem; }
+    .practice-celebration blockquote { margin:1.1rem 0 .35rem; font:var(--app-font-unit)/1.45 Georgia,serif; overflow-wrap:anywhere; white-space:pre-line; }
+    .practice-celebration cite { color:var(--celebration-ink); font-style:normal; }
+    .practice-celebration .esv-notice { display:inline; margin-right:.4em; }
+    .mastery-total-number { display:grid; overflow:hidden; line-height:1.2; }
+    .mastery-total-number span { grid-area:1/1; }
+    .mastery-total-number span:first-child { position:relative; top:100%; }
+    #mastery-share { display:block; margin:.75rem auto 0; color:var(--celebration-ink); background:none; border:0; font:inherit; text-decoration:underline; }
+    #mastery-share[hidden] { display:none; }
+    #practice-done { display:block; margin:1rem auto 0; }
     @media (prefers-reduced-motion: no-preference) {
-      .practice-celebration:not([hidden]) .practice-medallion img {
-        animation: crown-settle 580ms cubic-bezier(.2,.7,.25,1) both;
+      .practice-celebration:not([hidden]) .practice-medallion {
+        animation: crown-settle 850ms cubic-bezier(.24,.7,.32,1) both;
       }
       .practice-celebration:not([hidden]) .practice-celebration-spray span {
-        animation: celebration-scatter 1.3s calc(380ms + var(--delay, 0ms)) cubic-bezier(.13,.62,.35,1) both;
+        animation: celebration-scatter 1.3s calc(850ms + var(--delay, 0ms)) cubic-bezier(.13,.62,.35,1) both;
       }
-      .practice-celebration:not([hidden]) .practice-celebration-copy {
-        animation: crown-caption 300ms 200ms ease-out both;
+      .practice-celebration:not([hidden])::before,
+      .practice-celebration:not([hidden]) > :is(.practice-celebration-copy,.practice-celebration-frame) {
+        animation: crown-caption 390ms 850ms ease-out both;
+      }
+      #mastery-share { animation: action-in 300ms 850ms both; }
+      #practice-done { animation: action-in 300ms 2350ms both; }
+      @keyframes action-in { from { opacity:0; visibility:hidden; } to { opacity:1; visibility:visible; } }
+      .mastery-total-number span { animation: number-drop 550ms 1500ms ease-in-out both; }
+      @keyframes number-drop { from { transform:translateY(-100%); } to { transform:translateY(0); }
       }
     }
     @keyframes crown-settle {
-      from { opacity: 0; transform: translateY(-9px) scale(.86); }
-      65% { opacity: 1; transform: translateY(1px) scale(1.025); }
+      from { transform: translateY(-100vh); }
+
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
     @keyframes celebration-scatter {
@@ -1927,7 +1953,7 @@
       <section class="practice-celebration" id="practice-celebration" aria-labelledby="practice-celebration-title" hidden>
         <div class="practice-celebration-frame" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
         <div class="practice-medallion" aria-hidden="true">
-          <img src="./assets/memorized-crown.svg" width="112" height="112" alt="">
+          <img src="./assets/memorized-crown.svg?v=2" width="112" height="112" alt="">
           <div class="practice-celebration-spray">
             <span class="olive-leaf" style="--x:-6.25rem;--y:-1.25rem;--turn:-35deg;--drift:-.45rem"></span>
             <span class="olive-leaf" style="--x:-5.3rem;--y:-3.5rem;--turn:18deg;--delay:75ms"></span>
@@ -1948,6 +1974,9 @@
         <div class="practice-celebration-copy">
           <h2 id="practice-celebration-title" aria-describedby="practice-celebration-score practice-mastery-total practice-mastery-earned" tabindex="-1"></h2>
           <p id="practice-celebration-score">100% on the final round</p>
+          <blockquote id="mastery-quote"></blockquote>
+          <cite id="mastery-reference"></cite>
+          <div id="mastery-source"></div>
           <p class="mastery-total" id="practice-mastery-total">
             <span class="mastery-total-number" id="practice-mastery-number" aria-hidden="true"></span>
             <span class="mastery-total-accessible" id="practice-mastery-accessible"></span>
@@ -1955,7 +1984,8 @@
           </p>
           <p class="mastery-earned" id="practice-mastery-earned" hidden></p>
         </div>
-        <button class="memorize-save" type="button" id="practice-done">Back to collection</button>
+        <button id="mastery-share" type="button" hidden>Share</button>
+        <button class="memorize-save" type="button" id="practice-done">Continue</button>
       </section>
       <article class="practice-passage" id="practice-passage" aria-label="Practice passage"></article>
       <div id="practice-attribution" hidden></div>
@@ -3376,6 +3406,83 @@
       practice.lastFinalWord = word;
     }
 
+    const masteryShare = document.querySelector('#mastery-share');
+    let captureLoader;
+    function loadCapture() {
+      if (!captureLoader) captureLoader = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = './assets/html2canvas.min.js';
+        script.onload = () => resolve(window.html2canvas);
+        script.onerror = () => { captureLoader = null; reject(new Error('Capture unavailable')); };
+        document.head.append(script);
+      });
+      return captureLoader;
+    }
+
+    function includeMasteryQuote(session) {
+      if (session.entry.translation !== 'ESV') return true;
+      const caption = [practiceCelebrationTitle, document.querySelector('#practice-celebration-score'),
+        document.querySelector('#mastery-reference'), practiceMasteryAccessible,
+        practiceMasteryNumber.parentElement.lastElementChild, practiceMasteryEarned]
+        .map(node => node.textContent).join(' ');
+      const words = text => text.match(/[\p{L}\p{N}]+/gu)?.length || 0;
+      // Even the shortest book has 13 verses. Check both word and character proportions.
+      return savedVerseKeys(session.entry).length <= 6 && words(session.quote) < words(caption)
+        && session.quote.length < caption.length;
+    }
+
+    async function prepareMasteryImage(session) {
+      masteryShare.hidden = true;
+      try {
+        const capture = await loadCapture();
+        await practiceCelebration.querySelector('img').decode();
+        if (practice !== session) return;
+        const withQuote = includeMasteryQuote(session);
+        const canvas = await capture(practiceCelebration, {
+          logging:false, backgroundColor:getComputedStyle(practicePage).getPropertyValue('--celebration-page').trim(),
+          scale:Math.min(3, 8000 / practiceCelebration.offsetHeight),
+          onclone(doc, card) {
+            const style = doc.createElement('style');
+            style.textContent = '#practice-celebration *, #practice-celebration::before { animation:none!important; }';
+            style.textContent += '#practice-celebration {background:var(--celebration-paper);border:1px solid var(--celebration-edge);border-radius:1rem;} #practice-celebration::before {display:none} .practice-medallion {background:none}';
+            doc.head.append(style);
+            card.querySelectorAll('button,.practice-celebration-spray,.mastery-total-accessible').forEach(el => el.remove());
+            card.querySelector('#practice-mastery-number').textContent = session.totalLabel;
+            if (!withQuote) card.querySelector('blockquote').remove();
+          }
+        });
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        if (practice !== session || !blob) return;
+        session.image = new File([blob], 'memorized.png', {type:'image/png'});
+        masteryShare.textContent = 'Share';
+        masteryShare.hidden = false;
+      } catch {
+        if (practice !== session) return;
+        masteryShare.textContent = 'Retry share image';
+        masteryShare.hidden = false;
+      }
+    }
+
+    masteryShare.addEventListener('click', async () => {
+      const session = practice;
+      if (!session) return;
+      if (!session.image) return prepareMasteryImage(session);
+      const files = [session.image];
+      try {
+        if (navigator.share && navigator.canShare?.({files})) {
+          await navigator.share({files});
+          return;
+        }
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+      }
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(session.image);
+      link.download = session.image.name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    });
+
     function showPracticeCelebration({ previousTotal, total }) {
       const session = practice;
       const added = total - previousTotal;
@@ -3383,32 +3490,28 @@
       const countUp = added > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches;
       practiceCelebrationTitle.textContent = singleVerse ? 'Verse memorized' : 'Passage memorized';
       practiceMasteryAccessible.textContent = total.toLocaleString();
-      practiceMasteryNumber.textContent = (countUp ? previousTotal : total).toLocaleString();
+      practiceMasteryNumber.textContent = total.toLocaleString();
+      if (countUp) {
+        const oldNumber = document.createElement('span');
+        const newNumber = document.createElement('span');
+        oldNumber.textContent = previousTotal.toLocaleString();
+        newNumber.textContent = total.toLocaleString();
+        practiceMasteryNumber.replaceChildren(oldNumber, newNumber);
+      }
+      document.querySelector('#mastery-quote').textContent = '“' + session.quote + '”';
+      const notice = practiceAttribution.querySelector('.esv-notice');
+      const reference = session.entry.reference;
+      if (notice && notice.textContent.trim() === '(ESV)' && reference.endsWith('(ESV)')) notice.remove();
+      document.querySelector('#mastery-reference').textContent = '— ' + reference;
+      document.querySelector('#mastery-source').replaceChildren(...practiceAttribution.childNodes);
       practiceMasteryEarned.textContent = added ? '+' + added.toLocaleString() + (added === 1 ? ' verse memorized' : ' verses memorized') : '';
       practiceMasteryEarned.hidden = !added;
       practiceProgress.hidden = true;
       practiceCelebration.hidden = false;
+      session.totalLabel = total.toLocaleString();
+      prepareMasteryImage(session);
       practicePage.scrollTop = 0;
       practiceCelebrationTitle.focus({ preventScroll: true });
-      if (!countUp) return;
-
-      const start = performance.now() + 610;
-      let shown = previousTotal;
-      function updateCount(now) {
-        if (practice !== session || practiceCelebration.hidden) return;
-        if (document.hidden || now >= start + 620) {
-          practiceMasteryNumber.textContent = total.toLocaleString();
-          return;
-        }
-        const progress = Math.max(0, (now - start) / 620);
-        const next = previousTotal + Math.round(added * progress);
-        if (next !== shown) {
-          practiceMasteryNumber.textContent = next.toLocaleString();
-          shown = next;
-        }
-        requestAnimationFrame(updateCount);
-      }
-      requestAnimationFrame(updateCount);
     }
 
     function finishPracticeRound() {
@@ -3671,7 +3774,11 @@
       }
       if (practice !== session) return;
       session.loading = false;
-      session.words = renderPracticePassage(data ?? savedPracticeBlocks(entry.text), entry.ranges);
+      const blocks = data ?? savedPracticeBlocks(entry.text);
+      session.quote = blocks.filter(Array.isArray).map(block => block
+        .filter(([n]) => entry.ranges.some(([first,last]) => n >= first && n <= last))
+        .map(([,verse]) => verse.trim()).join(' ')).filter(Boolean).join('\n');
+      session.words = renderPracticePassage(blocks, entry.ranges);
       if (notice && session.words.length) {
         practiceAttribution.append(renderEsvAttribution(notice));
         practiceAttribution.hidden = false;
@@ -3700,7 +3807,10 @@
       practice = null;
       practiceInput.blur();
       practicePage.hidden = true;
+      masteryShare.hidden = true;
       practiceCelebration.hidden = true;
+      document.querySelector('#mastery-quote').textContent = '';
+      document.querySelector('#mastery-source').replaceChildren();
       if (!practiceEncouragement.hidden) showPracticeEncouragement(false);
       practicePage.style.height = '';
       practicePage.style.top = '';

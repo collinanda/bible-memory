@@ -1194,7 +1194,15 @@
     #sermon-passages .remove-reference {
       color:#aa514d; flex:none; width:28px; min-height:32px; padding:0;
     }
-    #sermon-passage-dialog { width:min(22rem, calc(100% - 2rem)); }
+    #sermon-passage-dialog {
+      --passage-dialog-top: max(27dvh, env(safe-area-inset-top));
+      position:fixed;
+      inset:var(--passage-dialog-top) 0 auto;
+      margin:0 auto;
+      width:min(22rem, calc(100% - 2rem));
+      max-height:calc(100dvh - var(--passage-dialog-top) - max(0.75rem, env(safe-area-inset-bottom)));
+      overflow-y:auto;
+    }
     .draft-passage-list { list-style:none; margin:0; padding:0; max-height:9rem; overflow:auto; }
     #sermon-passage-dialog .folder-dialog-actions { justify-content:flex-end; margin-top:0.75rem; }
     #sermon-passage-dialog button:disabled { opacity:0.5; }

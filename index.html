@@ -1057,9 +1057,9 @@
     @media (prefers-reduced-motion:no-preference) {
       .swipeable-passage-row:not(.dragging) button { transition:transform 180ms ease-out; }
     }
-    #delete-study-name { font-weight:600; overflow-wrap:anywhere; }
-    #study-delete button:disabled { opacity:0.45; }
-    #study-delete .negative-action { background:#a23c39; color:#fffdf8; }
+    #delete-entry-name { font-weight:600; overflow-wrap:anywhere; }
+    #entry-delete button:disabled { opacity:0.45; }
+    #entry-delete .negative-action { background:#a23c39; color:#fffdf8; }
     .study-divider { color: #d9d4c9; font-weight: 400; margin-inline: 0.12em; }
     #study-search {
       width:100%; min-height:44px; margin-bottom:0.5rem; padding:0.45rem 0.65rem;
@@ -1158,8 +1158,7 @@
     #study-matches button { background: transparent; border-bottom: 1px solid #ddd9ce; }
     #study-matches small { display: block; overflow-wrap: anywhere; }
     #sermon-new { flex:0 0 44px; }
-    #sermon-list button { border-bottom:1px solid #ddd9ce; padding-block:0.85rem; }
-    #sermon-list button span { overflow-wrap:anywhere; }
+    #sermon-list .saved-passage-button span { overflow-wrap:anywhere; }
     #sermon-list small, #sermon-date { display:block; color:#606c62; }
     #sermon-editor > .collection-header { align-items:flex-start; }
     .sermon-heading { flex:1; min-width:0; }
@@ -1553,11 +1552,11 @@
     </form>
     <p class="folder-dialog-status" id="folder-dialog-status" role="status"></p>
   </dialog>
-  <dialog class="folder-dialog" id="study-delete" aria-labelledby="delete-study-title" aria-describedby="delete-study-name delete-study-warning">
+  <dialog class="folder-dialog" id="entry-delete" aria-labelledby="delete-entry-title" aria-describedby="delete-entry-name delete-entry-warning">
     <form>
-      <h2 id="delete-study-title">Delete study entry?</h2>
-      <p id="delete-study-name"></p>
-      <p id="delete-study-warning">This will permanently delete this entry and all its notes. You can’t undo this.</p>
+      <h2 id="delete-entry-title">Delete study entry?</h2>
+      <p id="delete-entry-name"></p>
+      <p id="delete-entry-warning">This will permanently delete this entry and all its notes. You can’t undo this.</p>
       <label>Type “delete” to confirm
         <input autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required>
       </label>
@@ -4150,12 +4149,12 @@
       showMainPage('study');
     }
 
-    const deleteStudy = document.querySelector('#study-delete');
-    const deleteInput = deleteStudy.querySelector('input');
-    const deleteConfirm = deleteStudy.querySelector('[type=submit]');
-    const deleteError = deleteStudy.querySelector('[role=alert]');
+    const deleteEntryDialog = document.querySelector('#entry-delete');
+    const deleteInput = deleteEntryDialog.querySelector('input');
+    const deleteConfirm = deleteEntryDialog.querySelector('[type=submit]');
+    const deleteError = deleteEntryDialog.querySelector('[role=alert]');
     const confirmedDelete = () => deleteInput.value.trim().toLowerCase() === 'delete';
-    let pendingStudyId = null;
+    let pendingDeletion = null;
     let revealedRow = null;
 
     function revealRow(row) {
@@ -4168,36 +4167,45 @@
       if (revealedRow && !revealedRow.contains(event.target)) revealRow(null);
     });
     deleteInput.addEventListener('input', () => { deleteConfirm.disabled = !confirmedDelete(); });
-    deleteStudy.querySelector('[type=button]').addEventListener('click', () => deleteStudy.close());
-    deleteStudy.addEventListener('close', () => {
-      pendingStudyId = null;
+    deleteEntryDialog.querySelector('[type=button]').addEventListener('click', () => deleteEntryDialog.close());
+    deleteEntryDialog.addEventListener('close', () => {
+      if (deleteEntryDialog.open) return;
+      pendingDeletion = null;
       deleteInput.value = '';
       deleteConfirm.disabled = true;
       revealRow(null);
     });
-    deleteStudy.querySelector('form').addEventListener('submit', event => {
+    deleteEntryDialog.querySelector('form').addEventListener('submit', event => {
       event.preventDefault();
-      if (!deleteStudy.open || !pendingStudyId || !confirmedDelete()) return;
+      if (!deleteEntryDialog.open || !pendingDeletion || !confirmedDelete()) return;
+      const { storageKey, onDelete } = pendingDeletion;
       try {
-        localStorage.removeItem(studyPrefix + pendingStudyId);
+        localStorage.removeItem(storageKey);
       } catch {
         deleteError.textContent = 'Couldn’t delete this entry. Try again.';
         return;
       }
-      deleteStudy.close();
-      renderStudy();
-      refreshStudyMarks();
+      deleteEntryDialog.close();
+      onDelete();
     });
+
+    function confirmEntryDeletion(heading, name, storageKey, onDelete) {
+      pendingDeletion = { storageKey, onDelete };
+      deleteEntryDialog.querySelector('#delete-entry-title').textContent = heading;
+      deleteEntryDialog.querySelector('#delete-entry-name').textContent = name;
+      deleteError.textContent = '';
+      deleteInput.value = '';
+      deleteConfirm.disabled = true;
+      deleteEntryDialog.showModal();
+    }
 
     function swipeableStudyRow(item) {
       const name = item.title || studySummary(item);
       return swipeablePassageRow(studyRow(item), 'Delete ' + name, () => {
-        pendingStudyId = item.id;
-        deleteStudy.querySelector('#delete-study-name').textContent = name;
-        deleteError.textContent = '';
-        deleteInput.value = '';
-        deleteConfirm.disabled = true;
-        deleteStudy.showModal();
+        confirmEntryDeletion('Delete study entry?', name, studyPrefix + item.id, () => {
+          renderStudy();
+          refreshStudyMarks();
+        });
       });
     }
 
@@ -4214,7 +4222,7 @@
         if (!dragged || remove.matches(':focus-visible')) revealRow(row);
       });
       remove.addEventListener('blur', () => {
-        if (revealedRow === row && !deleteStudy.open) revealRow(null);
+        if (revealedRow === row && !deleteEntryDialog.open) revealRow(null);
       });
       remove.addEventListener('click', () => onRemove(row));
       row.append(button, remove);
@@ -4670,7 +4678,9 @@
           label.append(title, date);
           button.append(label);
           button.addEventListener('click', () => openMainPage('sermons/' + note.id));
-          return button;
+          return swipeablePassageRow(button, 'Delete ' + title.textContent, () => {
+            confirmEntryDeletion('Delete sermon note?', title.textContent, sermonPrefix + note.id, renderSermons);
+          });
         }));
         if (!items.length) sermonList.textContent = 'Tap + to start a sermon note.';
       } catch {
@@ -4849,7 +4859,7 @@
       if (sermonPassageDialog.open) sermonPassageDialog.close();
       if (sermonTitleDialog.open) sermonTitleDialog.close();
       if (studySave.open) studySave.close();
-      if (deleteStudy.open) deleteStudy.close();
+      if (deleteEntryDialog.open) deleteEntryDialog.close();
       if (studyChoices.open) studyChoices.close();
       if (studyRenameDialog.open) studyRenameDialog.close();
       if (linkDialog.open) linkDialog.close();

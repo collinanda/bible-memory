@@ -462,6 +462,7 @@
       position: absolute;
       z-index: 2;
       display: flex;
+      max-width: 100%;
       gap: 0.125rem;
       padding: 0.2rem;
       border: 1px solid var(--border-control);
@@ -472,6 +473,50 @@
     .selection-actions[hidden], .selection-status:empty { display: none; }
     .selection-actions .tab { min-width: 44px; }
     .selection-actions .tab:disabled { opacity: 0.5; }
+
+    #compare-passage {
+      width: min(25rem, calc(100% - 2rem));
+      max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 2rem);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    #compare-passage .compare-heading {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.65rem;
+    }
+    #compare-passage h2 { flex: 1; min-width: 0; margin: 0; }
+    #compare-passage .compare-close {
+      flex: 0 0 44px;
+      height: 44px;
+      background: transparent;
+    }
+    .compare-versions { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.7rem; }
+    #compare-passage .compare-versions button {
+      min-width: 44px;
+      padding: 0.35rem 0.65rem;
+      background: var(--surface);
+      border: 1px solid var(--border-control);
+    }
+    #compare-passage .compare-versions [aria-pressed="true"] {
+      background: var(--surface-active);
+      border-color: var(--accent-text, #305443);
+    }
+    #compare-retry[hidden], #compare-status:empty { display: none; }
+    #compare-status, .compare-gap {
+      color: var(--secondary-text, #606c62);
+      font-size: calc(var(--app-font-unit) * 0.9);
+    }
+    #compare-text {
+      font: var(--passage-weight, 400) var(--passage-size, 1.25rem)/1.55 Georgia, serif;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+    #compare-text p { margin: 0 0 0.45em; }
+    #compare-text sup { font-size: 0.65em; line-height: 0; margin-inline-end: 0.24em; }
+    #compare-text .esv-attribution { margin-top: 0.75rem; }
+    body:has(#compare-passage[open]) #passage { visibility: hidden; }
     #clear-selection { color: var(--danger-text, #a23c39); }
     .selection-actions svg { width: 21px; height: 21px; }
 
@@ -532,7 +577,7 @@
     #selection-end::after { top: 11px; }
 
 
-    .selection-action-row { display: flex; gap: 0.125rem; }
+    .selection-action-row { display: flex; flex-wrap: wrap; gap: 0.125rem; }
     .selection-action-row[hidden], .memorize-form[hidden], .memorize-form label[hidden] { display: none; }
     .selection-actions.is-saving {
       width: min(15rem, 100%);
@@ -1564,6 +1609,11 @@
           <button class="tab" type="button" id="open-notes" aria-label="Open study notes" hidden>
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M4 3h16v13l-5 5H4Z M15 21v-5h5 M8 8h8 M8 12h6"/></svg>
           </button>
+          <button class="tab" id="compare-selection" type="button" aria-label="Compare versions" aria-haspopup="dialog" aria-controls="compare-passage">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 8h17m-4-4 4 4-4 4M21 16H4m4-4-4 4 4 4"/>
+            </svg>
+          </button>
           <button class="tab" id="copy-selection" type="button" aria-label="Copy selected passage"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
           <button class="tab" id="share-selection" type="button" aria-label="Share selected passage"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></button>
           <button class="tab" id="clear-selection" type="button" aria-label="Clear selected verses">
@@ -1673,6 +1723,21 @@
     <span id="practice-encouragement-message" role="status"></span>
     <button type="button" class="memorize-save" id="practice-next">Next round</button>
   </section>
+
+  <dialog class="folder-dialog" id="compare-passage" aria-labelledby="compare-reference">
+    <div class="compare-heading">
+      <h2 id="compare-reference"></h2>
+      <button class="tab compare-close" type="button" aria-label="Close comparison" autofocus>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <path d="m6 6 12 12M18 6 6 18"/>
+        </svg>
+      </button>
+    </div>
+    <div class="compare-versions" role="group" aria-label="Bible version"></div>
+    <div id="compare-text"></div>
+    <p id="compare-status" role="status"></p>
+    <button id="compare-retry" type="button" hidden>Retry</button>
+  </dialog>
 
   <dialog class="folder-dialog" id="folder-dialog" aria-labelledby="folder-dialog-title">
     <h2 id="folder-dialog-title"></h2>
@@ -2053,6 +2118,7 @@
       // The reader remains usable when browser storage is unavailable.
     }
     let esvRequest;
+    let readerEsvVerses;
     let requestedEsvVerse = 1;
     const selectionHighlight = document.querySelector('#selection-highlight');
     const selectionActions = document.querySelector('#selection-actions');
@@ -5074,6 +5140,7 @@
       if (studySave.open) studySave.close();
       if (deleteEntryDialog.open) deleteEntryDialog.close();
       if (studyChoices.open) studyChoices.close();
+      if (compareDialog.open) compareDialog.close();
       if (studyRenameDialog.open) studyRenameDialog.close();
       if (linkDialog.open) linkDialog.close();
       for (const tab of [readTab, memorizeTab, studyTab, sermonsTab, settingsTab]) {
@@ -5105,6 +5172,170 @@
       }
       showMainPage(page);
     }
+
+    const compareDialog = document.querySelector('#compare-passage');
+    const compareTrigger = document.querySelector('#compare-selection');
+    const compareReference = document.querySelector('#compare-reference');
+    const compareVersions = compareDialog.querySelector('.compare-versions');
+    const compareText = document.querySelector('#compare-text');
+    const compareStatus = document.querySelector('#compare-status');
+    const compareRetry = document.querySelector('#compare-retry');
+
+    // Each version loads numbered verses for the same selection and can supply its own attribution.
+    const comparisonVersions = new Map([
+      ['KJV', { load: loadKjvComparison }],
+      ['ESV', { load: loadEsvComparison, attribution: renderEsvAttribution }],
+    ]);
+
+    let comparison;
+
+    async function loadKjvComparison({ bookId, chapterNumber, numbers }) {
+      const book = await fetchBook(bookId);
+      const chosen = new Set(numbers);
+      const verses = (book[chapterNumber - 1] ?? []).filter(Array.isArray).flat()
+        .filter(([number]) => chosen.has(Number(number)));
+      return { verses: new Map(verses.map(([number, text]) => [Number(number), text])) };
+    }
+
+    async function loadEsvComparison({ bookId, chapterReference, numbers, sourceEsv, controller }) {
+      if (sourceEsv) return sourceEsv;
+      const limit = esvSectionBooks.has(bookId) ? esvSectionSize : 500;
+      if (numbers.length > limit) {
+        throw new RangeError('Select up to ' + limit + ' verses to compare in the ESV.');
+      }
+
+      const first = numbers[0];
+      const last = numbers.at(-1);
+      const ranges = last - first + 1 > limit ? verseRanges(numbers) : [[first, last]];
+      const chosen = new Set(numbers);
+      const verses = new Map();
+      let notice;
+      for (const [start, end] of ranges) {
+        const reference = esvVerseReference(chapterReference, start, end);
+        const response = await requestEsvPassage(reference, controller.signal);
+        const parsed = splitEsvPassage(response.text);
+        notice ??= parsed.notice;
+        for (let index = 1; index < parsed.parts.length; index += 2) {
+          const marker = parsed.parts[index].match(/^\[(\d{1,3})\]/);
+          if (!marker) continue;
+          const number = Number(marker[1]);
+          if (chosen.has(number)) appendEsvVerseText(verses, number, parsed.parts[index + 1]);
+        }
+      }
+      return { verses, notice };
+    }
+
+    function openComparison() {
+      if (!selectedVerses.size) return;
+      const currentVersion = readingEsv ? 'ESV' : 'KJV';
+      const bookId = book.value;
+      const chapterNumber = Number(chapter.value);
+      const chapterReference = books.get(bookId).name + ' ' + chapterNumber;
+      const numbers = [...selectedVerses].sort((a, b) => a - b);
+      comparison?.controller.abort();
+      comparison = {
+        bookId, chapterNumber, chapterReference, numbers,
+        sourceEsv: readingEsv ? readerEsvVerses : null,
+        controller: new AbortController(), requests: new Map(),
+      };
+      compareReference.textContent = chapterReference + ':' + formatVerseRanges(verseRanges(numbers));
+      compareVersions.replaceChildren(...Array.from(comparisonVersions.keys(), version => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.version = version;
+        button.textContent = version;
+        button.setAttribute('aria-pressed', 'false');
+        button.addEventListener('click', () => {
+          if (comparison?.version !== version) void showComparisonVersion(version);
+        });
+        return button;
+      }));
+      compareDialog.showModal();
+      const alternate = [...comparisonVersions.keys()].find(version => version !== currentVersion);
+      void showComparisonVersion(alternate ?? currentVersion);
+    }
+
+    async function showComparisonVersion(version) {
+      const session = comparison;
+      const provider = comparisonVersions.get(version);
+      if (!session || !provider) return;
+      session.version = version;
+      for (const button of compareVersions.children) {
+        button.setAttribute('aria-pressed', String(button.dataset.version === version));
+      }
+      compareText.replaceChildren();
+      compareText.setAttribute('aria-busy', 'true');
+      compareDialog.scrollTop = 0;
+      compareStatus.textContent = 'Loading ' + version + '…';
+      compareRetry.hidden = true;
+
+      let pending = session.requests.get(version);
+      if (!pending) {
+        pending = provider.load(session);
+        session.requests.set(version, pending);
+      }
+      try {
+        const { verses, notice } = await pending;
+        if (comparison !== session || !compareDialog.open || session.version !== version) return;
+        renderComparison(session.numbers, verses, provider.attribution?.(notice), version);
+      } catch (error) {
+        if (session.requests.get(version) === pending) session.requests.delete(version);
+        if (comparison !== session || !compareDialog.open || session.version !== version) return;
+        compareStatus.textContent = error.message || 'This version couldn’t load.';
+        compareRetry.hidden = error instanceof RangeError;
+      } finally {
+        if (comparison === session && compareDialog.open && session.version === version) {
+          compareText.removeAttribute('aria-busy');
+        }
+      }
+    }
+
+    function renderComparison(numbers, verses, attribution, version) {
+      const lines = document.createDocumentFragment();
+      let previousNumber;
+      const missing = [];
+      for (const number of numbers) {
+        if (!verses.has(number)) {
+          missing.push(number);
+          continue;
+        }
+        if (previousNumber !== undefined && number > previousNumber + 1) {
+          const gap = document.createElement('p');
+          gap.className = 'compare-gap';
+          gap.textContent = '…';
+          lines.append(gap);
+        }
+        const line = document.createElement('p');
+        const label = document.createElement('sup');
+        label.textContent = number + ' ';
+        line.append(label, verses.get(number).trimEnd());
+        lines.append(line);
+        previousNumber = number;
+      }
+      if (previousNumber !== undefined && attribution) lines.append(attribution);
+      compareText.replaceChildren(lines);
+      compareStatus.textContent = missing.length
+        ? (missing.length === 1 ? 'Verse ' : 'Verses ') + formatVerseRanges(verseRanges(missing)) + ' unavailable in ' + version + '.'
+        : '';
+    }
+
+    compareTrigger.addEventListener('click', openComparison);
+    compareDialog.querySelector('.compare-close').addEventListener('click', () => compareDialog.close());
+    compareRetry.addEventListener('click', () => {
+      const version = comparison?.version;
+      if (!version) return;
+      compareVersions.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+      void showComparisonVersion(version);
+    });
+    compareDialog.addEventListener('close', () => {
+      if (compareDialog.open) return;
+      comparison?.controller.abort();
+      comparison = null;
+      compareText.replaceChildren();
+      compareText.removeAttribute('aria-busy');
+      compareStatus.textContent = '';
+      compareRetry.hidden = true;
+    });
 
     function exportSelection() {
       const ranges = selectionRanges();
@@ -5288,6 +5519,8 @@
     }
 
     function resetVerseSelection() {
+      if (compareDialog.open) compareDialog.close();
+      readerEsvVerses = null;
       stopHandleDrag();
       selectedVerses.clear();
       renderedVerses = [];
@@ -5607,6 +5840,10 @@
       return { parts, notice: endNotice?.[1] ?? 'ESV' };
     }
 
+    function appendEsvVerseText(verses, number, text) {
+      verses.set(number, (verses.get(number) ?? '') + text);
+    }
+
     async function renderEsvChapter(selected, chapterNumber, firstVerse, request) {
       const total = esvSectionBooks.get(selected.id)?.[chapterNumber - 1];
       const first = total ? Math.min(total, firstVerse) : 1;
@@ -5622,6 +5859,7 @@
       const paragraph = document.createElement('p');
       paragraph.className = 'esv-reading';
       const numbers = [];
+      const verses = new Map();
       const { parts, notice } = splitEsvPassage(data.text);
       paragraph.append(parts[0]);
       for (let index = 1; index < parts.length; index += 2) {
@@ -5637,6 +5875,7 @@
           continue;
         }
         const number = Number(marker[1]);
+        appendEsvVerseText(verses, number, text);
         if (numbers.includes(number)) {
           const label = document.createElement('sup');
           label.textContent = number;
@@ -5650,6 +5889,7 @@
 
       const placeholder = new Option('—', '', true, true);
       placeholder.disabled = true;
+      readerEsvVerses = { verses, notice };
       verse.replaceChildren(placeholder, ...numbers.map(number => new Option(number, number)));
       verse.disabled = verseToggle.disabled = !numbers.length;
       passage.replaceChildren(selectionHighlight, paragraph, selectionStart, selectionEnd,

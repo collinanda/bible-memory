@@ -425,7 +425,7 @@
       overflow-y: auto;
     }
     body:has(#reader-page:not([hidden]) .selection-actions.is-saving) .tabs,
-    body:has(#study-page:not([hidden]) #study-notes:focus) .tabs {
+    body:has(#study-page:not([hidden]) .notes-content:focus) .tabs {
       visibility: hidden;
     }
     .reader:has(.selection-actions.is-saving) {
@@ -1103,7 +1103,7 @@
     #copy-notes { flex: 0 0 44px; }
     #copy-notes svg { width: 20px; }
     .notes-panel { background: #fffdf8; border: 1px solid #ddd9ce; border-radius: 0.75rem; }
-    #notes-tools {
+    .notes-tools {
       display: flex;
       overflow-x: auto;
       position: sticky;
@@ -1112,7 +1112,7 @@
       background: #faf8f1;
       border-bottom: 1px solid #ddd9ce;
     }
-    #notes-tools button {
+    .notes-tools button {
       display: grid;
       place-items: center;
       flex: 1 0 36px;
@@ -1122,9 +1122,9 @@
       border: 0;
       color: inherit;
     }
-    #notes-tools [data-block="blockquote"] { font: calc(var(--app-font-unit) * 1.8) Georgia, serif; padding-top: 0.4rem; }
-    #notes-tools button:active { background: #e2e9df; }
-    #study-notes {
+    .notes-tools [data-block="blockquote"] { font: calc(var(--app-font-unit) * 1.8) Georgia, serif; padding-top: 0.4rem; }
+    .notes-tools button:active { background: #e2e9df; }
+    .notes-content {
       min-height: 36dvh;
       padding: 0.85rem;
       line-height: 1.55;
@@ -1132,13 +1132,13 @@
       outline: none;
       scroll-margin-block: 4rem 7rem;
     }
-    #study-notes:empty::before { content: 'Write your notes…'; color: #747b73; pointer-events: none; }
-    #study-notes blockquote { margin: 0.5rem 0; border-left: 3px solid #9ba991; padding-left: 0.8rem; }
-    #study-notes a { color: #305443; text-decoration: underline; }
-    #study-notes :is(h1,h2,h3) { margin: 0.5rem 0; font-family: Georgia, serif; }
-    #study-notes h1 { font-size: calc(var(--app-font-unit) * 1.5); }
-    #study-notes h2 { font-size: calc(var(--app-font-unit) * 1.3); }
-    #study-notes h3 { font-size: calc(var(--app-font-unit) * 1.1); }
+    .notes-content:empty::before { content: 'Write your notes…'; color: #747b73; pointer-events: none; }
+    .notes-content blockquote { margin: 0.5rem 0; border-left: 3px solid #9ba991; padding-left: 0.8rem; }
+    .notes-content a { color: #305443; text-decoration: underline; }
+    .notes-content :is(h1,h2,h3) { margin: 0.5rem 0; font-family: Georgia, serif; }
+    .notes-content h1 { font-size: calc(var(--app-font-unit) * 1.5); }
+    .notes-content h2 { font-size: calc(var(--app-font-unit) * 1.3); }
+    .notes-content h3 { font-size: calc(var(--app-font-unit) * 1.1); }
 
     #study-visibility[hidden],
     #study-visibility[aria-pressed="true"] .eye-closed,
@@ -1162,12 +1162,16 @@
     #sermon-list button span { overflow-wrap:anywhere; }
     #sermon-list small, #sermon-date { display:block; color:#606c62; }
     #sermon-editor label { display:grid; gap:0.35rem; margin-bottom:0.8rem; }
-    #sermon-editor input, #sermon-editor textarea {
+    #sermon-editor input {
       width:100%; padding:0.65rem; border:1px solid #cfcbbe; border-radius:0.55rem;
       background:#fffdf8; color:inherit; font:inherit;
     }
-    #sermon-editor textarea { min-height:32dvh; resize:vertical; line-height:1.55; }
-    body:has(#sermon-editor :is(input, textarea):focus) .tabs { visibility:hidden; }
+    #sermon-notes { white-space:pre-wrap; }
+    #sermon-passages { list-style:none; margin:0 0 0.5rem; padding:0; }
+    #sermon-passages li { display:flex; align-items:center; justify-content:space-between; gap:0.5rem; }
+    #sermon-passages .remove-reference { color:#aa514d; flex:0 0 44px; }
+    #sermon-add-passage { width:auto; padding:0.45rem 0.65rem; }
+    body:has(#sermon-editor :is(input, .notes-content):focus) .tabs { visibility:hidden; }
 
     .tabs {
       --tab-inset: 0.25rem;
@@ -1585,19 +1589,8 @@
         </button>
       </div>
       <div class="notes-panel">
-        <div id="notes-tools" role="group" aria-label="Format notes">
-          <button aria-label="Bold" data-command="bold"><b>B</b></button>
-          <button aria-label="Italic" data-command="italic"><i>I</i></button>
-          <button aria-label="Underline" data-command="underline"><u>U</u></button>
-          <button aria-label="Block quote" data-block="blockquote">“</button>
-          <button aria-label="Add link" id="notes-link">
-            <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7 .5l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.5l-4 4a5 5 0 0 0 7 7l2-2"/></svg>
-          </button>
-          <button data-block="h1">H1</button>
-          <button data-block="h2">H2</button>
-          <button data-block="h3">H3</button>
-        </div>
-        <div id="study-notes" contenteditable="true" role="textbox" aria-label="Study notes" aria-multiline="true"></div>
+        <div class="notes-tools" role="group" aria-label="Format notes"></div>
+        <div class="notes-content" id="study-notes" contenteditable="true" role="textbox" aria-label="Study notes" aria-multiline="true"></div>
       </div>
     </section>
   </main>
@@ -1615,6 +1608,19 @@
       </div>
     </form>
   </dialog>
+
+  <template id="notes-toolbar">
+    <button type="button" aria-label="Bold" data-command="bold"><b>B</b></button>
+    <button type="button" aria-label="Italic" data-command="italic"><i>I</i></button>
+    <button type="button" aria-label="Underline" data-command="underline"><u>U</u></button>
+    <button type="button" aria-label="Block quote" data-block="blockquote">“</button>
+    <button type="button" aria-label="Add link">
+      <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7 .5l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.5l-4 4a5 5 0 0 0 7 7l2-2"/></svg>
+    </button>
+    <button type="button" data-block="h1">H1</button>
+    <button type="button" data-block="h2">H2</button>
+    <button type="button" data-block="h3">H3</button>
+  </template>
 
   <dialog class="folder-dialog" id="link-dialog" aria-label="Add link">
     <form id="link-form">
@@ -1654,12 +1660,30 @@
       <label>Title
         <input id="sermon-title" type="text" maxlength="100" autocomplete="off" placeholder="Optional">
       </label>
-      <label>Notes
-        <textarea id="sermon-notes"></textarea>
-      </label>
-      <p id="sermon-save-status" role="status"></p>
+      <section aria-labelledby="sermon-passages-heading">
+        <h2 id="sermon-passages-heading">Related passages</h2>
+        <ul id="sermon-passages"></ul>
+        <button type="button" class="memorize-save" id="sermon-add-passage">+ Add passage</button>
+      </section>
+      <div class="notes-heading">
+        <h2>Notes</h2>
+        <span id="sermon-save-status" role="status"></span>
+      </div>
+      <div class="notes-panel">
+        <div class="notes-tools" role="group" aria-label="Format notes"></div>
+        <div class="notes-content" id="sermon-notes" contenteditable="true" role="textbox" aria-label="Sermon notes" aria-multiline="true"></div>
+      </div>
     </section>
   </main>
+
+  <dialog class="folder-dialog" id="sermon-passage-dialog" aria-labelledby="sermon-passage-heading">
+    <h2 id="sermon-passage-heading">Add related passage</h2>
+    <div id="sermon-reference-fields"></div>
+    <p class="folder-dialog-status" role="alert" id="sermon-reference-error"></p>
+    <div class="folder-dialog-actions">
+      <button type="button" id="sermon-passage-cancel">Cancel</button>
+    </div>
+  </dialog>
 
   <main class="reader memorize-page" id="settings-page" hidden>
     <div class="main-page-header"><h1>Settings</h1></div>
@@ -3623,6 +3647,11 @@
     const draftList = document.querySelector('#draft-passages');
     const addReference = document.querySelector('#add-reference');
     const referenceBox = document.querySelector('#reference-box');
+    const studyReferenceHost = referenceBox.parentElement;
+    const sermonPassageDialog = document.querySelector('#sermon-passage-dialog');
+    const sermonReferenceError = document.querySelector('#sermon-reference-error');
+    const referenceError = () => sermonPassageDialog.open ? sermonReferenceError : studyError;
+    const referenceUsesEsv = () => sermonPassageDialog.open ? readingEsv : studyDraftEsv;
     const referenceInput = document.querySelector('#reference-input');
     let searchVersion = 0;
 
@@ -3684,7 +3713,7 @@
     const chapterRows = async () => {
       const chapter = Number(refChapter.value);
       const bookId = refBook().id;
-      const count = studyDraftEsv && esvSectionBooks.get(bookId)?.[chapter - 1];
+      const count = referenceUsesEsv() && esvSectionBooks.get(bookId)?.[chapter - 1];
       if (count) return Array.from({ length: count }, (_, index) => [index + 1]);
       const data = await fetchBook(bookId);
       return data[chapter - 1].filter(Array.isArray).flat();
@@ -3704,7 +3733,7 @@
       const version = ++searchVersion;
       const trigger = refFields[i];
       const select = document.createElement('select');
-      studyError.textContent = '';
+      referenceError().textContent = '';
       function populate(values) {
         if (i > 1 && trigger.value) select.add(new Option(i === 3 ? 'Clear end verse' : 'Whole chapter', ''));
         for (const value of values) select.add(new Option(value, value));
@@ -3713,7 +3742,8 @@
       if (!i) populate([...books.values()].map(b => b.name));
       if (i === 1) populate(Array.from({length: refBook().chapters}, (_, n) => String(n + 1)));
       // A modal makes controls outside it inert, including the shared reader picker.
-      if (!studySave.contains(searchPicker)) studySave.append(searchPicker);
+      const dialog = sermonPassageDialog.open ? sermonPassageDialog : studySave;
+      if (!dialog.contains(searchPicker)) dialog.append(searchPicker);
       openSearchPicker({
         select, trigger, label: refLabels[i], numeric: i > 0,
         placeholder: i === 3 ? 'Through verse' : i ? refLabels[i] : 'Search books',
@@ -3737,19 +3767,21 @@
       }
     }
 
-    studySave.addEventListener('close', () => {
+    function releaseReferencePicker(dialog) {
       searchVersion++;
-      if (studySave.contains(searchPicker)) {
+      if (dialog.contains(searchPicker)) {
         searchPicker.hidePopover();
         document.body.append(searchPicker);
       }
-    });
+    }
+
+    studySave.addEventListener('close', () => releaseReferencePicker(studySave));
 
     async function addDraftPassage() {
       const selected = refBook();
       if (!selected || !validChapter()) {
         refFields[selected ? 1 : 0].focus();
-        studyError.textContent = 'Choose a book and chapter.';
+        referenceError().textContent = 'Choose a book and chapter.';
         return;
       }
       const version = ++searchVersion;
@@ -3758,7 +3790,7 @@
       try {
         rows = await chapterRows();
       } catch {
-        if (version === searchVersion) studyError.textContent = 'Could not load verses. Try again.';
+        if (version === searchVersion) referenceError().textContent = 'Could not load verses. Try again.';
         return;
       }
       if (version !== searchVersion) return;
@@ -3767,13 +3799,19 @@
       const whole = !refVerse.value && !endVerse.value;
       const verses = whole ? rows : rows.filter(([n]) => n >= start && n <= end);
       if (!whole && (!verses.length || Number(verses[0][0]) !== start || Number(verses.at(-1)[0]) !== end)) {
-        studyError.textContent = end < start ? 'The last verse must come after the first.' : 'Choose verses 1–' + rows.at(-1)[0] + '.';
+        referenceError().textContent = end < start ? 'The last verse must come after the first.' : 'Choose verses 1–' + rows.at(-1)[0] + '.';
         return;
       }
       const numbers = verses.map(([number]) => Number(number));
+      if (sermonPassageDialog.open) {
+        const reference = selected.name + ' ' + chapter + (whole ? '' : ':' + start + (end === start ? '' : '–' + end));
+        const translation = referenceUsesEsv() ? 'ESV' : 'KJV';
+        addSermonPassage({ reference, translation, book: selected.id, chapter, numbers });
+        return;
+      }
       if (studyDraftEsv) {
         if (esvSectionBooks.has(selected.id) && (whole || end - start + 1 > esvSectionSize)) {
-          studyError.textContent = 'For this ESV book, choose up to ' + esvSectionSize + ' verses per passage.';
+          referenceError().textContent = 'For this ESV book, choose up to ' + esvSectionSize + ' verses per passage.';
           return;
         }
         appendReference(makeEsvStudyPassage(selected, chapter, numbers, whole));
@@ -3891,6 +3929,21 @@
       }
     }
 
+    function readerPassageLink(entry) {
+      const link = document.createElement('button');
+      link.type = 'button';
+      link.className = 'study-reference';
+      link.textContent = entry.reference.replace(/ \((?:KJV|ESV)\)$/, '');
+      link.setAttribute('aria-label', 'Read ' + link.textContent + ' in context');
+      link.addEventListener('click', () => {
+        openMainPage('read');
+        void loadSelection(Number(entry.chapter), {
+          id: entry.book, number: Number(entry.numbers[0]), translation: entry.translation,
+        });
+      });
+      return link;
+    }
+
     function renderStudyPassages(item) {
       studyScrollObserver.disconnect();
       const entries = studyPassages(item);
@@ -3905,20 +3958,10 @@
       for (const [i, entry] of entries.entries()) {
         const section = document.createElement('section');
         const title = entry.reference.replace(/ \((?:KJV|ESV)\)$/, '');
-        const link = document.createElement('button');
-        link.type = 'button';
-        link.className = 'study-reference';
-        link.textContent = title;
+        const link = readerPassageLink(entry);
         const version = document.createElement('span');
         version.className = 'study-version';
         version.textContent = entry.translation ?? 'KJV';
-        link.setAttribute('aria-label', 'Read ' + title + ' in context');
-        link.addEventListener('click', () => {
-          openMainPage('read');
-          void loadSelection(Number(entry.chapter), {
-            id: entry.book, number: Number(entry.numbers[0]), translation: entry.translation,
-          });
-        });
         const caption = document.createElement('div');
         caption.className = 'study-caption';
         caption.append(link, version);
@@ -4254,7 +4297,7 @@
       return null;
     }
 
-    function restoreNotes(html) {
+    function restoreNotes(editor, html) {
       const template = document.createElement('template');
       template.innerHTML = html;
       const allowed = new Set(['P','DIV','BR','H1','H2','H3','BLOCKQUOTE','A','B','I','U','STRONG','EM','SPAN']);
@@ -4271,7 +4314,7 @@
         if (fontStyle === 'italic') node.style.fontStyle = 'italic';
         if (textDecorationLine === 'underline') node.style.textDecorationLine = 'underline';
       }
-      studyNotes.replaceChildren(template.content);
+      editor.replaceChildren(template.content);
     }
 
     function normalizeStudySearch(value) {
@@ -4340,7 +4383,7 @@
         }
         document.querySelector('#study-reminder').textContent = item.reason;
         renderStudyPassages(item);
-        restoreNotes(item.notes);
+        restoreNotes(studyNotes, item.notes);
         notesStatus.textContent = '';
         currentStudy = item;
         studyIndex.hidden = true;
@@ -4361,51 +4404,55 @@
         notesStatus.textContent = 'Unsaved. Copy notes before leaving.';
       }
     }
-    studyNotes.addEventListener('input', saveNotes);
-    studyNotes.addEventListener('paste', event => {
-      event.preventDefault();
-      document.execCommand('insertText', false, event.clipboardData.getData('text/plain'));
-    });
-    studyNotes.addEventListener('drop', event => event.preventDefault());
-    studyNotes.addEventListener('click', event => {
-      const link = event.target.closest('a[href]');
-      if (!link) return;
-      event.preventDefault();
-      const url = safeStudyLink(link.href);
-      if (url) window.open(url, '_blank', 'noopener,noreferrer');
-    });
-    const notesTools = document.querySelector('#notes-tools');
-    notesTools.addEventListener('mousedown', event => event.preventDefault());
-    notesTools.addEventListener('click', event => {
-      const button = event.target.closest('button');
-      if (!button) return;
-      studyNotes.focus({ preventScroll: true });
-      const selection = window.getSelection();
-      if (!selection.rangeCount || !studyNotes.contains(selection.getRangeAt(0).commonAncestorContainer)) return;
-      const { command, block } = button.dataset;
-      if (command) document.execCommand(command);
-      else if (block) {
-        const current = selection.anchorNode;
-        const element = current.nodeType === Node.TEXT_NODE ? current.parentElement : current;
-        const active = element.closest(block);
-        document.execCommand('formatBlock', false, active && studyNotes.contains(active) ? 'p' : block);
-      } else {
-        linkRange = selection.getRangeAt(0).cloneRange();
-        linkAddress.value = 'https://';
-        linkError.textContent = '';
-        linkDialog.showModal();
-        return;
-      }
-      saveNotes();
-    });
+    function bindNotesEditor(editor, notesTools, save) {
+      notesTools.append(document.querySelector('#notes-toolbar').content.cloneNode(true));
+      editor.addEventListener('input', save);
+      editor.addEventListener('paste', event => {
+        event.preventDefault();
+        document.execCommand('insertText', false, event.clipboardData.getData('text/plain'));
+      });
+      editor.addEventListener('drop', event => event.preventDefault());
+      editor.addEventListener('click', event => {
+        const link = event.target.closest('a[href]');
+        if (!link) return;
+        event.preventDefault();
+        const url = safeStudyLink(link.href);
+        if (url) window.open(url, '_blank', 'noopener,noreferrer');
+      });
+      notesTools.addEventListener('mousedown', event => event.preventDefault());
+      notesTools.addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        editor.focus({ preventScroll: true });
+        const selection = window.getSelection();
+        if (!selection.rangeCount || !editor.contains(selection.getRangeAt(0).commonAncestorContainer)) return;
+        const { command, block } = button.dataset;
+        if (command) document.execCommand(command);
+        else if (block) {
+          const current = selection.anchorNode;
+          const element = current.nodeType === Node.TEXT_NODE ? current.parentElement : current;
+          const active = element.closest(block);
+          document.execCommand('formatBlock', false, active && editor.contains(active) ? 'p' : block);
+        } else {
+          pendingNoteLink = { editor, save, range: selection.getRangeAt(0).cloneRange() };
+          linkAddress.value = 'https://';
+          linkError.textContent = '';
+          linkDialog.showModal();
+          return;
+        }
+        save();
+      });
+    }
+
+    bindNotesEditor(studyNotes, studyDetail.querySelector('.notes-tools'), saveNotes);
 
     const linkDialog = document.querySelector('#link-dialog');
     const linkAddress = document.querySelector('#link-address');
     const linkError = document.querySelector('#link-error');
-    let linkRange = null;
+    let pendingNoteLink = null;
     document.querySelector('#link-cancel').addEventListener('click', () => linkDialog.close());
     linkDialog.addEventListener('close', () => {
-      if (!linkDialog.open) linkRange = null;
+      if (!linkDialog.open) pendingNoteLink = null;
     });
     document.querySelector('#link-form').addEventListener('submit', event => {
       event.preventDefault();
@@ -4414,10 +4461,12 @@
         linkError.textContent = 'Enter an http or https link.';
         return;
       }
-      const range = linkRange;
+      const pending = pendingNoteLink;
       linkDialog.close();
-      if (!range || !studyNotes.contains(range.commonAncestorContainer)) return;
-      studyNotes.focus({ preventScroll: true });
+      if (!pending) return;
+      const { editor, save, range } = pending;
+      if (!editor.contains(range.commonAncestorContainer)) return;
+      editor.focus({ preventScroll: true });
       const selection = window.getSelection();
       selection.removeAllRanges();
       selection.addRange(range);
@@ -4429,7 +4478,7 @@
         range.setStartAfter(link);
         range.collapse(true);
       } else document.execCommand('createLink', false, url);
-      saveNotes();
+      save();
     });
 
     document.querySelector('#copy-notes').addEventListener('click', async () => {
@@ -4461,6 +4510,7 @@
     const sermonEditor = document.querySelector('#sermon-editor');
     const sermonTitle = document.querySelector('#sermon-title');
     const sermonNotes = document.querySelector('#sermon-notes');
+    const sermonPassages = document.querySelector('#sermon-passages');
     const sermonSaveStatus = document.querySelector('#sermon-save-status');
     const sermonDate = document.querySelector('#sermon-date');
     const sermonPrefix = 'bible-memory.sermon.v1.';
@@ -4496,7 +4546,9 @@
           sermonDate.dateTime = new Date(item.created).toISOString();
           sermonDate.textContent = sermonDateFormat.format(item.created);
           sermonTitle.value = item.title;
-          sermonNotes.value = item.notes;
+          if (item.notesFormat === 'html') restoreNotes(sermonNotes, item.notes);
+          else sermonNotes.textContent = item.notes ?? '';
+          renderSermonPassages();
           sermonSaveStatus.textContent = '';
           sermonIndex.hidden = true;
           sermonEditor.hidden = false;
@@ -4526,28 +4578,85 @@
       }
     }
 
-    function saveSermon() {
-      if (!currentSermon) return;
+    function saveSermon(passages = currentSermon?.passages ?? []) {
+      if (!currentSermon) return false;
       const title = sermonTitle.value.trim();
-      const notes = sermonNotes.value;
-      if (!currentSermon.id && !title && !notes.trim()) return;
+      const hasNotes = Boolean(sermonNotes.textContent.trim());
+      if (!currentSermon.id && !title && !hasNotes && !passages.length) return false;
       try {
         const id = currentSermon.id ?? crypto.randomUUID();
-        const item = { ...currentSermon, id, title, notes };
+        const notes = hasNotes ? sermonNotes.innerHTML : '';
+        const item = { ...currentSermon, id, title, notes, notesFormat: 'html', passages };
         localStorage.setItem(sermonPrefix + id, JSON.stringify(item));
         if (!currentSermon.id) history.replaceState(null, '', '#/sermons/' + id);
         currentSermon = item;
         sermonSaveStatus.textContent = 'Saved';
+        return true;
       } catch {
         sermonSaveStatus.textContent = 'Couldn’t save this note on this device.';
+        return false;
       }
     }
+
+    function renderSermonPassages() {
+      const passages = currentSermon.passages ?? [];
+      sermonPassages.replaceChildren(...passages.map((entry, index) => {
+        const row = document.createElement('li');
+        const caption = document.createElement('div');
+        caption.className = 'study-caption';
+        const version = document.createElement('span');
+        version.className = 'study-version';
+        version.textContent = entry.translation;
+        caption.append(readerPassageLink(entry), version);
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'tab remove-reference';
+        remove.textContent = '×';
+        remove.setAttribute('aria-label', 'Remove ' + entry.reference + ' (' + entry.translation + ')');
+        remove.addEventListener('click', () => {
+          if (saveSermon(passages.filter((_, i) => i !== index))) renderSermonPassages();
+        });
+        row.append(caption, remove);
+        return row;
+      }));
+    }
+
+    function addSermonPassage(entry) {
+      if (!currentSermon) return;
+      const passages = currentSermon.passages ?? [];
+      if (passages.some(item => item.reference === entry.reference && item.translation === entry.translation)) {
+        sermonReferenceError.textContent = 'That passage is already listed.';
+        return;
+      }
+      if (!saveSermon([...passages, entry])) {
+        sermonReferenceError.textContent = 'Couldn’t save this passage on this device.';
+        return;
+      }
+      renderSermonPassages();
+      sermonPassageDialog.close();
+    }
+
+    document.querySelector('#sermon-add-passage').addEventListener('click', () => {
+      document.querySelector('#sermon-reference-fields').append(referenceBox);
+      referenceBox.hidden = false;
+      refFields.forEach((field, i) => setRefField(i, ''));
+      sermonReferenceError.textContent = '';
+      sermonPassageDialog.showModal();
+      void openRefField(0);
+    });
+    document.querySelector('#sermon-passage-cancel').addEventListener('click', () => sermonPassageDialog.close());
+    sermonPassageDialog.addEventListener('close', () => {
+      if (sermonPassageDialog.open) return;
+      releaseReferencePicker(sermonPassageDialog);
+      referenceBox.hidden = true;
+      studyReferenceHost.insertBefore(referenceBox, studyError);
+    });
 
     sermonsTab.addEventListener('click', () => openMainPage('sermons'));
     document.querySelector('#sermon-new').addEventListener('click', () => openMainPage('sermons/new'));
     document.querySelector('#sermon-back').addEventListener('click', () => openMainPage('sermons'));
-    sermonTitle.addEventListener('input', saveSermon);
-    sermonNotes.addEventListener('input', saveSermon);
+    sermonTitle.addEventListener('input', () => saveSermon());
+    bindNotesEditor(sermonNotes, sermonEditor.querySelector('.notes-tools'), () => saveSermon());
 
     function showMainPage(page, recitalKey) {
       const show = page === 'memorize';
@@ -4578,6 +4687,7 @@
         clearStudyEsv();
         currentStudy = null;
       }
+      if (sermonPassageDialog.open) sermonPassageDialog.close();
       if (studySave.open) studySave.close();
       if (deleteStudy.open) deleteStudy.close();
       if (studyChoices.open) studyChoices.close();

@@ -2481,8 +2481,9 @@
       window.scrollTo({ top: target.getClientRects()[0].top + window.scrollY - middle, behavior: 'instant' });
     }
 
-    async function jumpToVerse() {
-      const target = document.getElementById('verse-' + verse.value);
+    async function jumpToVerse(numbers = [Number(verse.value)]) {
+      const targets = numbers.map(renderedVerse).filter(Boolean);
+      const target = targets[0];
       setVerseMenu(false);
       if (verseMenuOpenedWithKeyboard) {
         target?.focus({ preventScroll: true });
@@ -2494,14 +2495,16 @@
       if (!reader.hidden && verseMenu.inert && target?.isConnected) {
         centerVerseStart(target);
 
-        for (const animation of target.getAnimations()) animation.cancel();
         const highlight = '#dce3c0';
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        target.animate([
-          { backgroundColor: highlight },
-          { backgroundColor: highlight, offset: 0.6 },
-          { backgroundColor: reducedMotion ? highlight : getComputedStyle(target).backgroundColor }
-        ], { duration: 3500, easing: 'ease-out' });
+        for (const element of targets) {
+          for (const animation of element.getAnimations()) animation.cancel();
+          element.animate([
+            { backgroundColor: highlight },
+            { backgroundColor: highlight, offset: 0.6 },
+            { backgroundColor: reducedMotion ? highlight : getComputedStyle(element).backgroundColor }
+          ], { duration: 3500, easing: 'ease-out' });
+        }
       }
     }
 
@@ -4083,7 +4086,8 @@
       link.addEventListener('click', () => {
         openMainPage('read');
         void loadSelection(Number(entry.chapter), {
-          id: entry.book, number: Number(entry.numbers[0]), translation: entry.translation,
+          id: entry.book, number: Number(entry.numbers[0]), numbers: entry.numbers.map(Number),
+          translation: entry.translation,
         });
       });
       return link;
@@ -5527,6 +5531,10 @@
         setReaderVersion(bookmark.translation === 'ESV');
         if (readingEsv && esvSectionBooks.has(bookmark.id)) {
           esvVerse = Math.floor((bookmark.number - 1) / esvSectionSize) * esvSectionSize + 1;
+          const last = Math.max(bookmark.number, ...(bookmark.numbers ?? []));
+          if (last - bookmark.number < esvSectionSize) {
+            esvVerse = Math.max(esvVerse, last - esvSectionSize + 1);
+          }
         }
       }
       requestedEsvVerse = esvVerse;
@@ -5591,7 +5599,7 @@
         if (autoScrollButton.disabled) stopAutoScroll();
         if (bookmark && !reader.hidden) {
           verse.value = String(bookmark.number);
-          await jumpToVerse();
+          await jumpToVerse(bookmark.numbers ?? [bookmark.number]);
         }
       } catch (error) {
         if (currentRequest !== requestId) return;
@@ -5622,7 +5630,7 @@
       }
       setVerseMenu(verseMenu.inert);
     });
-    verse.addEventListener('change', jumpToVerse);
+    verse.addEventListener('change', () => void jumpToVerse());
     document.addEventListener('pointerdown', event => {
       if (!verseMenu.inert && !verseMenu.contains(event.target) && !verseToggle.contains(event.target) && !(activePicker?.select === verse && searchPicker.contains(event.target))) {
         setVerseMenu(false);

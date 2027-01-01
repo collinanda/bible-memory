@@ -1527,7 +1527,7 @@
     <form id="study-form">
       <div class="study-details">
         <label>
-          <span class="study-label">Study title <span class="optional-chip">Optional</span></span>
+          <span class="study-label">Study topic <span class="optional-chip">Optional</span></span>
           <input id="study-draft-title" type="text" maxlength="80" autocomplete="off">
         </label>
         <label>
@@ -1562,14 +1562,14 @@
   <main class="reader memorize-page" id="study-page" hidden>
     <section id="study-index">
       <div class="main-page-header"><h1>Study</h1></div>
-      <input id="study-search" type="search" aria-label="Search studies by title or passage" placeholder="Search studies" hidden>
+      <input id="study-search" type="search" aria-label="Search studies by topic or passage" placeholder="Search studies" hidden>
       <div id="study-list"></div>
     </section>
     <section id="study-detail" hidden>
       <header class="collection-header">
         <button class="tab" id="study-back" type="button" aria-label="Back to Study">‹</button>
         <h1 id="study-title"></h1>
-        <button class="tab" id="study-rename" type="button" aria-label="Rename study">
+        <button class="tab" id="study-rename" type="button" aria-label="Edit study topic">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m14 5 5 5M5 19l4.3-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L5 19Z"/></svg>
         </button>
       </header>
@@ -1602,9 +1602,9 @@
   </main>
 
   <dialog class="folder-dialog" id="study-rename-dialog" aria-labelledby="study-rename-heading">
-    <h2 id="study-rename-heading">Study title</h2>
+    <h2 id="study-rename-heading">Study topic</h2>
     <form>
-      <label>Title
+      <label>Topic
         <input type="text" maxlength="80" autocomplete="off" placeholder="Optional">
       </label>
       <p class="folder-dialog-status" role="alert"></p>
@@ -4316,7 +4316,7 @@
       try {
         localStorage.setItem(studyPrefix + item.id, JSON.stringify(item));
       } catch {
-        studyRenameError.textContent = 'Couldn’t save the title. Try again.';
+        studyRenameError.textContent = 'Couldn’t save the topic. Try again.';
         return;
       }
       currentStudy = item;

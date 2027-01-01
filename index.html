@@ -1158,7 +1158,7 @@
     .draft-passage-list li, #reference-box:not([hidden]) { display:flex; align-items:center; }
     .draft-passage-list li { font:calc(var(--app-font-unit) * 1.1) Georgia,serif; overflow-wrap:anywhere; }
     .draft-passage-list li + li { border-top:1px solid var(--border-subtle); }
-    .draft-passage-list button, #add-reference, #confirm-reference { flex:none; width:40px; padding:0; background:transparent; }
+    .draft-passage-list button, #add-reference { flex:none; width:40px; padding:0; background:transparent; }
     .draft-passage-list .remove-reference { margin-left:auto; font:calc(var(--app-font-unit) * 1.2) system-ui; color:var(--danger-text, #aa514d); }
     .study-details {
       margin-bottom: 0.6rem;
@@ -1171,7 +1171,11 @@
     #add-reference { display:grid; place-items:center; background:transparent; color:var(--accent-text, #305443); }
     #add-reference svg { width:22px; height:22px; }
     #add-reference[aria-expanded=true] svg { transform:rotate(45deg); border:none; width:22px; height:22px; color:var(--secondary-text, #69746b); }
-    #reference-box { margin-top:0.4rem; }
+    #reference-box { margin-top:0.4rem; flex-wrap:wrap; gap:0.35rem; }
+    #reference-box #add-next-reference {
+      flex:0 0 100%; padding-inline:0; background:transparent; text-align:start;
+      color:var(--accent-text, #305443);
+    }
     .reference-fields { display:flex; align-items:center; min-width:0; margin:0; padding:0 0.125rem; }
     #end-verse:disabled { display:none; }
     #end-verse[value=""] {
@@ -1184,8 +1188,6 @@
     }
     #end-verse:not([value=""])::before { content:"–"; margin-right:0.3rem; }
     .reference-fields button:not(#reference-input) { width:auto; min-width:1.9rem; padding:0 0.14rem; }
-    #confirm-reference { color:var(--accent-text, #305443); display:grid; place-items:center; }
-    #confirm-reference svg { width:22px; height:22px; }
     .reference-fields button { background:transparent; padding:0; min-height:36px; width:2.25rem; flex:none; font:inherit; }
     .reference-fields button[aria-expanded=true] { background:var(--surface-focus, #eeece2); }
     .reference-fields button:disabled { opacity:0.58; }
@@ -1811,9 +1813,7 @@
           <button type="button" id="ref-verse">V</button>
           <button type="button" id="end-verse">Add range</button>
         </div>
-        <button type="button" id="confirm-reference" aria-label="Confirm passage">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
+        <button type="button" id="add-next-reference">Add another passage</button>
       </div>
       <p class="folder-dialog-status" role="alert" id="study-error"></p>
       <div class="folder-dialog-actions">
@@ -1972,7 +1972,7 @@
     <p class="folder-dialog-status" role="alert" id="sermon-reference-error"></p>
     <div class="folder-dialog-actions">
       <button type="button" id="sermon-passage-cancel">Cancel</button>
-      <button type="button" id="sermon-passage-save" disabled>Save passages</button>
+      <button type="button" id="sermon-passage-save">Save passages</button>
     </div>
   </dialog>
 
@@ -4053,6 +4053,7 @@
     const draftList = document.querySelector('#draft-passages');
     const addReference = document.querySelector('#add-reference');
     const referenceBox = document.querySelector('#reference-box');
+    const addNextReference = document.querySelector('#add-next-reference');
     const studyReferenceHost = referenceBox.parentElement;
     const sermonPassageDialog = document.querySelector('#sermon-passage-dialog');
     const sermonReferenceError = document.querySelector('#sermon-reference-error');
@@ -4085,7 +4086,7 @@
     }
 
     function placeReferenceAction() {
-      if (!referenceBox.hidden) referenceBox.append(addReference);
+      if (!referenceBox.hidden) referenceBox.insertBefore(addReference, addNextReference);
       else if (draftList.lastElementChild) draftList.lastElementChild.lastElementChild.before(addReference);
       else draftList.after(addReference);
     }
@@ -4094,7 +4095,7 @@
       searchVersion++;
       referenceBox.hidden = !open;
       addReference.setAttribute('aria-expanded', String(open));
-      addReference.setAttribute('aria-label', open ? 'Discard unconfirmed passage' : 'Add passage');
+      addReference.setAttribute('aria-label', open ? 'Discard current passage' : 'Add passage');
       refFields.forEach((field, i) => setRefField(i, ''));
       if (activePicker && referenceBox.contains(activePicker.trigger)) searchPicker.hidePopover();
       studyError.textContent = '';
@@ -4110,6 +4111,7 @@
       draftPassages.push(item);
       renderDraft();
       toggleReferenceSearch(false);
+      return true;
     }
 
     const refFields = [...referenceBox.querySelectorAll('.reference-fields button')];
@@ -4131,9 +4133,10 @@
     function setRefField(i, value) {
       const field = refFields[i];
       field.value = value;
-      (field.querySelector('span') || field).textContent = value || refHints[i];
-      field.setAttribute('aria-label', refLabels[i] + (value ? ', ' + value : ''));
-      field.disabled = i > 0 && !refFields[i - 1].value;
+      const display = value === 'whole' ? 'Whole chapter' : value;
+      (field.querySelector('span') || field).textContent = display || refHints[i];
+      field.setAttribute('aria-label', refLabels[i] + (display ? ', ' + display : ''));
+      field.disabled = i > 0 && (!refFields[i - 1].value || refFields[i - 1].value === 'whole');
     }
 
     async function openRefField(i) {
@@ -4142,7 +4145,8 @@
       const select = document.createElement('select');
       referenceError().textContent = '';
       function populate(values) {
-        if (i > 1 && trigger.value) select.add(new Option(i === 3 ? 'Clear end verse' : 'Whole chapter', ''));
+        if (i === 2) select.add(new Option('Whole chapter', 'whole'));
+        if (i === 3 && trigger.value) select.add(new Option('Clear end verse', ''));
         for (const value of values) select.add(new Option(value, value));
         select.value = trigger.value;
       }
@@ -4191,6 +4195,12 @@
         referenceError().textContent = 'Choose a book and chapter.';
         return;
       }
+      if (!refVerse.value) {
+        refVerse.focus();
+        referenceError().textContent = 'Choose a verse or Whole chapter.';
+        return;
+      }
+      const dialog = sermonPassageDialog.open ? sermonPassageDialog : studySave;
       const version = ++searchVersion;
       const chapter = Number(refChapter.value);
       let rows;
@@ -4200,10 +4210,10 @@
         if (version === searchVersion) referenceError().textContent = 'Could not load verses. Try again.';
         return;
       }
-      if (version !== searchVersion) return;
+      if (version !== searchVersion || !dialog.open) return;
+      const whole = refVerse.value === 'whole';
       const start = Number(refVerse.value);
       const end = endVerse.value ? Number(endVerse.value) : start;
-      const whole = !refVerse.value && !endVerse.value;
       const verses = whole ? rows : rows.filter(([n]) => n >= start && n <= end);
       if (!whole && (!verses.length || Number(verses[0][0]) !== start || Number(verses.at(-1)[0]) !== end)) {
         referenceError().textContent = end < start ? 'The last verse must come after the first.' : 'Choose verses 1–' + rows.at(-1)[0] + '.';
@@ -4213,19 +4223,17 @@
       if (sermonPassageDialog.open) {
         const reference = selected.name + ' ' + chapter + (whole ? '' : ':' + start + (end === start ? '' : '–' + end));
         const translation = referenceUsesEsv() ? 'ESV' : 'KJV';
-        addSermonPassage({ reference, translation, book: selected.id, chapter, numbers });
-        return;
+        return addSermonPassage({ reference, translation, book: selected.id, chapter, numbers });
       }
       if (studyDraftEsv) {
         if (esvSectionBooks.has(selected.id) && (whole || end - start + 1 > esvSectionSize)) {
           referenceError().textContent = 'For this ESV book, choose up to ' + esvSectionSize + ' verses per passage.';
           return;
         }
-        appendReference(makeEsvStudyPassage(selected, chapter, numbers, whole));
-        return;
+        return appendReference(makeEsvStudyPassage(selected, chapter, numbers, whole));
       }
       const range = whole ? '' : ':' + start + (end === start ? '' : '–' + end);
-      appendReference({
+      return appendReference({
         reference: selected.name + ' ' + chapter + range + ' (KJV)', book: selected.id, chapter,
         numbers,
         text: verses.map(([number, text]) => number + ' ' + text).join('\n')
@@ -4233,7 +4241,11 @@
     }
 
     addReference.addEventListener('click', () => toggleReferenceSearch(referenceBox.hidden));
-    document.querySelector('#confirm-reference').addEventListener('click', addDraftPassage);
+    addNextReference.addEventListener('click', async () => {
+      if (!await addDraftPassage()) return;
+      if (sermonPassageDialog.open) void openRefField(0);
+      else if (studySave.open) toggleReferenceSearch(true);
+    });
     refFields.forEach((field, i) => {
       field.setAttribute('aria-controls', searchPicker.id);
       field.setAttribute('aria-expanded', 'false');
@@ -4659,15 +4671,12 @@
       studySave.focus({ preventScroll: true });
     });
     document.querySelector('#study-cancel').addEventListener('click', () => studySave.close());
-    document.querySelector('#study-form').addEventListener('submit', event => {
+    document.querySelector('#study-form').addEventListener('submit', async event => {
       event.preventDefault();
       if (!selectedVerses.size) return;
+      if (!referenceBox.hidden && referenceInput.value && !await addDraftPassage()) return;
       if (!draftPassages.length) {
-        studyError.textContent = 'Confirm at least one passage before saving.';
-        return;
-      }
-      if (!referenceBox.hidden && referenceInput.value.trim()) {
-        studyError.textContent = 'Confirm or discard the new passage before saving.';
+        studyError.textContent = 'Choose at least one passage to save.';
         return;
       }
       const title = draftStudyTitle.value.trim();
@@ -5064,7 +5073,6 @@
         renderSermonDraft();
       })));
       sermonDraftList.scrollTop = sermonDraftList.scrollHeight;
-      sermonPassageSave.disabled = !sermonDraftPassages.length;
     }
 
     function addSermonPassage(entry) {
@@ -5080,6 +5088,7 @@
       sermonReferenceError.textContent = '';
       if (searchPicker.matches(':popover-open')) searchPicker.hidePopover();
       referenceInput.focus({ preventScroll: true });
+      return true;
     }
 
     document.querySelector('#sermon-add-passage').addEventListener('click', () => {
@@ -5092,10 +5101,11 @@
       sermonPassageDialog.showModal();
       void openRefField(0);
     });
-    sermonPassageSave.addEventListener('click', () => {
-      if (!currentSermon || !sermonDraftPassages.length) return;
-      if (referenceInput.value) {
-        sermonReferenceError.textContent = 'Confirm the passage before saving.';
+    sermonPassageSave.addEventListener('click', async () => {
+      if (!currentSermon) return;
+      if (referenceInput.value && !await addDraftPassage()) return;
+      if (!sermonDraftPassages.length) {
+        sermonReferenceError.textContent = 'Choose at least one passage to save.';
         return;
       }
       if (!saveSermon([...(currentSermon.passages ?? []), ...sermonDraftPassages])) {

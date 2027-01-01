@@ -2551,6 +2551,17 @@
     } catch {
       // The reader remains usable when browser storage is unavailable.
     }
+    const preferredVersionKey = 'bible-memory.preferred-version';
+    let preferredVersion = readingEsv ? 'ESV' : 'KJV';
+    function rememberVersion(version) {
+      preferredVersion = version;
+      try { localStorage.setItem(preferredVersionKey, version); } catch { /* Session only. */ }
+    }
+    try {
+      const savedPreference = localStorage.getItem(preferredVersionKey);
+      if (savedPreference === 'ESV' || savedPreference === 'KJV') preferredVersion = savedPreference;
+      else rememberVersion(preferredVersion);
+    } catch { /* Keep the initial reader version. */ }
     let esvRequest;
     let readerEsvVerses;
     let requestedEsvVerse = 1;
@@ -4348,7 +4359,10 @@
           collectionTotal.textContent = 'Memorized count unavailable';
         }
       }
-      collectionVersion.onchange = showVersion;
+      collectionVersion.onchange = () => {
+        rememberVersion(collectionVersion.value);
+        showVersion();
+      };
       let recital;
       const list = document.createElement('ul');
       const empty = document.createElement('p');
@@ -4405,7 +4419,7 @@
         rows.set(entry, { item, entry, crown, age });
       }
       memorizeCollectionList.replaceChildren(status, list, empty);
-      refreshVersions(recital ? versionOf(recital.entry) : 'ESV');
+      refreshVersions(recital ? versionOf(recital.entry) : preferredVersion);
       memorizeCollection.hidden = false;
       memorizeCollection.scrollTop = 0;
       memorizePage.inert = true;
@@ -7004,6 +7018,7 @@
       if (!books.size) return;
       stopAutoScroll();
       setReaderVersion(!readingEsv);
+      rememberVersion(readingEsv ? 'ESV' : 'KJV');
       studyVisibility.hidden = true;
       void loadSelection(Number(chapter.value) || requestedChapter);
     });

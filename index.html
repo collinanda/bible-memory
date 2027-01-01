@@ -1074,20 +1074,36 @@
     .practice-word.is-missing > span { visibility: hidden; }
 
     .practice-status { margin: 0.75rem 0 0.5rem; font-size: calc(var(--app-font-unit) * 0.95); }
+    /* Safari samples opaque fixed surfaces at each viewport edge. */
+    .celebration-edge { display: none; }
+    :root[data-celebrating] .celebration-edge {
+      display: block;
+      position: fixed;
+      z-index: 5;
+      inset-inline: 0;
+      pointer-events: none;
+    }
+    .celebration-edge-top {
+      top: 0;
+      height: max(10px, env(safe-area-inset-top));
+      background-color: var(--celebration-glow);
+    }
+    .celebration-edge-bottom {
+      bottom: 0;
+      height: max(10px, env(safe-area-inset-bottom));
+      background-color: var(--celebration-page);
+    }
+    :root[data-celebrating], :root[data-celebrating] body {
+      background-color: var(--celebration-glow);
+    }
     :root[data-celebrating] .practice-page {
-      /* Match Safari's page tint at both edges even when its bars retain the original color. */
-      background-color: var(--page-bg);
-      background-image: linear-gradient(to bottom,
-        var(--page-bg) 0.25rem,
-        var(--celebration-glow) 4rem,
-        var(--celebration-page) 78%,
-        var(--page-bg) calc(100% - 0.25rem));
-      background-size: 100% 100dvh;
-      background-repeat: no-repeat;
+      background: var(--celebration-page) linear-gradient(
+        var(--celebration-glow) max(4rem, env(safe-area-inset-top)),
+        var(--celebration-page) 78%) top / 100% 100dvh no-repeat;
       min-height: 100lvh;
       padding-bottom: max(0px, calc(100lvh - 100dvh));
     }
-    .practice-page {
+    :root {
       --practice-panel: #ebe6da;
       --celebration-page: #f4e3b9;
       --celebration-glow: #fff5dc;
@@ -1098,7 +1114,7 @@
       --celebration-leaf-light: #a0ad6a;
       --celebration-fleck: #b67c2e;
     }
-    :root[data-theme="dark"] .practice-page {
+    :root[data-theme="dark"] {
       --practice-panel: #1b1a16;
       --celebration-page: #292218;
       --celebration-glow: #554027;
@@ -1903,6 +1919,8 @@
   </style>
 </head>
 <body>
+  <div class="celebration-edge celebration-edge-top" aria-hidden="true"></div>
+  <div class="celebration-edge celebration-edge-bottom" aria-hidden="true"></div>
   <main class="reader" id="reader-page">
     <div class="selectors">
       <div class="reader-navigator">

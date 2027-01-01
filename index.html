@@ -20,11 +20,9 @@
       function applyAppearance() {
         const theme = appearance === 'system' ? (systemTheme.matches ? 'dark' : 'light') : appearance;
         document.documentElement.dataset.theme = theme;
-        const celebrating = document.documentElement.hasAttribute('data-celebrating');
-        themeColor.content = celebrating ? (theme === 'dark' ? '#554027' : '#fff5dc') : themeColors[theme];
+        themeColor.content = themeColors[theme];
       }
 
-      document.addEventListener('celebrationchange', applyAppearance);
       applyAppearance();
       systemTheme.addEventListener('change', () => {
         if (appearance === 'system') applyAppearance();
@@ -1076,22 +1074,16 @@
     .practice-word.is-missing > span { visibility: hidden; }
 
     .practice-status { margin: 0.75rem 0 0.5rem; font-size: calc(var(--app-font-unit) * 0.95); }
-    /* Keep the document behind the fixed practice panel in the same palette. */
-    :root[data-celebrating] {
-      --celebration-glow: #fff5dc;
-      --celebration-page: #f4e3b9;
-      --celebration-gradient: linear-gradient(var(--celebration-glow) max(4rem, env(safe-area-inset-top)), var(--celebration-page) 80%);
-    }
-    :root[data-celebrating][data-theme="dark"] {
-      --celebration-glow: #554027;
-      --celebration-page: #292218;
-    }
-    :root[data-celebrating],
-    :root[data-celebrating] body,
-    :root[data-celebrating] .memorize-collection {
-      background: var(--celebration-page) var(--celebration-gradient) top center / 100% 100dvh no-repeat;
-    }
     :root[data-celebrating] .practice-page {
+      /* Match Safari's page tint at both edges even when its bars retain the original color. */
+      background-color: var(--page-bg);
+      background-image: linear-gradient(to bottom,
+        var(--page-bg) 0.25rem,
+        var(--celebration-glow) 4rem,
+        var(--celebration-page) 78%,
+        var(--page-bg) calc(100% - 0.25rem));
+      background-size: 100% 100dvh;
+      background-repeat: no-repeat;
       min-height: 100lvh;
       padding-bottom: max(0px, calc(100lvh - 100dvh));
     }
@@ -4015,7 +4007,6 @@
       practicePage.style.height = '';
       practicePage.style.top = '';
       document.documentElement.setAttribute('data-celebrating', '');
-      document.dispatchEvent(new Event('celebrationchange'));
       practiceCelebration.hidden = false;
       practicePage.scrollTop = 0;
       const medal = practiceCelebration.querySelector('.practice-medallion');
@@ -4338,7 +4329,6 @@
       practiceCelebration.hidden = true;
       if (document.documentElement.hasAttribute('data-celebrating')) {
         document.documentElement.removeAttribute('data-celebrating');
-        document.dispatchEvent(new Event('celebrationchange'));
       }
       document.querySelector('#mastery-quote').textContent = '';
       document.querySelector('#mastery-source').replaceChildren();

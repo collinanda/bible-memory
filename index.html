@@ -848,6 +848,10 @@
     .folder-dialog label { display: grid; gap: 0.3rem; margin-bottom: 0.6rem; }
     .folder-dialog label[hidden] { display: none; }
     .folder-dialog input { width: 100%; padding: 0.45rem; border: 1px solid var(--border-control); border-radius: 0.4rem; font: inherit; }
+    :where(:root[data-theme="dark"]) .folder-dialog input {
+      background-color: var(--surface-raised);
+      color: inherit;
+    }
     .folder-dialog-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
     .folder-dialog button { min-height: 40px; padding: 0.3rem 0.55rem; border: 0; border-radius: 0.4rem; background: var(--surface-active); color: inherit; font: inherit; }
     .folder-dialog .negative-action, .folder-dialog-status { color: var(--danger-text, #a23c39); }

@@ -1174,26 +1174,21 @@
     #sermon-add-passage { flex:0 0 44px; color:#305443; }
     #sermon-add-passage svg { width:20px; height:20px; }
     #sermon-passages {
-      --passage-row-height: max(44px, calc(var(--app-font-unit) * 2.5 + 0.5rem));
-      --passage-row-gap: 0.25rem;
-      display:grid; grid-template-columns:repeat(2, minmax(0, 1fr));
-      grid-auto-rows:var(--passage-row-height); align-content:start;
-      gap:var(--passage-row-gap) 0.5rem;
-      max-height:calc(2 * var(--passage-row-height) + var(--passage-row-gap));
-      width:min(100%, 20rem); list-style:none; margin:0; padding:0 0 0 0.75rem;
-      overflow-y:auto; overscroll-behavior-y:contain;
-      scrollbar-width:thin; scrollbar-color:currentColor transparent;
+      --passage-row-height: max(44px, calc(var(--app-font-unit) * 1.25 + 0.5rem));
+      display:grid; grid-template-columns:repeat(2, max-content);
+      grid-auto-rows:var(--passage-row-height); align-content:start; justify-content:start;
+      column-gap:0.3rem;
+      max-height:calc(2 * var(--passage-row-height));
+      list-style:none; margin:0; padding:0 0 0 0.75rem;
+      overflow:auto; overscroll-behavior-y:contain;
+      scrollbar-width:thin; scrollbar-color:currentColor transparent; scrollbar-gutter:stable;
     }
     #sermon-passages li {
-      display:flex; align-items:center; gap:0.15rem; min-width:0; padding:0; border:0;
+      display:flex; align-items:center; justify-self:start; gap:0.15rem; width:max-content; padding:0; border:0;
     }
     #sermon-passages li::before { content:""; flex:0 0 0.25rem; height:0.25rem; margin-inline-end:0.25rem; border-radius:50%; background:#606c62; }
-    #sermon-passages .study-reference { min-width:0; }
-    #sermon-passages .study-reference span {
-      display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
-      overflow:hidden; overflow-wrap:anywhere;
-    }
-    #sermon-passages .remove-reference { color:#aa514d; flex:0 0 36px; padding:0; }
+    #sermon-passages .study-reference { font-weight:400; white-space:nowrap; overflow-wrap:normal; }
+    #sermon-passages .remove-reference { color:#aa514d; flex:0 0 32px; padding:0; }
     #sermon-passage-dialog { width:min(22rem, calc(100% - 2rem)); }
     .draft-passage-list { list-style:none; margin:0; padding:0; max-height:9rem; overflow:auto; }
     #sermon-passage-dialog .folder-dialog-actions { justify-content:flex-end; margin-top:0.75rem; }
@@ -1201,7 +1196,7 @@
     @media (pointer:coarse) {
       #sermon-passages { scrollbar-width:none; }
       #sermon-passages::-webkit-scrollbar { display:none; }
-      #sermon-passages[tabindex] { padding-inline-end:8px; }
+      #sermon-passages { padding-inline-end:8px; }
     }
     #sermon-editor > .notes-heading { margin-top:1.4rem; }
     body:has(#sermon-editor .notes-content:focus) .tabs { visibility:hidden; }
@@ -4694,9 +4689,6 @@
       sermonPassages.replaceChildren(...passages.map((entry, index) => {
         const row = document.createElement('li');
         const link = readerPassageLink(entry);
-        const reference = document.createElement('span');
-        reference.textContent = link.textContent;
-        link.replaceChildren(reference);
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.className = 'tab remove-reference';
@@ -4708,13 +4700,23 @@
         row.append(link, remove);
         return row;
       }));
-      if (passages.length > 4) sermonPassages.tabIndex = 0;
+      sermonPassageSizeObserver.disconnect();
+      sermonPassageSizeObserver.observe(sermonPassages);
+      for (const row of sermonPassages.children) sermonPassageSizeObserver.observe(row);
+      fitSermonPassages();
+    }
+
+    function fitSermonPassages() {
+      if (!sermonPassages.clientWidth) return;
+      const scrolls = sermonPassages.children.length > 4 ||
+        sermonPassages.scrollWidth > sermonPassages.clientWidth;
+      if (scrolls) sermonPassages.tabIndex = 0;
       else sermonPassages.removeAttribute('tabindex');
       syncStudyThumb(sermonPassages);
     }
 
     sermonPassages.addEventListener('scroll', () => syncStudyThumb(sermonPassages), { passive:true });
-    new ResizeObserver(() => syncStudyThumb(sermonPassages)).observe(sermonPassages);
+    const sermonPassageSizeObserver = new ResizeObserver(fitSermonPassages);
 
     const sermonDraftList = document.querySelector('#sermon-draft-passages');
     const sermonPassageSave = document.querySelector('#sermon-passage-save');

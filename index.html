@@ -1341,7 +1341,23 @@
     .mastery-crown { display: inline-flex; }
     .mastery-crown[hidden] { display: none; }
     .mastery-crown svg { width: 1.1rem; height: 1.1rem; color: var(--reward-icon); }
+    #practice-restart {
+      margin-inline-start:auto;
+      min-height:44px;
+      padding:0 .35rem;
+      font:inherit;
+      font-size:calc(var(--app-font-unit) * .88);
+      color:var(--secondary-text);
+      background:none;
+      border:0;
+      text-decoration:underline;
+      text-underline-offset:.2em;
+    }
     .practice-round {
+      position:sticky;
+      top:0;
+      z-index:1;
+      background:var(--page-bg);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -1948,6 +1964,7 @@
       <div class="practice-round">
         <p class="practice-round-label" id="practice-round-label"></p>
         <div class="practice-round-leaves" id="practice-round-leaves" aria-hidden="true"></div>
+        <button type="button" id="practice-restart" hidden>Restart round</button>
       </div>
       <button class="practice-prompt" id="practice-prompt" type="button">Type the first letter of each word</button>
       <input class="practice-input" id="practice-input" type="text" inputmode="text" autocomplete="off"
@@ -2424,6 +2441,7 @@
     const practiceRoundLabel = document.querySelector('#practice-round-label');
     const practiceRoundLeaves = document.querySelector('#practice-round-leaves');
     const practiceProgress = document.querySelector('#practice-progress');
+    const practiceRestart = document.querySelector('#practice-restart');
     const practiceRetry = document.querySelector('#practice-retry');
     const memorizeTotal = document.querySelector('#memorize-total');
     const collectionTotal = document.querySelector('#collection-total');
@@ -3522,6 +3540,7 @@
     }
 
     function finishPracticeRound() {
+      practiceRestart.hidden = true;
       const percentage = Math.floor(100 * practice.correct / practice.targets.length);
       const encouragement = percentage >= 80 ? 'Great work!' : 'Keep going!';
       let score = encouragement + ' ' + percentage + '% correct.';
@@ -3565,7 +3584,13 @@
       practice.targets = practice.words;
       practice.lastFinalWord = null;
       const final = number === finalRound;
-      const missing = final ? new Set() : new Set(missingPracticeWords(practice.words, number === 2 ? 0.3 : 0.66));
+      practiceRestart.hidden = false;
+      if (practice.maskRound !== number) {
+        practice.maskRound = number;
+        practice.mask = number === 1 || final ? new Set()
+          : new Set(missingPracticeWords(practice.words, number === 2 ? 0.3 : 0.66));
+      }
+      const missing = practice.mask;
 
       for (const word of practice.words) {
         word.element.classList.remove('is-correct', 'is-incorrect', 'is-missing');
@@ -3726,6 +3751,7 @@
     async function openPractice(entry, trigger) {
       const session = { full: fullTyping.checked, entry, trigger, words: [], targets: [], round: 1, correct: 0, index: 0, loading: true, pending: [] };
       practice = session;
+      practiceRestart.hidden = true;
       practiceTitle.textContent = entry.reference;
       renderPracticeRound(1);
       practiceProgress.hidden = true;
@@ -3798,6 +3824,7 @@
         practiceInput.blur();
         return;
       }
+      practiceRestart.hidden = false;
       scorePracticeAnswers(session.pending);
       session.pending = [];
     }
@@ -6574,6 +6601,9 @@
     document.querySelector('#practice-done').addEventListener('click', () => closePractice());
     practicePrompt.addEventListener('click', focusPracticeInput);
     practiceNext.addEventListener('click', startNextRound);
+    practiceRestart.addEventListener('click', () => {
+      if (practice && !practiceRestart.hidden) preparePracticeRound(practice.round);
+    });
     practiceRetry.addEventListener('click', () => {
       if (practice?.loadFailed) void openPractice(practice.entry, practice.trigger);
       else if (practice?.round === finalRound) preparePracticeRound(finalRound);

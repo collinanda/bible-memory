@@ -20,9 +20,11 @@
       function applyAppearance() {
         const theme = appearance === 'system' ? (systemTheme.matches ? 'dark' : 'light') : appearance;
         document.documentElement.dataset.theme = theme;
-        themeColor.content = themeColors[theme];
+        const celebrating = document.documentElement.hasAttribute('data-celebrating');
+        themeColor.content = celebrating ? (theme === 'dark' ? '#554027' : '#fff5dc') : themeColors[theme];
       }
 
+      document.addEventListener('celebrationchange', applyAppearance);
       applyAppearance();
       systemTheme.addEventListener('change', () => {
         if (appearance === 'system') applyAppearance();
@@ -1062,7 +1064,13 @@
 
     .practice-status { margin: 0.75rem 0 0.5rem; font-size: calc(var(--app-font-unit) * 0.95); }
     .practice-page:has(.practice-celebration:not([hidden])) {
-      background: radial-gradient(ellipse at 50% 17%, var(--celebration-glow), transparent 69%), var(--celebration-page);
+      background: linear-gradient(var(--celebration-glow) max(4rem, env(safe-area-inset-top)), var(--celebration-page) 80%);
+    }
+    :root[data-celebrating] { background: #fff5dc; }
+    :root[data-celebrating][data-theme="dark"] { background: #554027; }
+    :root[data-celebrating] .practice-page {
+      min-height: 100lvh;
+      padding-bottom: max(0px, calc(100lvh - 100dvh));
     }
     .practice-page {
       --practice-panel: #ebe6da;
@@ -1231,7 +1239,7 @@
         animation: crown-caption 390ms var(--crown-duration) ease-out both;
       }
       #mastery-share { animation: action-in 300ms var(--crown-duration) both; }
-      #practice-done { animation: action-in 300ms calc(var(--crown-duration) + 1.5s) both; }
+      #practice-done { animation: action-in 1200ms calc(var(--crown-duration) + 1.5s) both; }
       @keyframes action-in { from { opacity:0; visibility:hidden; } to { opacity:1; visibility:visible; } }
       .mastery-total-number span { animation: number-drop 550ms calc(var(--crown-duration) + 650ms) ease-in-out both; }
       @keyframes number-drop { from { transform:translateY(-100%); } to { transform:translateY(0); }
@@ -3374,7 +3382,7 @@
     }
 
     function sizePracticePage() {
-      if (!practice || !window.visualViewport) return;
+      if (!practice || !practiceCelebration.hidden || !window.visualViewport) return;
       practicePage.style.height = window.visualViewport.height + 'px';
       practicePage.style.top = window.visualViewport.offsetTop + 'px';
       keepPracticeWordInView();
@@ -3534,6 +3542,10 @@
       practiceMasteryEarned.textContent = added ? '+' + added.toLocaleString() + (added === 1 ? ' verse memorized' : ' verses memorized') : '';
       practiceMasteryEarned.hidden = !added;
       practiceProgress.hidden = true;
+      practicePage.style.height = '';
+      practicePage.style.top = '';
+      document.documentElement.setAttribute('data-celebrating', '');
+      document.dispatchEvent(new Event('celebrationchange'));
       practiceCelebration.hidden = false;
       practicePage.scrollTop = 0;
       const medal = practiceCelebration.querySelector('.practice-medallion');
@@ -3853,6 +3865,10 @@
       practicePage.hidden = true;
       masteryShare.hidden = true;
       practiceCelebration.hidden = true;
+      if (document.documentElement.hasAttribute('data-celebrating')) {
+        document.documentElement.removeAttribute('data-celebrating');
+        document.dispatchEvent(new Event('celebrationchange'));
+      }
       document.querySelector('#mastery-quote').textContent = '';
       document.querySelector('#mastery-source').replaceChildren();
       if (!practiceEncouragement.hidden) showPracticeEncouragement(false);

@@ -4571,7 +4571,7 @@
       function refreshVersions(preferred) {
         const versions = [...new Set(entries.map(versionOf))].sort();
         collectionVersion.replaceChildren(...versions.map(v => new Option(v, v)));
-        collectionVersion.parentElement.hidden = !versions.length;
+        collectionVersion.parentElement.hidden = versions.length < 2;
         if (versions.includes(preferred)) collectionVersion.value = preferred;
         showVersion();
       }

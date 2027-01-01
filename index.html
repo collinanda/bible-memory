@@ -1282,7 +1282,11 @@
     #study-reminder:empty { display: none; }
     .notes-heading { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.7rem; }
     .notes-heading h2 { margin: 0 auto 0 0; font: calc(var(--app-font-unit) * 1.2) Georgia, serif; }
-    #notes-status { font-size: calc(var(--app-font-unit) * 0.82); color: var(--secondary-text, #526557); }
+    .notes-save-status {
+      color: var(--secondary-text, #606c62);
+      font-size: calc(var(--app-font-unit) * 0.82);
+      font-style: italic;
+    }
     #copy-notes { flex: 0 0 44px; }
     #copy-notes svg { width: 20px; }
     .reader:not([hidden]):has(> .notes-detail:not([hidden])) {
@@ -1838,7 +1842,7 @@
       <p id="study-reminder"></p>
       <div class="notes-heading">
         <h2>Notes</h2>
-        <span id="notes-status" role="status"></span>
+        <span class="notes-save-status" id="notes-status" role="status"></span>
         <button class="tab" id="copy-notes" type="button" aria-label="Copy notes">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>
         </button>
@@ -1938,7 +1942,7 @@
       </section>
       <div class="notes-heading">
         <h2>Notes</h2>
-        <span id="sermon-save-status" role="status"></span>
+        <span class="notes-save-status" id="sermon-save-status" role="status"></span>
       </div>
       <div class="notes-panel">
         <div class="notes-tools" role="group" aria-label="Format notes"></div>

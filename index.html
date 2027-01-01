@@ -1577,7 +1577,7 @@
             </div>
           </div>
         </div>
-        <button id="reader-version" type="button" aria-label="Read in ESV" aria-pressed="false" disabled>KJV</button>
+        <button id="reader-version" type="button" aria-label="Switch to KJV (reading ESV)" aria-pressed="true" disabled>ESV</button>
       </div>
       <div class="chapter-buttons" role="group" aria-label="Chapter navigation">
         <button id="study-visibility" type="button" hidden aria-label="Study highlights" aria-pressed="true">
@@ -2118,9 +2118,9 @@
     ]);
     const readerVersionKey = 'bible-memory.reader-version';
     const readerLocationKey = 'bible-memory.reader-location';
-    let readingEsv = false;
+    let readingEsv = true;
     try {
-      readingEsv = localStorage.getItem(readerVersionKey) === 'ESV';
+      readingEsv = localStorage.getItem(readerVersionKey) !== 'KJV';
     } catch {
       // The reader remains usable when browser storage is unavailable.
     }

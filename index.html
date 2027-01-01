@@ -1225,7 +1225,16 @@
       margin-top: 0.65rem;
     }
     .practice-page:has(#practice-celebration:not([hidden])) .reader > :not(#practice-celebration) { display:none; }
-    .practice-celebration { width:100%; max-width:34rem; margin:0 auto 6rem; }
+    .practice-celebration {
+      width: 100%;
+      max-width: 34rem;
+      margin: 0 auto;
+      min-height: calc(100dvh - 7rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .practice-celebration-copy { width: 100%; margin-block: auto; }
     .practice-celebration blockquote { margin:1.1rem 0 .35rem; font:var(--app-font-unit)/1.45 Georgia,serif; overflow-wrap:anywhere; white-space:pre-line; }
     .practice-celebration cite { color:var(--celebration-ink); font-style:normal; }
     .practice-celebration .esv-notice { display:inline; margin-right:.4em; }
@@ -1239,7 +1248,7 @@
     #mastery-share[hidden] { display:none; }
     #practice-done { display:block; margin:1rem auto 0; }
     @media (prefers-reduced-motion: no-preference) {
-      .practice-celebration { --crown-duration: 2.5s; }
+      .practice-celebration { --crown-duration: 1.5s; }
       .practice-celebration:not([hidden]) .practice-medallion {
         animation: crown-settle var(--crown-duration) cubic-bezier(.2,.38,.45,1) both;
       }

@@ -2188,10 +2188,15 @@
     function renderPickerOptions(event) {
       if (!activePicker) return;
       const { select, trigger, label, choose, numeric } = activePicker;
-      const query = pickerInput.value.trim().toLocaleLowerCase();
-      const matches = Array.from(select.options).filter(option => !option.disabled && (numeric
-        ? option.value.startsWith(query)
-        : option.textContent.toLocaleLowerCase().includes(query)));
+      const search = pickerInput.value.trim();
+      const query = search.toLocaleLowerCase();
+      const searchingCollections = select === memorizeFolder && Boolean(query);
+      const matches = Array.from(select.options).filter(option => !option.disabled &&
+        !(searchingCollections && option.value === 'new') && (numeric
+          ? option.value.startsWith(query)
+          : option.textContent.toLocaleLowerCase().includes(query)));
+      const createName = searchingCollections && !matches.length ? search : '';
+      if (createName) matches.push(new Option('Create “' + createName + '”', 'new'));
       const exactNumber = numeric && matches.some(option => option.value === query);
       pickerGo.disabled = !exactNumber;
       const choices = matches.map(option => {
@@ -2211,8 +2216,10 @@
           select.value = option.value;
           syncPickerTrigger(select, trigger, label);
           searchPicker.hidePopover();
-          if (event.detail === 0) trigger.focus({ preventScroll: true });
-          if (changed) select.dispatchEvent(new Event('change', { bubbles: true }));
+          if (createName) memorizeFolderName.value = createName;
+          else if (event.detail === 0) trigger.focus({ preventScroll: true });
+          if (changed || createName) select.dispatchEvent(new Event('change', { bubbles: true }));
+          if (createName && event.detail === 0) memorizeFolderName.focus({ preventScroll: true });
         });
         return button;
       });

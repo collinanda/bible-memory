@@ -219,7 +219,6 @@
       color:var(--secondary-text, #526557);
       font:600 calc(var(--app-font-unit) * 0.75) system-ui,sans-serif;
     }
-    #reader-version:focus-visible { outline:2px solid var(--secondary-text, #526557); outline-offset:2px; }
     #passage .esv-reading { white-space:pre-wrap; overflow-wrap:anywhere; }
     .esv-section-heading {
       color: var(--secondary-text, #526557);
@@ -964,7 +963,6 @@
       text-align: left;
     }
     .picker-options button[aria-current="true"] { background: var(--surface-active); }
-    .picker-options button:focus-visible { outline-offset: -2px; }
     .picker-options p { margin: 0.5rem; color: var(--secondary-text, #636f65); }
 
 
@@ -1139,8 +1137,6 @@
     }
     #mastery-list button:is(:active, :focus-visible) {
       background: var(--surface-pressed);
-      outline: 2px solid var(--accent-text, #365543);
-      outline-offset: -3px;
     }
     #mastery-list:empty::after { grid-column: 1 / -1; content: "No verses memorized yet."; display: block; padding: 0.65rem 0; }
 
@@ -1480,7 +1476,6 @@
       min-height:44px; background:transparent; color:inherit; font:inherit;
     }
     .visibility-row select { padding:0 0.45rem; border:1px solid var(--border-control); border-radius:0.4rem; }
-    #appearance:focus-visible { outline:2px solid var(--accent-text, #305442); }
     #custom-size-edit { padding:0 0.25rem; border:0; text-decoration:underline; text-underline-offset:0.15em; }
     #passage-bold { accent-color:var(--accent-text, #305443); width:1.15rem; height:1.15rem; }
     .passage-font-sample { font-family:Georgia,serif; font-weight:var(--passage-weight,400); }
@@ -1539,7 +1534,13 @@
     }
     .tab:disabled { color: var(--secondary-text, #636f65); }
     .tab svg { width: 24px; height: 24px; }
-    :focus-visible { outline: 2px solid var(--accent-text, #305442); outline-offset: 2px; }
+    :focus-visible { outline: none; }
+    :is(button, input, select, a, [data-verse]):focus-visible,
+    #add-reference:focus-visible,
+    #appearance:focus-visible,
+    #study-search:focus-visible {
+      background-color: var(--surface-focus, #eeebe2);
+    }
     input:focus, select:focus, [contenteditable]:focus, .picker-trigger:focus {
       outline: none;
     }
@@ -4156,7 +4157,7 @@
         select, trigger, label: refLabels[i], numeric: i > 0, compactPicker: true,
         preferAbove: i === 3, focusInput: i !== 3,
         placeholder: i === 3 ? 'Through verse' : i ? refLabels[i] : 'Search books',
-        async choose(value) {
+        async choose(value, event) {
           const changed = value !== trigger.value;
           setRefField(i, value);
           if (changed) for (let j = i + 1; j < refFields.length; j++) setRefField(j, '');
@@ -4165,7 +4166,7 @@
             return;
           }
           searchPicker.hidePopover();
-          if (await addDraftPassage()) addReference.focus({ preventScroll: true });
+          if (await addDraftPassage() && event.detail === 0) addReference.focus({ preventScroll: true });
         }
       });
       if (i < 2) return;

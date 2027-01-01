@@ -768,6 +768,14 @@
 
     .picker-search input[hidden] { display: none; }
     .picker-options { overflow-y: auto; overscroll-behavior: contain; }
+    .picker-search[data-book-picker] {
+      --book-option-height: max(42px, calc(var(--app-font-unit) * 1.25 + 0.7rem));
+    }
+    .picker-search[data-book-picker] .picker-options { max-height: calc(3.5 * var(--book-option-height)); }
+    .picker-search[data-book-picker] .picker-options button {
+      min-height: var(--book-option-height);
+      line-height: 1.25;
+    }
     .picker-options button {
       display: block;
       width: 100%;
@@ -2132,8 +2140,12 @@
       const viewportWidth = viewport?.width ?? window.innerWidth;
       const availableHeight = Math.max(0, bottomEdge - topEdge);
       const gap = 4;
-      const contentHeight = searchPicker.querySelector('.picker-query').offsetHeight + pickerOptions.scrollHeight + 16;
-      const roomToBrowse = Math.min(200, availableHeight, contentHeight);
+      const pickerChrome = searchPicker.querySelector('.picker-query').offsetHeight + 16;
+      const bookPicker = searchPicker.hasAttribute('data-book-picker');
+      const bookRowHeight = bookPicker ? parseFloat(getComputedStyle(pickerOptions).maxHeight) / 3.5 : 0;
+      // Use a consistent space requirement for books as the search results change.
+      const roomToBrowse = Math.min(200, availableHeight,
+        pickerChrome + (bookPicker ? 2 * bookRowHeight : pickerOptions.scrollHeight));
       let below = bottomEdge - anchor.bottom - gap;
 
       if (reveal && activePicker.select === memorizeFolder && below < roomToBrowse) {
@@ -2145,7 +2157,8 @@
       const above = anchor.top - topEdge - gap;
       const opensAbove = below < roomToBrowse && above > below;
       const sideHeight = opensAbove ? above : below;
-      const height = Math.min(320, availableHeight, Math.max(roomToBrowse, sideHeight));
+      const minimumHeight = bookPicker ? pickerChrome + bookRowHeight : roomToBrowse;
+      const height = Math.min(320, availableHeight, Math.max(minimumHeight, sideHeight));
       const width = Math.min(viewportWidth - 16, Math.max(210, anchor.width));
       searchPicker.style.width = width + 'px';
       searchPicker.style.maxHeight = height + 'px';
@@ -2207,9 +2220,13 @@
       match?.click();
     }
 
-    function openSearchPicker({ select, trigger, label, numeric = false, choose, placeholder = 'Search', bookTitle = '' }) {
+    function openSearchPicker({
+      select, trigger, label, numeric = false, choose, placeholder = 'Search', bookTitle = '',
+      bookPicker = select === book
+    }) {
       activePicker?.trigger.setAttribute('aria-expanded', 'false');
       activePicker = { select, trigger, label, choose, numeric };
+      searchPicker.toggleAttribute('data-book-picker', bookPicker);
       pickerGo.hidden = !numeric;
       pickerClose.hidden = select !== memorizeFolder;
       pendingBookName = bookTitle;
@@ -3843,7 +3860,7 @@
       const dialog = sermonPassageDialog.open ? sermonPassageDialog : studySave;
       if (!dialog.contains(searchPicker)) dialog.append(searchPicker);
       openSearchPicker({
-        select, trigger, label: refLabels[i], numeric: i > 0,
+        select, trigger, label: refLabels[i], numeric: i > 0, bookPicker: i === 0,
         placeholder: i === 3 ? 'Through verse' : i ? refLabels[i] : 'Search books',
         choose(value) {
           const changed = value !== trigger.value;

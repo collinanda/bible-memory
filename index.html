@@ -1946,6 +1946,41 @@
     #progress-page dl { margin:0; font-size:.92em; }
     #progress-page dd { text-align:right; margin:0; font-weight:600; max-width:55%; overflow-wrap:anywhere; }
     #habit-error { color:var(--danger-text,#93443d); }
+    #memorize-page [hidden] { display:none; }
+    #memorize-page .main-page-header { margin-bottom:.55rem; }
+    #memory-header .mastery-summary { margin-left:auto; }
+    #memory-header .memorize-count { margin:0; }
+    #memory-header #mastery-list { left:auto; right:0; top:calc(100% + .45rem); }
+    #all-books-header h1 { flex:1; }
+    #books-back { font-size:1.65em; flex:0 0 36px; }
+    .memory-heading { display:flex; align-items:center; justify-content:space-between; gap:.5rem; flex-wrap:wrap; }
+    .memory-heading h2 { margin:0; font:1.13em Georgia,serif; }
+    #memory-home button { font:inherit; color:inherit; border:none; background:none; padding:0; min-height:42px; cursor:pointer; }
+    #memory-home :is(.memory-link,#progress-open) { font-size:.85em; color:var(--accent-text,#365543); text-decoration:underline; text-underline-offset:.2em; }
+    #memory-home button span { display:inline-block; font-size:1.3em; text-decoration:none; }
+    #memory-week { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin:.25rem 0 .65rem; }
+    #memory-week>span { display:grid; justify-items:center; gap:.35rem; color:var(--secondary-text); font-size:min(.82em,4.4vw); }
+    #memory-week i { display:grid; place-items:center; width:clamp(24px,7vw,32px); aspect-ratio:1; border-radius:50%; border:1px solid var(--border-control); font-style:normal; font-size:1rem; }
+    #memory-week [data-state=met] i { background:#506a47; border-color:transparent; color:white; }
+    #memory-week [data-state=extra] i { background:var(--surface-pressed); border-color:transparent; color:var(--page-text); }
+    #memory-week [data-state=miss] i { background:var(--danger-subtle); color:var(--danger-text,#974c45); border-color:transparent; }
+    #memory-week [data-state=rest] i { border-color:transparent; }
+    #memory-week [data-state=rest] i::before { content:""; width:5px; height:5px; border-radius:50%; background:var(--practice-muted); }
+    #memory-week [aria-current] i { outline:2px solid var(--reward-icon); outline-offset:1px; }
+    #memory-feedback,#suggested-reason { color:var(--practice-muted); font-size:.89em; line-height:1.4; }
+    #memory-feedback.achieved { color:var(--reward-icon); font-weight:600; }
+    #memory-practice { margin:1rem 0 .55rem; padding:.48rem 1rem 1rem; border-radius:1rem; background:var(--practice-panel); }
+    #another-passage { width:42px; display:grid; place-items:center; margin-right:-.55rem; }
+    #memory-home #another-passage:active { transform:rotate(40deg); }
+    #recommendation { margin:.45rem 0 1rem; overflow-wrap:anywhere; }
+    #suggested-ref { font:1.45em/1.24 Georgia,serif; margin-bottom:.25rem; }
+    #memory-home #practice-now { background:#40583e; color:#fffdf8; display:block; width:100%; border-radius:.6rem; min-height:44px; padding:.55rem; font-weight:600; }
+    :root[data-theme="dark"] #memory-home #practice-now { background:#bdd4b5; color:#232f20; }
+    #memory-home #practice-now:active { opacity:.85; }
+    #shelf-search { color:inherit; border:1px solid var(--border-control); border-radius:.6rem; width:100%; font:inherit; padding:.55rem .75rem; background:var(--surface); margin:.3rem 0 .5rem; }
+    #shelf-search:focus { background:var(--surface-focus); }
+    #memorize-page:not(.all-books) .memorize-shelf { display:flex; gap:.6rem; overflow-x:auto; padding:.45rem .05rem 1rem; scroll-snap-type:x proximity; overscroll-behavior-x:contain; scrollbar-width:thin; }
+    #memorize-page:not(.all-books) .shelf-item { flex:0 0 min(37%,9rem); scroll-snap-align:start; }
   </style>
 </head>
 <body>
@@ -2067,7 +2102,7 @@
   </main>
 
   <main class="reader memorize-page" id="progress-page" hidden>
-    <header class="collection-header"><button type="button" class="tab" id="progress-back" aria-label="Back to Memorize">‹</button><h1>Progress</h1></header>
+    <header class="collection-header"><button type="button" class="tab" id="progress-back" aria-label="Back to Memorize">‹</button><h1>Activity</h1></header>
     <section class="habit-box">
       <div class="habit-row"><h2>This week</h2><button id="habit-edit" aria-haspopup="dialog">Set goal</button></div>
       <div id="habit-goal"></div>
@@ -2112,17 +2147,45 @@
     <section><h2 id="habit-heading"></h2><dl id="habit-stats"></dl><p id="habit-note"></p></section>
   </main>
   <main class="reader memorize-page" id="memorize-page" hidden>
-    <div class="main-page-header">
+    <div class="main-page-header" id="memory-header">
       <h1>Memorize</h1>
-      <button type="button" id="progress-open"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5"/></svg>Progress</button>
-      <button class="tab shelf-edit" id="shelf-edit" type="button" aria-label="Edit collections" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m14 5 5 5M5 19l4.3-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L5 19Z"/></svg></button>
-    </div>
     <div class="mastery-summary">
       <button type="button" class="memorize-count" aria-controls="mastery-list" aria-expanded="false">
         <svg aria-hidden="true" viewBox="0 0 64 64" fill="currentColor"><use href="./assets/memorized-crown.svg#crown-mark"/></svg>
         <span id="memorize-total"></span>
       </button>
       <div id="mastery-list" role="region" aria-label="Memorized verses" hidden></div>
+    </div>
+    </div>
+    <div id="memory-home">
+      <section aria-labelledby="week-heading">
+        <div class="memory-heading"><h2 id="week-heading">This week</h2>
+          <button type="button" id="progress-open">Activity <span aria-hidden="true">›</span></button>
+        </div>
+        <div id="memory-week"></div>
+        <div id="memory-feedback"></div>
+        <button type="button" class="memory-link" id="memory-goal">Set a practice goal</button>
+      </section>
+      <section id="memory-practice" aria-labelledby="recommend-heading">
+        <div class="memory-heading"><h2 id="recommend-heading">Practice</h2>
+          <button type="button" id="another-passage" aria-label="Suggest another passage"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10a8.2 8.2 0 1 0-.7 6M20 4v6h-6"/></svg></button>
+        </div>
+        <div id="recommendation" aria-live="polite">
+          <div id="suggested-ref"></div>
+          <div id="suggested-reason"></div>
+        </div>
+        <button type="button" id="practice-now">Practice now</button>
+      </section>
+      <div id="memory-catalog">
+        <div class="memory-heading"><h2>Collections</h2><button type="button" class="memory-link" id="all-books">View all <span aria-hidden="true">›</span></button></div>
+        <input id="shelf-search" type="search" aria-label="Search collections" placeholder="Search collections" autocomplete="off" hidden>
+        <p id="shelf-empty" role="status" hidden>No matching collections</p>
+      </div>
+    </div>
+    <div id="all-books-header" class="main-page-header" hidden>
+      <button type="button" class="tab" id="books-back" aria-label="Back to Memorize">‹</button>
+      <h1>Collections</h1>
+      <button class="tab shelf-edit" id="shelf-edit" type="button" aria-label="Edit collections" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m14 5 5 5M5 19l4.3-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L5 19Z"/></svg></button>
     </div>
     <div id="memorize-list"></div>
   </main>
@@ -3843,13 +3906,14 @@
       link.download='Practice.ics';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
     };
     function refreshHabit(){
+      refreshMemoryHome();
       if(!progressPage.hidden && habit('form').hidden) renderProgress();
     }
     window.addEventListener('focus',refreshHabit);
     window.addEventListener('storage',refreshHabit);
     function nextHabitDay(){
       const now=new Date();
-      setTimeout(()=>{if(!progressPage.hidden && habit('form').hidden) renderProgress(true);nextHabitDay();},
+      setTimeout(()=>{refreshMemoryHome();if(!progressPage.hidden && habit('form').hidden) renderProgress(true);nextHabitDay();},
         new Date(now.getFullYear(),now.getMonth(),now.getDate()+1)-now+100);
     }
     nextHabitDay();
@@ -4462,6 +4526,7 @@
       practiceStatus.textContent = '';
       practicePassage.textContent = 'Loading…';
       memorizeCollection.inert = true;
+      if(trigger===memoryUI('practice-now')) memorizePage.inert=true;
       practicePage.hidden = false;
       practicePage.scrollTop = 0;
       // Focus within the tap so iOS can show its keyboard.
@@ -4555,6 +4620,10 @@
       practicePage.style.height = '';
       practicePage.style.top = '';
       memorizeCollection.inert = false;
+      if(trigger===memoryUI('practice-now')){
+        memorizePage.inert=false;
+        if(restoreFocus) refreshMemoryHome();
+      }
       if (restoreFocus) trigger.focus({ preventScroll: true });
     }
 
@@ -4562,8 +4631,8 @@
       if (openedBook) return;
       openedBook = button;
       const route = button.dataset.collectionRoute;
-      const openingFromShelf = location.hash === '#/memorize';
-      if (location.hash !== route) history.pushState({ openingFromShelf }, '', route);
+      const openingFromShelf = location.hash === '#/memorize'||location.hash==='#/collections';
+      if (location.hash !== route) history.pushState({ openingFromShelf,fromAll:location.hash==='#/collections' }, '', route);
       memorizeCollectionTitle.textContent = folderDisplayName(folder);
       openedPassageRows = [];
       const versionOf = entry => entry.translation || 'KJV';
@@ -4690,9 +4759,15 @@
       closingBook = true;
       clearBookAnimation();
       memorizeCollection.scrollTop = 0;
+      const shelf=button.closest('.memorize-shelf');
+      if(shelf && !onAllBooks()){
+        const cover=button.getBoundingClientRect(), bounds=shelf.getBoundingClientRect();
+        if(cover.right>bounds.right || cover.left<bounds.left) shelf.scrollLeft+=cover.left-bounds.left;
+      }
       await animateCollection(button.firstElementChild, false);
       if (openedBook !== button) return;
       dismissMemorizeFolder();
+      refreshMemoryHome();
       button.focus({ preventScroll: true });
     }
 
@@ -5067,7 +5142,142 @@
       }
     });
 
+    const memoryUI=id=>document.getElementById(id);
+    const shelfSearch=memoryUI('shelf-search');
+    const onAllBooks=()=>location.hash==='#/collections'||(location.hash.startsWith('#/memorize/')&&history.state?.fromAll===true);
+    function filterShelf(){
+      const query=shelfSearch.value.trim().toLocaleLowerCase();
+      let matches=0;
+      for(const item of memorizeList.querySelectorAll('.shelf-item')){
+        item.hidden=!shelfSearch.hidden&&!item.querySelector('.book-cover-title').textContent.toLocaleLowerCase().includes(query);
+        if(!item.hidden) matches++;
+      }
+      memoryUI('shelf-empty').hidden=matches>0||shelfSearch.hidden;
+    }
+    shelfSearch.oninput=()=>{
+      filterShelf();
+      memorizeList.firstElementChild?.scrollTo(0,0);
+    };
+    memoryUI('all-books').onclick=()=>openMainPage('collections');
+    memoryUI('books-back').onclick=()=>location.hash==='#/collections'&&history.state?.fromHome?history.back():openMainPage('memorize');
+    memoryUI('memory-goal').onclick=()=>{
+      openMainPage('progress');
+      editGoal(true);
+    };
+
+    function weeklyOverview(library,today){
+      const active=goalOn(library.goals,today);
+      const week=practiceWeek(localDate(today),library.goals,library.activity,today);
+      const strip=memoryUI('memory-week');
+      strip.replaceChildren();
+      week.dates.forEach((d,i)=>{
+        const key=dateKey(d),goal=goalOn(library.goals,key);
+        const state=week.states[key]||(!goal||goal.mode==='weekly'?'available':'rest');
+        const day=document.createElement('span'),dot=document.createElement('i');
+        day.dataset.state=state;
+        if(key===today) day.setAttribute('aria-current','date');
+        day.setAttribute('role','img');
+        const description={scheduled:'Scheduled',available:'Available',met:'Practiced',miss:'Missed',extra:'Extra practice',rest:'Rest day'};
+        day.setAttribute('aria-label',weekdayNames[i]+' '+d.getDate()+', '+description[state]);
+        dot.textContent=state==='met'||state==='extra'?'✓':state==='miss'?'–':'';
+        day.append(weekdayNames[i][0],dot);
+        strip.append(day);
+      });
+      const label=memoryUI('memory-feedback');
+      const practiced=library.activity[today]?.length;
+      const extra=week.days-week.done;
+      const remaining=week.target-week.done;
+      const available=week.dates.filter(d=>dateKey(d)>=today&&!library.activity[dateKey(d)]?.length).length;
+      label.classList.toggle('achieved',week.won);
+      label.textContent=!active?(week.days?times(week.days)+' practiced this week':''):
+        week.won?'Weekly goal achieved!'+(extra?' '+times(extra)+' of extra practice.':''):
+        !week.target?'Your schedule starts next week.':
+        active.mode==='weekly' && remaining===1 && available>0?(practiced?'Practiced today · ':'')+'One more day to reach your goal.':
+        (practiced?'Practiced today · ':'')+week.done+' of '+week.target+(active.mode==='fixed'?' scheduled':'')+' days practiced';
+      memoryUI('memory-goal').hidden=!!active;
+    }
+
+    // Keep identical saves in different collections from repeating in the rotation.
+    function practiceSuggestions(library,today){
+      const dates=Object.keys(library.activity).filter(k=>k<=today).sort();
+      const due=new Map(reviewQueue(library,today,dates).map(row=>[reviewKey(row.entry),row.due]));
+      const latest=new Map(),unique=new Map(),known=new Set(library.memorizedVerses);
+      for(const date of dates) for(const visit of library.activity[date]) latest.set(visit.keys.join('|'),date);
+      for(const entry of library.passages){
+        const key=reviewKey(entry);
+        if(!key||unique.has(key)) continue;
+        const last=latest.get(key)||(entry.lastPracticedAt?dateKey(new Date(entry.lastPracticedAt)):'');
+        const mastered=savedVerseKeys(entry).every(id=>known.has(id));
+        const rank=due.has(key)?0:mastered?3:last?1:2;
+        unique.set(key,{entry,last,rank});
+      }
+      let choices=[...unique.values()];
+      if(choices.some(c=>c.last!==today)) choices=choices.filter(c=>c.last!==today);
+      return choices.sort((a,b)=>a.rank-b.rank||a.last.localeCompare(b.last)||
+        Number(b.entry.translation===preferredVersion)-Number(a.entry.translation===preferredVersion));
+    }
+
+    function memoryHome(library){
+      initActivity(library);
+      const today=dateKey(new Date());
+      weeklyOverview(library,today);
+      const choices=practiceSuggestions(library,today);
+      const previousDays=Object.keys(library.activity).filter(k=>k<today).sort();
+      const returned=previousDays.length && previousDays.at(-1)<dateKey(shiftDay(localDate(today),-6)) && !library.activity[today]?.length;
+      memoryUI('recommend-heading').textContent=returned&&choices.length?'Welcome back':'Practice';
+      const refresh=memoryUI('another-passage'),launch=memoryUI('practice-now');
+      const ref=memoryUI('suggested-ref'),reason=memoryUI('suggested-reason');
+      memoryUI('memory-catalog').hidden=!library.folders.length&&!library.passages.length;
+      refresh.hidden=choices.length<2;
+      if(!choices.length){
+        ref.textContent='Save your first passage';
+        reason.textContent='Select a verse in the Reader and tap the brain icon to get started.';
+        launch.textContent='Open Reader';
+        launch.onclick=()=>openMainPage('read');
+        refresh.onclick=null;
+        return;
+      }
+      let index=0;
+      function suggest(){
+        const {entry,last,rank}=choices[index];
+        const both=choices.some(c=>habitReference(c.entry)===habitReference(entry)&&c.entry.translation!==entry.translation);
+        ref.textContent=habitReference(entry)+(both?' · '+(entry.translation||'KJV'):'');
+        const age=last?'Last practiced '+formatRelativeAge(Date.parse(last),Date.parse(today)).toLowerCase():'';
+        reason.textContent=rank===0?(age||'Due for review'):rank===1?'Continue memorizing':rank===2?'Ready to memorize':
+          (choices.every(c=>c.rank===3)?'You’re all caught up! ':'')+age;
+        launch.textContent='Practice now';
+        launch.onclick=()=>beginRecital(entry,launch);
+      }
+      refresh.onclick=()=>{index=(index+1)%choices.length;suggest();};
+      suggest();
+    }
+
+    function refreshMemoryHome(){
+      if(memorizePage.hidden||openedBook||practice||onAllBooks())return;
+      const library=readMemorizeLibrary();
+      memoryHome(library);
+      updateMasteryDisplays(new Set(library.memorizedVerses));
+      const shelf=memorizeList.querySelector('.memorize-shelf');
+      if(shelf) sortHomeShelf(shelf,library);
+    }
+    function sortHomeShelf(shelf,library){
+      const recency=new Map();
+      for(const p of library.passages) recency.set(p.folder,Math.max(recency.get(p.folder)||0,p.lastPracticedAt||0));
+      const recent=item=>recency.get(item.dataset.folder)||0;
+      const items=[...shelf.children];
+      const ordered=items.slice().sort((a,b)=>recent(b)-recent(a));
+      if(items.some((el,i)=>el!==ordered[i])){
+        shelf.append(...ordered);
+        shelf.scrollLeft=0;
+      }
+    }
     function renderMemorizePage(recitalKey) {
+      const fullShelf=!!onAllBooks();
+      memorizePage.classList.toggle('all-books',fullShelf);
+      memoryUI('all-books-header').hidden=!fullShelf;
+      memoryUI('memory-header').hidden=fullShelf;
+      memoryUI('memory-home').hidden=fullShelf;
+      if(!fullShelf) setShelfEditing(false);
       coverTitleObserver.disconnect();
       memorizeList.replaceChildren();
       shelfEdit.hidden = true;
@@ -5079,11 +5289,14 @@
         return;
       }
       updateMasteryDisplays(new Set(library.memorizedVerses));
+      if(!fullShelf) memoryHome(library);
+      shelfSearch.hidden=true;
+      memoryUI('shelf-empty').hidden=true;
       if (!library.passages.length && !library.folders.length) {
         setShelfEditing(false);
         const empty = document.createElement('p');
         empty.textContent = 'Select a verse in Read and tap the brain icon to save it here.';
-        memorizeList.append(empty);
+        if(fullShelf) memorizeList.append(empty);
         if (location.hash.startsWith('#/memorize/')) history.replaceState(null, '', '#/memorize');
         return;
       }
@@ -5113,6 +5326,7 @@
         button.addEventListener('click', () => openMemorizeFolder(button, folder, entries));
         const item = document.createElement('div');
         item.className = 'shelf-item';
+        item.dataset.folder=folder;
         item.append(button);
         const actions = document.createElement('div');
         actions.className = 'shelf-actions';
@@ -5123,7 +5337,13 @@
         shelf.append(item);
       }
       memorizeList.append(shelf);
-      shelfEdit.hidden = shelf.children.length === 0;
+      shelfEdit.hidden = !fullShelf || !shelf.children.length;
+      if(!fullShelf){
+        sortHomeShelf(shelf,library);
+        shelfSearch.hidden=folders.length<=6;
+        if(shelfSearch.hidden||destination) shelfSearch.value='';
+        filterShelf();
+      }
       if (destination) {
         const { button, folder, entries } = destination;
         void openMemorizeFolder(button, folder, entries, recitalKey);
@@ -6298,13 +6518,15 @@
     bindNotesEditor(sermonNotes, sermonEditor.querySelector('.notes-tools'), () => saveSermon());
 
     function showMainPage(page, recitalKey) {
+      if(page==='collections') page='memorize';
       const show = page === 'memorize';
       const reading = page === 'read';
       if (show && !memorizePage.hidden) {
         if (location.hash === openedBook?.dataset.collectionRoute && !closingBook) return;
-        if (location.hash === '#/memorize' && openedBook && !recitalKey) {
+        if (['#/memorize','#/collections'].includes(location.hash) && openedBook && !recitalKey) {
           void returnToMemorizeShelf();
-        } else if (location.hash.startsWith('#/memorize/') || recitalKey) {
+        } else if (location.hash.startsWith('#/memorize/') || recitalKey || memorizePage.classList.contains('all-books')!==!!onAllBooks()) {
+          if(!openedBook) window.scrollTo(0,0);
           dismissMemorizeFolder();
           renderMemorizePage(recitalKey);
         }
@@ -6358,14 +6580,14 @@
 
     function openMainPage(page, recitalKey) {
       const route = '#/' + page;
-      if (window.location.hash !== route) window.history.pushState(null, '', route);
+      if (window.location.hash !== route) window.history.pushState(page==='collections'?{fromHome:true}:null, '', route);
       showMainPage(page.split('/')[0], recitalKey);
     }
 
     function restoreMainPage() {
       let page = window.location.hash.slice(2);
       if (page.startsWith('study/') || page.startsWith('sermons/') || page.startsWith('memorize/')) page = page.split('/')[0];
-      if (!['read', 'memorize', 'study', 'sermons', 'settings','progress'].includes(page)) {
+      if (!['read', 'memorize', 'study', 'sermons', 'settings','progress','collections'].includes(page)) {
         page = 'read';
         window.history.replaceState(null, '', '#/read');
       }

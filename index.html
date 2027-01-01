@@ -1052,17 +1052,70 @@
     .practice-word.is-missing > span { visibility: hidden; }
 
     .practice-status { margin: 0.75rem 0 0.5rem; font-size: calc(var(--app-font-unit) * 0.95); }
+    .practice-page:has(.practice-celebration:not([hidden])) {
+      background: radial-gradient(ellipse at 50% 17%, var(--celebration-glow), transparent 69%), var(--celebration-page);
+    }
+    .practice-page {
+      --celebration-page: #f4e3b9;
+      --celebration-glow: #fff5dc;
+      --celebration-paper: #fff8e8;
+      --celebration-edge: #bd9854;
+      --celebration-ink: #765120;
+      --celebration-leaf: #657746;
+      --celebration-leaf-light: #a0ad6a;
+      --celebration-fleck: #b67c2e;
+    }
+    :root[data-theme="dark"] .practice-page {
+      --celebration-page: #292218;
+      --celebration-glow: #554027;
+      --celebration-paper: #382d20;
+      --celebration-edge: #ac8249;
+      --celebration-ink: #f3ce8c;
+      --celebration-leaf: #96ac67;
+      --celebration-leaf-light: #c9d493;
+      --celebration-fleck: #e8b766;
+    }
     .practice-celebration {
+      position: relative;
       width: min(100%, 26rem);
       margin: 1rem auto 1.5rem;
-      padding: clamp(1rem, 5vw, 1.75rem);
-      border: 1px solid var(--reward-border);
-      border-radius: 1.1rem;
-      background: var(--surface-raised);
-      box-shadow: 0 12px 32px #45332112;
+      padding: clamp(1.25rem, 5vw, 1.85rem);
+      border: 1px solid var(--celebration-edge);
+      border-radius: 1rem;
+      background: var(--celebration-paper);
+      box-shadow: 0 12px 35px #4a301e29;
       text-align: center;
     }
     .practice-celebration[hidden] { display: none; }
+    .practice-celebration-frame {
+      position: absolute;
+      inset: 0.42rem;
+      border: 1px solid color-mix(in srgb, var(--celebration-edge) 58%, transparent);
+      border-radius: 0.65rem;
+      pointer-events: none;
+    }
+    .practice-celebration-frame span {
+      position: absolute;
+      width: 1.25rem;
+      height: 1.25rem;
+      border: 1px solid var(--celebration-edge);
+      border-right: 0;
+      border-bottom: 0;
+      border-top-left-radius: 0.48rem;
+    }
+    .practice-celebration-frame span::after {
+      position: absolute;
+      inset: 0.22rem auto auto 0.22rem;
+      width: 0.33rem;
+      height: 0.33rem;
+      border-radius: 70% 0;
+      background: var(--celebration-edge);
+      content: "";
+    }
+    .practice-celebration-frame span:nth-child(1) { top: 0; left: 0; }
+    .practice-celebration-frame span:nth-child(2) { top: 0; right: 0; rotate: 90deg; }
+    .practice-celebration-frame span:nth-child(3) { bottom: 0; right: 0; rotate: 180deg; }
+    .practice-celebration-frame span:nth-child(4) { bottom: 0; left: 0; rotate: 270deg; }
     .practice-medallion {
       position: relative;
       display: grid;
@@ -1074,13 +1127,27 @@
       background: radial-gradient(circle, var(--reward-bg) 30%, transparent 69%);
     }
     .practice-medallion img { position: relative; width: 7rem; height: 7rem; }
-    .practice-medallion::before {
-      content: "";
+    .practice-celebration-spray {
       position: absolute;
-      inset: 0.9rem;
-      border: 1px solid var(--accent-text, #56633a);
-      border-radius: 50%;
-      opacity: 0;
+      inset: 0;
+      pointer-events: none;
+    }
+    .practice-celebration-spray span {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 0.39rem;
+      height: 0.39rem;
+      border-radius: 1px;
+      background: var(--celebration-fleck);
+      opacity: .9;
+      transform: translate(var(--x), var(--y)) rotate(var(--turn));
+    }
+    .practice-celebration-spray .olive-leaf {
+      width: 0.95rem;
+      height: 0.49rem;
+      border-radius: 90% 12%;
+      background: linear-gradient(0deg, var(--celebration-leaf) 43%, var(--celebration-leaf-light) 47%, var(--celebration-leaf-light) 53%, var(--celebration-leaf) 57%);
     }
     .practice-celebration h2 {
       margin: 0;
@@ -1089,8 +1156,26 @@
     }
     .practice-celebration h2:focus { outline: none; }
     .practice-celebration p { margin: 0.6rem 0; }
+    .practice-celebration .mastery-total {
+      display: grid;
+      gap: 0.12rem;
+      margin: 1rem 0 0.35rem;
+      color: var(--celebration-ink);
+      font-size: calc(var(--app-font-unit) * 0.86);
+    }
+    .mastery-total-number {
+      font: clamp(1.8rem, 8vw, 2.6rem)/1 Georgia, serif;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    .mastery-total-accessible {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
     .practice-celebration .mastery-earned {
-      color: var(--reward-text);
+      color: var(--celebration-ink);
       font-size: calc(var(--app-font-unit) * 0.9);
       font-weight: 600;
     }
@@ -1103,8 +1188,8 @@
       .practice-celebration:not([hidden]) .practice-medallion img {
         animation: crown-settle 580ms cubic-bezier(.2,.7,.25,1) both;
       }
-      .practice-celebration:not([hidden]) .practice-medallion::before {
-        animation: crown-ripple 680ms 80ms ease-out both;
+      .practice-celebration:not([hidden]) .practice-celebration-spray span {
+        animation: celebration-scatter 1.3s calc(380ms + var(--delay, 0ms)) cubic-bezier(.13,.62,.35,1) both;
       }
       .practice-celebration:not([hidden]) .practice-celebration-copy {
         animation: crown-caption 300ms 200ms ease-out both;
@@ -1115,10 +1200,11 @@
       65% { opacity: 1; transform: translateY(1px) scale(1.025); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
-    @keyframes crown-ripple {
-      0% { opacity: 0; transform: scale(.88); }
-      24% { opacity: .44; }
-      100% { opacity: 0; transform: scale(1.23); }
+    @keyframes celebration-scatter {
+      from { opacity: 0; transform: translate(var(--launch, 0rem), 0) rotate(0deg) scale(.45); }
+      42% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--turn)); }
+      68% { opacity: .9; }
+      to { opacity: 0; transform: translate(calc(var(--x) + var(--drift, 0rem)), calc(var(--y) + 2.3rem)) rotate(calc(var(--turn) + 48deg)) scale(.82); }
     }
     @keyframes crown-caption {
       from { opacity: 0; transform: translateY(4px); }
@@ -1797,12 +1883,34 @@
         autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="First letter of each word">
       <p class="practice-progress" id="practice-progress" hidden></p>
       <section class="practice-celebration" id="practice-celebration" aria-labelledby="practice-celebration-title" hidden>
+        <div class="practice-celebration-frame" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
         <div class="practice-medallion" aria-hidden="true">
           <img src="./assets/memorized-crown.svg" width="112" height="112" alt="">
+          <div class="practice-celebration-spray">
+            <span class="olive-leaf" style="--x:-6.25rem;--y:-1.25rem;--turn:-35deg;--drift:-.45rem"></span>
+            <span class="olive-leaf" style="--x:-5.3rem;--y:-3.5rem;--turn:18deg;--delay:75ms"></span>
+            <span class="olive-leaf" style="--x:-6.85rem;--y:.9rem;--turn:-67deg;--delay:115ms"></span>
+            <span class="olive-leaf" style="--x:5.4rem;--y:-3.35rem;--turn:68deg;--drift:.32rem;--delay:45ms"></span>
+            <span class="olive-leaf" style="--x:5.75rem;--y:-.65rem;--turn:28deg;--drift:.5rem"></span>
+            <span class="olive-leaf" style="--x:5.95rem;--y:1.55rem;--turn:85deg;--delay:125ms"></span>
+            <span style="--x:-4.65rem;--y:-2.25rem;--turn:45deg;--delay:50ms"></span>
+            <span style="--x:-6.55rem;--y:-2.65rem;--turn:-15deg;--delay:140ms"></span>
+            <span style="--x:-5.7rem;--y:.3rem;--turn:28deg;--delay:65ms"></span>
+            <span style="--x:-4.52rem;--y:2.12rem;--turn:34deg;--delay:110ms"></span>
+            <span style="--x:4.05rem;--y:-2.72rem;--turn:48deg;--delay:30ms"></span>
+            <span style="--x:6.62rem;--y:-1.9rem;--turn:30deg;--delay:100ms"></span>
+            <span style="--x:4.82rem;--y:.25rem;--turn:-15deg;--delay:160ms"></span>
+            <span style="--x:4.45rem;--y:2.25rem;--turn:24deg;--delay:60ms"></span>
+          </div>
         </div>
         <div class="practice-celebration-copy">
-          <h2 id="practice-celebration-title" tabindex="-1"></h2>
-          <p>100% on the final round</p>
+          <h2 id="practice-celebration-title" aria-describedby="practice-celebration-score practice-mastery-total practice-mastery-earned" tabindex="-1"></h2>
+          <p id="practice-celebration-score">100% on the final round</p>
+          <p class="mastery-total" id="practice-mastery-total">
+            <span class="mastery-total-number" id="practice-mastery-number" aria-hidden="true"></span>
+            <span class="mastery-total-accessible" id="practice-mastery-accessible"></span>
+            <span>Total verses memorized</span>
+          </p>
           <p class="mastery-earned" id="practice-mastery-earned" hidden></p>
         </div>
         <button class="memorize-save" type="button" id="practice-done">Back to collection</button>
@@ -2234,6 +2342,8 @@
     const practiceStatus = document.querySelector('#practice-status');
     const practiceCelebration = document.querySelector('#practice-celebration');
     const practiceCelebrationTitle = document.querySelector('#practice-celebration-title');
+    const practiceMasteryNumber = document.querySelector('#practice-mastery-number');
+    const practiceMasteryAccessible = document.querySelector('#practice-mastery-accessible');
     const practiceMasteryEarned = document.querySelector('#practice-mastery-earned');
     const practiceAttribution = document.querySelector('#practice-attribution');
     const practiceRoundLabel = document.querySelector('#practice-round-label');
@@ -3016,7 +3126,7 @@
         localStorage.setItem('bible-memory.memorize.v1', JSON.stringify(library));
       }
       updateMasteryDisplays(mastered);
-      return mastered.size - previousTotal;
+      return { previousTotal, total: mastered.size };
     }
 
     function validFolderTitle(title) {
@@ -3216,6 +3326,41 @@
       practice.lastFinalWord = word;
     }
 
+    function showPracticeCelebration({ previousTotal, total }) {
+      const session = practice;
+      const added = total - previousTotal;
+      const singleVerse = savedVerseKeys(session.entry).length === 1;
+      const countUp = added > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      practiceCelebrationTitle.textContent = singleVerse ? 'Verse memorized' : 'Passage memorized';
+      practiceMasteryAccessible.textContent = total.toLocaleString();
+      practiceMasteryNumber.textContent = (countUp ? previousTotal : total).toLocaleString();
+      practiceMasteryEarned.textContent = added ? '+' + added.toLocaleString() + (added === 1 ? ' verse memorized' : ' verses memorized') : '';
+      practiceMasteryEarned.hidden = !added;
+      practiceProgress.hidden = true;
+      practiceCelebration.hidden = false;
+      practicePage.scrollTop = 0;
+      practiceCelebrationTitle.focus({ preventScroll: true });
+      if (!countUp) return;
+
+      const start = performance.now() + 610;
+      let shown = previousTotal;
+      function updateCount(now) {
+        if (practice !== session || practiceCelebration.hidden) return;
+        if (document.hidden || now >= start + 620) {
+          practiceMasteryNumber.textContent = total.toLocaleString();
+          return;
+        }
+        const progress = Math.max(0, (now - start) / 620);
+        const next = previousTotal + Math.round(added * progress);
+        if (next !== shown) {
+          practiceMasteryNumber.textContent = next.toLocaleString();
+          shown = next;
+        }
+        requestAnimationFrame(updateCount);
+      }
+      requestAnimationFrame(updateCount);
+    }
+
     function finishPracticeRound() {
       const percentage = Math.floor(100 * practice.correct / practice.targets.length);
       const encouragement = percentage >= 80 ? 'Great work!' : 'Keep going!';
@@ -3240,15 +3385,7 @@
       practiceInput.blur();
       if (practice.correct === practice.targets.length) {
         try {
-          const added = markPracticePassageMemorized(practice.entry);
-          const singleVerse = savedVerseKeys(practice.entry).length === 1;
-          practiceCelebrationTitle.textContent = singleVerse ? 'Verse memorized' : 'Passage memorized';
-          practiceMasteryEarned.textContent = added ? '+' + added + (added === 1 ? ' verse memorized' : ' verses memorized') : '';
-          practiceMasteryEarned.hidden = !added;
-          practiceProgress.hidden = true;
-          practiceCelebration.hidden = false;
-          practicePage.scrollTop = 0;
-          practiceCelebrationTitle.focus({ preventScroll: true });
+          showPracticeCelebration(markPracticePassageMemorized(practice.entry));
           return;
         } catch {
           practiceStatus.textContent = 'Final round complete. 100% correct. Progress couldn’t be saved on this device.';

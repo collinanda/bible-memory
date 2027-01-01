@@ -1218,26 +1218,27 @@
     #mastery-share[hidden] { display:none; }
     #practice-done { display:block; margin:1rem auto 0; }
     @media (prefers-reduced-motion: no-preference) {
+      .practice-celebration { --crown-duration: 3s; }
       .practice-celebration:not([hidden]) .practice-medallion {
-        animation: crown-settle 850ms cubic-bezier(.24,.7,.32,1) both;
+        animation: crown-settle var(--crown-duration) cubic-bezier(.2,.38,.45,1) both;
       }
       .practice-celebration:not([hidden]) .practice-celebration-spray span {
         /* Four 940ms tosses, staggered by up to 160ms, with 200ms between bursts. */
-        animation: celebration-scatter 1.3s calc(850ms + var(--delay, 0ms)) cubic-bezier(.13,.62,.35,1) 4 both;
+        animation: celebration-scatter 1.3s calc(var(--crown-duration) + var(--delay, 0ms)) cubic-bezier(.13,.62,.35,1) 4 both;
       }
       .practice-celebration:not([hidden])::before,
       .practice-celebration:not([hidden]) > :is(.practice-celebration-copy,.practice-celebration-frame) {
-        animation: crown-caption 390ms 850ms ease-out both;
+        animation: crown-caption 390ms var(--crown-duration) ease-out both;
       }
-      #mastery-share { animation: action-in 300ms 850ms both; }
-      #practice-done { animation: action-in 300ms 2350ms both; }
+      #mastery-share { animation: action-in 300ms var(--crown-duration) both; }
+      #practice-done { animation: action-in 300ms calc(var(--crown-duration) + 1.5s) both; }
       @keyframes action-in { from { opacity:0; visibility:hidden; } to { opacity:1; visibility:visible; } }
-      .mastery-total-number span { animation: number-drop 550ms 1500ms ease-in-out both; }
+      .mastery-total-number span { animation: number-drop 550ms calc(var(--crown-duration) + 650ms) ease-in-out both; }
       @keyframes number-drop { from { transform:translateY(-100%); } to { transform:translateY(0); }
       }
     }
     @keyframes crown-settle {
-      from { transform: translateY(-100vh); }
+      from { transform: translateY(var(--crown-start, -100vh)); }
 
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
@@ -3534,6 +3535,10 @@
       practiceMasteryEarned.hidden = !added;
       practiceProgress.hidden = true;
       practiceCelebration.hidden = false;
+      practicePage.scrollTop = 0;
+      const medal = practiceCelebration.querySelector('.practice-medallion');
+      const landing = practiceCelebration.getBoundingClientRect().top + medal.offsetTop + medal.offsetHeight / 2;
+      practiceCelebration.style.setProperty('--crown-start', -(landing + 32) + 'px');
       session.totalLabel = total.toLocaleString();
       prepareMasteryImage(session);
       practicePage.scrollTop = 0;

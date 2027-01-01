@@ -1325,14 +1325,33 @@
       margin-bottom: .85rem;
     }
     .collection-summary .memorize-count { margin: 0; min-width: 0; }
-    #collection-version {
+    .collection-filter {
+      position: relative;
       flex: none;
+      color: var(--secondary-text);
+    }
+    .collection-filter::after {
+      content: '';
+      position: absolute;
+      right: .7rem;
+      top: 50%;
+      width: .4rem;
+      height: .4rem;
+      border: solid currentColor;
+      border-width: 0 2px 2px 0;
+      transform: translateY(-70%) rotate(45deg);
+      pointer-events: none;
+    }
+    #collection-version {
+      -webkit-appearance: none;
+      appearance: none;
+      display: block;
       font: 600 calc(var(--app-font-unit) * .85) system-ui, sans-serif;
       color: var(--secondary-text);
       background-color: transparent;
       border: 1px solid var(--border-control);
       border-radius: .55rem;
-      padding: .35rem .5rem;
+      padding: .35rem 1.8rem .35rem .65rem;
       min-height: 2rem;
     }
 
@@ -2052,7 +2071,9 @@
         <svg aria-hidden="true" viewBox="0 0 64 64" fill="currentColor"><use href="./assets/memorized-crown.svg#crown-mark"/></svg>
         <span id="collection-total"></span>
         </p>
-        <select id="collection-version" aria-label="Filter passages by Bible version"></select>
+        <div class="collection-filter" hidden>
+          <select id="collection-version" aria-label="Filter passages by Bible version"></select>
+        </div>
       </div>
       <div id="memorize-collection-list"></div>
     </div>
@@ -3716,16 +3737,17 @@
         [flap, [{ transform: 'translate(0px, 0px) scale(1)' },
           { transform: `translate(${panel.left - rect.left}px, ${-dy}px) scale(${1/scale})` }]]
       ];
+      const turnMs = 450, zoomMs = 600;
       const transition = { flap, animations: [] };
       bookTransition = transition;
       if (opening) {
         // Hold the miniature page in place throughout the cover turn.
-        if (!await playBookPhase(transition, [...turn, [memorizeCollection, [small, small]]], 700, 'normal')) return;
-        if (!await playBookPhase(transition, zoom, 900, 'normal')) return;
+        if (!await playBookPhase(transition, [...turn, [memorizeCollection, [small, small]]], turnMs, 'normal')) return;
+        if (!await playBookPhase(transition, zoom, zoomMs, 'normal')) return;
         clearBookAnimation();
       } else {
-        if (!await playBookPhase(transition, zoom, 900, 'reverse')) return;
-        await playBookPhase(transition, turn, 700, 'reverse');
+        if (!await playBookPhase(transition, zoom, zoomMs, 'reverse')) return;
+        await playBookPhase(transition, turn, turnMs, 'reverse');
       }
     }
 
@@ -4309,7 +4331,7 @@
       function refreshVersions(preferred) {
         const versions = [...new Set(entries.map(versionOf))].sort();
         collectionVersion.replaceChildren(...versions.map(v => new Option(v, v)));
-        collectionVersion.hidden = !versions.length;
+        collectionVersion.parentElement.hidden = !versions.length;
         if (versions.includes(preferred)) collectionVersion.value = preferred;
         showVersion();
       }
@@ -4383,7 +4405,7 @@
         rows.set(entry, { item, entry, crown, age });
       }
       memorizeCollectionList.replaceChildren(status, list, empty);
-      refreshVersions(recital ? versionOf(recital.entry) : readingEsv ? 'ESV' : 'KJV');
+      refreshVersions(recital ? versionOf(recital.entry) : 'ESV');
       memorizeCollection.hidden = false;
       memorizeCollection.scrollTop = 0;
       memorizePage.inert = true;

@@ -2902,7 +2902,7 @@
         const keys = savedVerseKeys(entry);
         const memorized = keys.filter(key => known.has(key));
         crown.hidden = !keys.length || memorized.length !== keys.length;
-        age.hidden = crown.hidden || !Number.isFinite(entry.lastPracticedAt);
+        age.hidden = !Number.isFinite(entry.lastPracticedAt);
         age.textContent = age.hidden ? '' : 'Practiced ' + formatRelativeAge(entry.lastPracticedAt, now).toLowerCase();
         for (const key of memorized) inCollection.add(key);
       }

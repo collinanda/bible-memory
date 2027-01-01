@@ -1222,7 +1222,8 @@
         animation: crown-settle 850ms cubic-bezier(.24,.7,.32,1) both;
       }
       .practice-celebration:not([hidden]) .practice-celebration-spray span {
-        animation: celebration-scatter 1.3s calc(850ms + var(--delay, 0ms)) cubic-bezier(.13,.62,.35,1) both;
+        /* Four 940ms tosses, staggered by up to 160ms, with 200ms between bursts. */
+        animation: celebration-scatter 1.3s calc(850ms + var(--delay, 0ms)) cubic-bezier(.13,.62,.35,1) 4 both;
       }
       .practice-celebration:not([hidden])::before,
       .practice-celebration:not([hidden]) > :is(.practice-celebration-copy,.practice-celebration-frame) {
@@ -1242,9 +1243,9 @@
     }
     @keyframes celebration-scatter {
       from { opacity: 0; transform: translate(var(--launch, 0rem), 0) rotate(0deg) scale(.45); }
-      42% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--turn)); }
-      68% { opacity: .9; }
-      to { opacity: 0; transform: translate(calc(var(--x) + var(--drift, 0rem)), calc(var(--y) + 2.3rem)) rotate(calc(var(--turn) + 48deg)) scale(.82); }
+      30% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--turn)); }
+      49% { opacity: .9; }
+      72.31%, 100% { opacity: 0; transform: translate(calc(var(--x) + var(--drift, 0rem)), calc(var(--y) + 2.3rem)) rotate(calc(var(--turn) + 48deg)) scale(.82); }
     }
     @keyframes crown-caption {
       from { opacity: 0; transform: translateY(4px); }

@@ -68,7 +68,7 @@
       --verse-study: #efd49380;
       --study-marker: #d5a04c;
       --study-link: #845914;
-      --practice-muted: #9ca698;
+      --practice-muted: #5e685b;
       --reward-bg: #eee3c8;
       --reward-border: #dfcfaa;
       --reward-text: #68491f;
@@ -983,7 +983,13 @@
 
     .saved-passage-button svg { width: 1rem; height: 1rem; flex: 0 0 auto; color: var(--secondary-text, #636f65); }
     .practice-page { z-index: 4; }
-    .practice-page .reader { position: relative; }
+    .practice-page .reader {
+      --practice-left: max(1rem, calc((100vw - 42rem) / 2), env(safe-area-inset-left));
+      --practice-right: max(1rem, calc((100vw - 42rem) / 2), env(safe-area-inset-right));
+      position: relative;
+      max-width: none;
+      padding-inline: var(--practice-left) var(--practice-right);
+    }
     .practice-prompt {
       display: block;
       min-height: 36px;
@@ -1033,8 +1039,18 @@
       font-size: var(--app-font-unit);
     }
 
-    .practice-passage { color: var(--practice-muted); font: calc(var(--app-font-unit) * 1.25)/1.65 Georgia, serif; }
-    .practice-passage p { margin: 0.75em 0; color: inherit; }
+    .practice-passage {
+      min-block-size: calc(6.6em + 1.5rem);
+      margin-block: 0.5rem;
+      margin-inline: calc(-1 * var(--practice-left)) calc(-1 * var(--practice-right));
+      padding: 0.75rem max(0.75rem, calc((100vw - 42rem) / 2), env(safe-area-inset-right))
+        0.75rem max(0.75rem, calc((100vw - 42rem) / 2), env(safe-area-inset-left));
+      background: var(--practice-panel);
+      color: var(--practice-muted);
+      font: calc(var(--app-font-unit) * 1.25)/1.65 Georgia, serif;
+    }
+    .practice-passage p { margin: 0; color: inherit; }
+    .practice-passage p + p { margin-top: 0.75em; }
     .practice-passage sup { margin-inline-end: 0.22em; font-size: 0.65em; line-height: 0; }
     .practice-word.is-correct { color: var(--page-text); }
     .practice-word.is-incorrect {
@@ -1056,6 +1072,7 @@
       background: radial-gradient(ellipse at 50% 17%, var(--celebration-glow), transparent 69%), var(--celebration-page);
     }
     .practice-page {
+      --practice-panel: #ebe6da;
       --celebration-page: #f4e3b9;
       --celebration-glow: #fff5dc;
       --celebration-paper: #fff8e8;
@@ -1066,6 +1083,7 @@
       --celebration-fleck: #b67c2e;
     }
     :root[data-theme="dark"] .practice-page {
+      --practice-panel: #1b1a16;
       --celebration-page: #292218;
       --celebration-glow: #554027;
       --celebration-paper: #382d20;
@@ -1301,7 +1319,35 @@
     .mastery-crown { display: inline-flex; }
     .mastery-crown[hidden] { display: none; }
     .mastery-crown svg { width: 1.1rem; height: 1.1rem; color: var(--reward-icon); }
-    .practice-round-label { margin: 0.25rem 0 0; color: var(--secondary-text, #46554b); font-size: calc(var(--app-font-unit) * 0.95); font-weight: 600; }
+    .practice-round {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem 0.65rem;
+      margin: 0.25rem 0 0.15rem;
+    }
+    .practice-round-label {
+      margin: 0;
+      color: var(--secondary-text, #46554b);
+      font-size: calc(var(--app-font-unit) * 0.95);
+      font-weight: 600;
+    }
+    .practice-round-leaves { display: inline-flex; align-items: center; gap: 0.36rem; }
+    .practice-round-leaves span {
+      width: 0.68rem;
+      height: 0.88rem;
+      border: 1px solid var(--celebration-leaf);
+      border-radius: 75% 0;
+      transform: rotate(26deg);
+    }
+    .practice-round-leaves [data-round-state="complete"] { background: var(--celebration-leaf); }
+    .practice-round-leaves [data-round-state="current"] {
+      background: var(--celebration-fleck);
+      border-color: var(--celebration-ink);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .practice-round-leaves span { transition: background-color 180ms ease, border-color 180ms ease; }
+    }
     .practice-progress { margin: 0.3rem 0; color: var(--secondary-text, #636f65); font-size: calc(var(--app-font-unit) * 0.9); }
     .practice-progress[hidden], .practice-retry[hidden] { display: none; }
     .practice-retry { width: auto; padding: 0.4rem 0.8rem; }
@@ -1877,7 +1923,10 @@
         <button class="tab" id="practice-back" type="button" aria-label="Back to collection">‹</button>
         <h1 id="practice-title"></h1>
       </header>
-      <p class="practice-round-label" id="practice-round-label"></p>
+      <div class="practice-round">
+        <p class="practice-round-label" id="practice-round-label"></p>
+        <div class="practice-round-leaves" id="practice-round-leaves" aria-hidden="true"></div>
+      </div>
       <button class="practice-prompt" id="practice-prompt" type="button">Type the first letter of each word</button>
       <input class="practice-input" id="practice-input" type="text" inputmode="text" autocomplete="off"
         autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="First letter of each word">
@@ -2347,6 +2396,7 @@
     const practiceMasteryEarned = document.querySelector('#practice-mastery-earned');
     const practiceAttribution = document.querySelector('#practice-attribution');
     const practiceRoundLabel = document.querySelector('#practice-round-label');
+    const practiceRoundLeaves = document.querySelector('#practice-round-leaves');
     const practiceProgress = document.querySelector('#practice-progress');
     const practiceRetry = document.querySelector('#practice-retry');
     const memorizeTotal = document.querySelector('#memorize-total');
@@ -3301,8 +3351,15 @@
       practiceEncouragement.hidden = !show;
     }
 
-    function roundName(round) {
-      return round === finalRound ? 'Final round' : 'Round ' + round + ' of ' + finalRound;
+    function renderPracticeRound(round) {
+      practiceRoundLabel.textContent = round === finalRound ? 'Final round' : 'Round ' + round + ' of ' + finalRound;
+      if (!practiceRoundLeaves.childElementCount) {
+        practiceRoundLeaves.append(...Array.from({ length: finalRound }, () => document.createElement('span')));
+      }
+      for (const [index, leaf] of Array.from(practiceRoundLeaves.children).entries()) {
+        const step = index + 1;
+        leaf.dataset.roundState = step < round ? 'complete' : step === round ? 'current' : 'upcoming';
+      }
     }
 
     function updatePracticeProgress() {
@@ -3416,7 +3473,7 @@
         }
       }
       if (final) practicePassage.replaceChildren();
-      practiceRoundLabel.textContent = roundName(number);
+      renderPracticeRound(number);
       practiceStatus.textContent = '';
       practiceRetry.textContent = 'Retry final round';
       practiceRetry.hidden = true;
@@ -3567,7 +3624,7 @@
       const session = { full: fullTyping.checked, entry, trigger, words: [], targets: [], round: 1, correct: 0, index: 0, loading: true, pending: [] };
       practice = session;
       practiceTitle.textContent = entry.reference;
-      practiceRoundLabel.textContent = roundName(1);
+      renderPracticeRound(1);
       practiceProgress.hidden = true;
       practiceRetry.textContent = 'Retry final round';
       practiceRetry.hidden = true;

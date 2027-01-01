@@ -4223,7 +4223,7 @@
       if (sermonPassageDialog.open) {
         const reference = selected.name + ' ' + chapter + (whole ? '' : ':' + start + (end === start ? '' : '–' + end));
         const translation = referenceUsesEsv() ? 'ESV' : 'KJV';
-        return addSermonPassage({ reference, translation, book: selected.id, chapter, numbers });
+        return addSermonPassage({ reference, translation, book: selected.id, chapter, numbers, whole });
       }
       if (studyDraftEsv) {
         if (esvSectionBooks.has(selected.id) && (whole || end - start + 1 > esvSectionSize)) {
@@ -4235,7 +4235,7 @@
       const range = whole ? '' : ':' + start + (end === start ? '' : '–' + end);
       return appendReference({
         reference: selected.name + ' ' + chapter + range + ' (KJV)', book: selected.id, chapter,
-        numbers,
+        numbers, whole,
         text: verses.map(([number, text]) => number + ' ' + text).join('\n')
       });
     }
@@ -4356,9 +4356,11 @@
       link.setAttribute('aria-label', 'Read ' + link.textContent + ' in context');
       link.addEventListener('click', () => {
         openMainPage('read');
+        // Older whole-chapter links saved the chapter reference without a verse suffix.
+        const whole = entry.whole ?? !link.textContent.includes(':');
+        const numbers = whole ? [] : entry.numbers.map(Number);
         void loadSelection(Number(entry.chapter), {
-          id: entry.book, number: Number(entry.numbers[0]), numbers: entry.numbers.map(Number),
-          translation: entry.translation,
+          id: entry.book, number: numbers[0], numbers, translation: entry.translation,
         });
       });
       return link;
@@ -5977,7 +5979,7 @@
       esvRequest?.abort();
       if (bookmark) {
         setReaderVersion(bookmark.translation === 'ESV');
-        if (readingEsv && esvSectionBooks.has(bookmark.id)) {
+        if (bookmark.number && readingEsv && esvSectionBooks.has(bookmark.id)) {
           esvVerse = Math.floor((bookmark.number - 1) / esvSectionSize) * esvSectionSize + 1;
           const last = Math.max(bookmark.number, ...(bookmark.numbers ?? []));
           if (last - bookmark.number < esvSectionSize) {
@@ -6045,7 +6047,7 @@
         if (currentRequest !== requestId) return;
         autoScrollButton.disabled = readingEsv && esvSectionBooks.has(selected.id);
         if (autoScrollButton.disabled) stopAutoScroll();
-        if (bookmark && !reader.hidden) {
+        if (bookmark?.number && !reader.hidden) {
           verse.value = String(bookmark.number);
           await jumpToVerse(bookmark.numbers ?? [bookmark.number]);
         }

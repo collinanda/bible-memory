@@ -1054,6 +1054,78 @@
     .practice-word.is-missing > span { visibility: hidden; }
 
     .practice-status { margin: 0.75rem 0 0.5rem; font-size: calc(var(--app-font-unit) * 0.95); }
+    .practice-celebration {
+      width: min(100%, 26rem);
+      margin: 1rem auto 1.5rem;
+      padding: clamp(1rem, 5vw, 1.75rem);
+      border: 1px solid var(--reward-border);
+      border-radius: 1.1rem;
+      background: var(--surface-raised);
+      box-shadow: 0 12px 32px #45332112;
+      text-align: center;
+    }
+    .practice-celebration[hidden] { display: none; }
+    .practice-medallion {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 8.5rem;
+      height: 8.5rem;
+      margin: 0 auto 0.65rem;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--reward-bg) 30%, transparent 69%);
+    }
+    .practice-medallion img { position: relative; width: 7rem; height: 7rem; }
+    .practice-medallion::before {
+      content: "";
+      position: absolute;
+      inset: 0.9rem;
+      border: 1px solid var(--accent-text, #56633a);
+      border-radius: 50%;
+      opacity: 0;
+    }
+    .practice-celebration h2 {
+      margin: 0;
+      color: var(--page-text);
+      font: clamp(1.55rem, 6vw, 2.1rem)/1.12 Georgia, serif;
+    }
+    .practice-celebration h2:focus { outline: none; }
+    .practice-celebration p { margin: 0.6rem 0; }
+    .practice-celebration .mastery-earned {
+      color: var(--reward-text);
+      font-size: calc(var(--app-font-unit) * 0.9);
+      font-weight: 600;
+    }
+    .practice-celebration button {
+      width: min(100%, 14rem);
+      min-height: 44px;
+      margin-top: 0.65rem;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .practice-celebration:not([hidden]) .practice-medallion img {
+        animation: crown-settle 580ms cubic-bezier(.2,.7,.25,1) both;
+      }
+      .practice-celebration:not([hidden]) .practice-medallion::before {
+        animation: crown-ripple 680ms 80ms ease-out both;
+      }
+      .practice-celebration:not([hidden]) .practice-celebration-copy {
+        animation: crown-caption 300ms 200ms ease-out both;
+      }
+    }
+    @keyframes crown-settle {
+      from { opacity: 0; transform: translateY(-9px) scale(.86); }
+      65% { opacity: 1; transform: translateY(1px) scale(1.025); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes crown-ripple {
+      0% { opacity: 0; transform: scale(.88); }
+      24% { opacity: .44; }
+      100% { opacity: 0; transform: scale(1.23); }
+    }
+    @keyframes crown-caption {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
     .practice-encouragement {
       position: fixed;
       z-index: 10;
@@ -1676,7 +1748,7 @@
     </div>
     <div class="mastery-summary">
       <button type="button" class="memorize-count" aria-controls="mastery-list" aria-expanded="false">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m3 7 4 4 5-6 5 6 4-4-2 11H5L3 7Z"/></svg>
+        <svg aria-hidden="true" viewBox="0 0 64 64" fill="currentColor"><use href="./assets/memorized-crown.svg#crown-mark"/></svg>
         <span id="memorize-total"></span>
       </button>
       <div id="mastery-list" role="region" aria-label="Memorized verses" hidden></div>
@@ -1691,7 +1763,7 @@
         <h1 id="memorize-collection-title"></h1>
       </header>
       <p class="memorize-count">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m3 7 4 4 5-6 5 6 4-4-2 11H5L3 7Z"/></svg>
+        <svg aria-hidden="true" viewBox="0 0 64 64" fill="currentColor"><use href="./assets/memorized-crown.svg#crown-mark"/></svg>
         <span id="collection-total"></span>
       </p>
       <div id="memorize-collection-list"></div>
@@ -1727,6 +1799,17 @@
       <input class="practice-input" id="practice-input" type="text" inputmode="text" autocomplete="off"
         autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="First letter of each word">
       <p class="practice-progress" id="practice-progress" hidden></p>
+      <section class="practice-celebration" id="practice-celebration" aria-labelledby="practice-celebration-title" hidden>
+        <div class="practice-medallion" aria-hidden="true">
+          <img src="./assets/memorized-crown.svg" width="112" height="112" alt="">
+        </div>
+        <div class="practice-celebration-copy">
+          <h2 id="practice-celebration-title" tabindex="-1"></h2>
+          <p>100% on the final round</p>
+          <p class="mastery-earned" id="practice-mastery-earned" hidden></p>
+        </div>
+        <button class="memorize-save" type="button" id="practice-done">Back to collection</button>
+      </section>
       <article class="practice-passage" id="practice-passage" aria-label="Practice passage"></article>
       <div id="practice-attribution" hidden></div>
       <p class="practice-status" id="practice-status" role="status"></p>
@@ -2153,6 +2236,9 @@
     const practicePassage = document.querySelector('#practice-passage');
     const practiceInput = document.querySelector('#practice-input');
     const practiceStatus = document.querySelector('#practice-status');
+    const practiceCelebration = document.querySelector('#practice-celebration');
+    const practiceCelebrationTitle = document.querySelector('#practice-celebration-title');
+    const practiceMasteryEarned = document.querySelector('#practice-mastery-earned');
     const practiceAttribution = document.querySelector('#practice-attribution');
     const practiceRoundLabel = document.querySelector('#practice-round-label');
     const practiceProgress = document.querySelector('#practice-progress');
@@ -3076,7 +3162,7 @@
     }
 
     function keepPracticeWordInView() {
-      if (!practice) return;
+      if (!practice || !practiceCelebration.hidden) return;
       const word = (practice.round === finalRound ? practice.lastFinalWord : practice.targets[practice.index])?.element;
       if (!word) return;
       const bottom = practicePage.getBoundingClientRect().bottom - 72;
@@ -3158,8 +3244,15 @@
       if (practice.correct === practice.targets.length) {
         try {
           const added = markPracticePassageMemorized(practice.entry);
-          const addedMessage = added ? ' ' + added + (added === 1 ? ' verse added.' : ' verses added.') : '';
-          practiceStatus.textContent = 'Final round complete. 100% correct. Passage memorized.' + addedMessage;
+          const singleVerse = savedVerseKeys(practice.entry).length === 1;
+          practiceCelebrationTitle.textContent = singleVerse ? 'Verse memorized' : 'Passage memorized';
+          practiceMasteryEarned.textContent = added ? '+' + added + (added === 1 ? ' verse memorized' : ' verses memorized') : '';
+          practiceMasteryEarned.hidden = !added;
+          practiceProgress.hidden = true;
+          practiceCelebration.hidden = false;
+          practicePage.scrollTop = 0;
+          practiceCelebrationTitle.focus({ preventScroll: true });
+          return;
         } catch {
           practiceStatus.textContent = 'Final round complete. 100% correct. Progress couldn’t be saved on this device.';
           practiceRetry.hidden = false;
@@ -3423,6 +3516,7 @@
       practice = null;
       practiceInput.blur();
       practicePage.hidden = true;
+      practiceCelebration.hidden = true;
       if (!practiceEncouragement.hidden) showPracticeEncouragement(false);
       practicePage.style.height = '';
       practicePage.style.top = '';
@@ -3480,7 +3574,7 @@
         crown.setAttribute('role', 'img');
         crown.setAttribute('aria-label', 'Memorized');
         crown.hidden = true;
-        crown.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m3 7 4 4 5-6 5 6 4-4-2 11H5L3 7Z"/></svg>';
+        crown.innerHTML = '<svg aria-hidden="true" viewBox="0 0 64 64" fill="currentColor"><use href="./assets/memorized-crown.svg#crown-mark"/></svg>';
         label.append(document.createTextNode(entry.reference), crown);
         const age = document.createElement('small');
         age.className = 'saved-practice-age';
@@ -6173,6 +6267,7 @@
     folderForm.addEventListener('submit', editMemorizeFolder);
     folderDialog.addEventListener('close', () => folderMenuTrigger?.focus({ preventScroll: true }));
     document.querySelector('#practice-back').addEventListener('click', () => closePractice());
+    document.querySelector('#practice-done').addEventListener('click', () => closePractice());
     practicePrompt.addEventListener('click', focusPracticeInput);
     practiceNext.addEventListener('click', startNextRound);
     practiceRetry.addEventListener('click', () => {

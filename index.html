@@ -769,11 +769,12 @@
     .picker-search input[hidden] { display: none; }
     .picker-options { overflow-y: auto; overscroll-behavior: contain; }
     .picker-search[data-book-picker] {
-      --book-option-height: max(42px, calc(var(--app-font-unit) * 1.25 + 0.7rem));
+      --book-option-height: max(32px, calc(var(--app-font-unit) * 1.25 + 0.4rem));
     }
     .picker-search[data-book-picker] .picker-options { max-height: calc(3.5 * var(--book-option-height)); }
     .picker-search[data-book-picker] .picker-options button {
       min-height: var(--book-option-height);
+      padding-block: 0.2rem;
       line-height: 1.25;
     }
     .picker-options button {

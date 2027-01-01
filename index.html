@@ -462,6 +462,7 @@
       position: absolute;
       z-index: 2;
       display: flex;
+      width: max-content;
       max-width: 100%;
       gap: 0.125rem;
       padding: 0.2rem;
@@ -577,7 +578,9 @@
     #selection-end::after { top: 11px; }
 
 
-    .selection-action-row { display: flex; flex-wrap: wrap; gap: 0.125rem; }
+    .selection-action-row { display: flex; min-width: 0; gap: 0.125rem; }
+    .selection-action-row .tab { flex: 0 1 44px; min-width: 0; padding: 0; }
+    .selection-action-row .tab svg { width: min(21px, 50%); height: auto; }
     .selection-action-row[hidden], .memorize-form[hidden], .memorize-form label[hidden] { display: none; }
     .selection-actions.is-saving {
       width: min(15rem, 100%);

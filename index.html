@@ -2010,7 +2010,7 @@
       <article class="practice-passage" id="practice-passage" aria-label="Practice passage"></article>
       <div id="practice-attribution" hidden></div>
       <p class="practice-status" id="practice-status" role="status"></p>
-      <button class="memorize-save practice-retry" id="practice-retry" type="button" hidden>Retry final round</button>
+      <button class="memorize-save practice-retry" id="practice-retry" type="button" hidden>Retry round 4</button>
     </div>
   </section>
 
@@ -3396,7 +3396,7 @@
     }
 
     function renderPracticeRound(round) {
-      practiceRoundLabel.textContent = round === finalRound ? 'Final round' : 'Round ' + round + ' of ' + finalRound;
+      practiceRoundLabel.textContent = 'Round ' + round + ' of ' + finalRound;
       if (!practiceRoundLeaves.childElementCount) {
         practiceRoundLeaves.append(...Array.from({ length: finalRound }, () => document.createElement('span')));
       }
@@ -3603,7 +3603,7 @@
       if (final) practicePassage.replaceChildren();
       renderPracticeRound(number);
       practiceStatus.textContent = '';
-      practiceRetry.textContent = 'Retry final round';
+      practiceRetry.textContent = 'Retry round ' + finalRound;
       practiceRetry.hidden = true;
       practiceProgress.hidden = !final;
       if (final) updatePracticeProgress();
@@ -3755,7 +3755,7 @@
       practiceTitle.textContent = entry.reference;
       renderPracticeRound(1);
       practiceProgress.hidden = true;
-      practiceRetry.textContent = 'Retry final round';
+      practiceRetry.textContent = 'Retry round ' + finalRound;
       practiceRetry.hidden = true;
       practiceAttribution.hidden = true;
       practiceAttribution.replaceChildren();
@@ -3799,8 +3799,12 @@
           practicePrompt.hidden = true;
           practiceInput.classList.remove('full-typing');
           practiceInput.blur();
-          practiceRetry.textContent = 'Retry';
-          practiceRetry.hidden = false;
+          const reload = document.createElement('button');
+          reload.className = 'memorize-save practice-retry';
+          reload.type = 'button';
+          reload.textContent = 'Reload passage';
+          reload.addEventListener('click', () => void openPractice(entry, trigger));
+          practiceStatus.append(' ', reload);
           return;
         }
         data = savedPracticeBlocks(entry.text);
@@ -6605,8 +6609,7 @@
       if (practice && !practiceRestart.hidden) preparePracticeRound(practice.round);
     });
     practiceRetry.addEventListener('click', () => {
-      if (practice?.loadFailed) void openPractice(practice.entry, practice.trigger);
-      else if (practice?.round === finalRound) preparePracticeRound(finalRound);
+      if (practice && !practiceRetry.hidden && practice.words.length) preparePracticeRound(finalRound);
     });
     practiceInput.addEventListener('keydown', event => {
       if (event.key !== 'Enter' || event.isComposing) return;

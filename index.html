@@ -1211,7 +1211,10 @@
     .mastery-total-number { display:grid; overflow:hidden; line-height:1.2; }
     .mastery-total-number span { grid-area:1/1; }
     .mastery-total-number span:first-child { position:relative; top:100%; }
-    #mastery-share { display:block; margin:.75rem auto 0; color:var(--celebration-ink); background:none; border:0; font:inherit; text-decoration:underline; }
+    #mastery-source .esv-attribution { font-size:max(11px, calc(var(--app-font-unit) * .7)); margin-top:.25rem; }
+    #practice-mastery-total[hidden] { display:none; }
+    #mastery-share svg { width:1.1em; height:1.1em; }
+    #mastery-share { display:flex; justify-content:center; align-items:center; gap:.4em; margin:.75rem auto 0; color:var(--celebration-ink); background:none; border:0; font:inherit; text-decoration:underline; }
     #mastery-share[hidden] { display:none; }
     #practice-done { display:block; margin:1rem auto 0; }
     @media (prefers-reduced-motion: no-preference) {
@@ -1972,7 +1975,7 @@
           </div>
         </div>
         <div class="practice-celebration-copy">
-          <h2 id="practice-celebration-title" aria-describedby="practice-celebration-score practice-mastery-total practice-mastery-earned" tabindex="-1"></h2>
+          <h2 id="practice-celebration-title" aria-describedby="practice-celebration-score" tabindex="-1"></h2>
           <p id="practice-celebration-score">100% on the final round</p>
           <blockquote id="mastery-quote"></blockquote>
           <cite id="mastery-reference"></cite>
@@ -1984,7 +1987,7 @@
           </p>
           <p class="mastery-earned" id="practice-mastery-earned" hidden></p>
         </div>
-        <button id="mastery-share" type="button" hidden>Share</button>
+        <button id="mastery-share" type="button" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg><span>Share</span></button>
         <button class="memorize-save" type="button" id="practice-done">Continue</button>
       </section>
       <article class="practice-passage" id="practice-passage" aria-label="Practice passage"></article>
@@ -3424,7 +3427,7 @@
       const caption = [practiceCelebrationTitle, document.querySelector('#practice-celebration-score'),
         document.querySelector('#mastery-reference'), practiceMasteryAccessible,
         practiceMasteryNumber.parentElement.lastElementChild, practiceMasteryEarned]
-        .map(node => node.textContent).join(' ');
+        .filter(node => !node.closest('[hidden]')).map(node => node.textContent).join(' ');
       const words = text => text.match(/[\p{L}\p{N}]+/gu)?.length || 0;
       // Even the shortest book has 13 verses. Check both word and character proportions.
       return savedVerseKeys(session.entry).length <= 6 && words(session.quote) < words(caption)
@@ -3454,11 +3457,11 @@
         const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
         if (practice !== session || !blob) return;
         session.image = new File([blob], 'memorized.png', {type:'image/png'});
-        masteryShare.textContent = 'Share';
+        masteryShare.querySelector("span").textContent = 'Share';
         masteryShare.hidden = false;
       } catch {
         if (practice !== session) return;
-        masteryShare.textContent = 'Retry share image';
+        masteryShare.querySelector("span").textContent = 'Retry share image';
         masteryShare.hidden = false;
       }
     }
@@ -3488,7 +3491,11 @@
       const added = total - previousTotal;
       const singleVerse = savedVerseKeys(session.entry).length === 1;
       const countUp = added > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-      practiceCelebrationTitle.textContent = singleVerse ? 'Verse memorized' : 'Passage memorized';
+      practiceMasteryNumber.parentElement.hidden = !added;
+      practiceCelebrationTitle.setAttribute('aria-describedby', added
+        ? 'practice-celebration-score practice-mastery-total practice-mastery-earned'
+        : 'practice-celebration-score');
+      practiceCelebrationTitle.textContent = !added ? 'Perfect recall' : singleVerse ? 'Verse memorized' : 'Passage memorized';
       practiceMasteryAccessible.textContent = total.toLocaleString();
       practiceMasteryNumber.textContent = total.toLocaleString();
       if (countUp) {

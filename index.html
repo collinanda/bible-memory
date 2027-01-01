@@ -1888,8 +1888,8 @@
     #progress-page .habit-box p,.habit-key,#habit-detail, #habit-reminder { font-size:.87em; color:var(--practice-muted); }
     #habit-summary { line-height:1.45; }
     #progress-page p { margin:.5rem 0; }
-    #progress-page :is(select,input) { font:inherit; max-width:100%; padding:.5rem; background:var(--surface-raised); color:inherit; border:1px solid var(--border-control); border-radius:.45rem; margin:.5rem 0; }
-    #progress-page button.habit-save, #progress-page #habit-edit { background:var(--surface-active); border-radius:.55rem; padding:.45rem .8rem; }
+    :is(#progress-page,#habit-dialog) :is(select,input) { font:inherit; max-width:100%; padding:.5rem; background:var(--surface-raised); color:inherit; border:1px solid var(--border-control); border-radius:.45rem; margin:.5rem 0; }
+    #habit-dialog button.habit-save, #progress-page #habit-edit { background:var(--surface-active); border-radius:.55rem; padding:.45rem .8rem; }
     #habit-reminder { margin-top:.7rem; border-top:1px solid var(--border-subtle); padding-top:.65rem; }
     #habit-reminder summary { cursor:pointer; }
     :is(#habit-days,#habit-alerts):not([hidden]) { display:flex; flex-wrap:wrap; gap:.25rem .7rem; }
@@ -1903,7 +1903,7 @@
     #habit-track div { background:#627c52; height:100%; border-radius:inherit; }
     #habit-track.complete div { background:var(--reward-icon); }
     #habit-dialog { width:min(24rem,94vw); max-height:85dvh; overflow:auto; border:none; }
-    #progress-page #habit-dialog input[type=checkbox], #progress-page #habit-dialog input[type=radio] { width:1.1rem; height:1.1rem; flex:none; accent-color:#617b54; }
+    #habit-dialog input[type=checkbox], #habit-dialog input[type=radio] { width:1.1rem; height:1.1rem; flex:none; accent-color:#617b54; }
     #habit-form .habit-row { margin-top:1rem; }
     #habit-dialog #habit-cancel { background:transparent; }
     #progress-page .habit-row { flex-wrap:wrap; }
@@ -1958,9 +1958,19 @@
     #memory-home button { font:inherit; color:inherit; border:none; background:none; padding:0; min-height:42px; cursor:pointer; }
     #memory-home :is(.memory-link,#progress-open) { font-size:.85em; color:var(--accent-text,#365543); text-decoration:underline; text-underline-offset:.2em; }
     #memory-home button span { display:inline-block; font-size:1.3em; text-decoration:none; }
-    #memory-week { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin:.25rem 0 .65rem; }
-    #memory-week>span { display:grid; justify-items:center; gap:.35rem; color:var(--secondary-text); font-size:min(.82em,4.4vw); }
-    #memory-week i { display:grid; place-items:center; width:clamp(24px,7vw,32px); aspect-ratio:1; border-radius:50%; border:1px solid var(--border-control); font-style:normal; font-size:1rem; }
+    #week-heading { font:600 .87em system-ui,sans-serif; color:var(--secondary-text); }
+    #week-overview .memory-heading { gap:0 .85rem; }
+    #week-overview #memory-goal { margin-left:auto; }
+    #week-overview #progress-open { margin:0; gap:.2rem; }
+    #week-overview :is(#progress-open,#memory-goal) { font-size:.8em; min-height:36px; }
+    #memory-week { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin:.1rem 0 .4rem; }
+    #week-overview #memory-feedback { font-size:.8em; text-align:center; }
+    #week-overview #memory-feedback:empty { display:none; }
+    #memory-catalog .shelf-edit { flex:0 0 42px; color:var(--practice-muted); }
+    #memory-catalog .shelf-edit[aria-pressed=true] { background:var(--surface-active); }
+    #memory-catalog .shelf-edit svg { width:18px; height:18px; }
+    #memory-week>span { display:grid; justify-items:center; gap:.18rem; color:var(--secondary-text); font-size:min(.74em,4.4vw); }
+    #memory-week i { display:grid; place-items:center; width:clamp(17px,4.7vw,21px); aspect-ratio:1; border-radius:50%; border:1px solid var(--border-control); font-style:normal; font-size:.76rem; }
     #memory-week [data-state=met] i { background:#506a47; border-color:transparent; color:white; }
     #memory-week [data-state=extra] i { background:var(--surface-pressed); border-color:transparent; color:var(--page-text); }
     #memory-week [data-state=miss] i { background:var(--danger-subtle); color:var(--danger-text,#974c45); border-color:transparent; }
@@ -1969,7 +1979,7 @@
     #memory-week [aria-current] i { outline:2px solid var(--reward-icon); outline-offset:1px; }
     #memory-feedback,#suggested-reason { color:var(--practice-muted); font-size:.89em; line-height:1.4; }
     #memory-feedback.achieved { color:var(--reward-icon); font-weight:600; }
-    #memory-practice { margin:1rem 0 .55rem; padding:.48rem 1rem 1rem; border-radius:1rem; background:var(--practice-panel); }
+    #memory-practice { margin:.7rem 0 .55rem; padding:.48rem 1rem 1rem; border-radius:1rem; background:var(--practice-panel); }
     #another-passage { width:42px; display:grid; place-items:center; margin-right:-.55rem; }
     #memory-home #another-passage:active { transform:rotate(40deg); }
     #recommendation { margin:.45rem 0 1rem; overflow-wrap:anywhere; }
@@ -2101,17 +2111,8 @@
     <button id="retry" type="button" hidden>Retry</button>
   </main>
 
-  <main class="reader memorize-page" id="progress-page" hidden>
-    <header class="collection-header"><button type="button" class="tab" id="progress-back" aria-label="Back to Memorize">‹</button><h1>Activity</h1></header>
-    <section class="habit-box">
-      <div class="habit-row"><h2>This week</h2><button id="habit-edit" aria-haspopup="dialog">Set goal</button></div>
-      <div id="habit-goal"></div>
-      <strong id="habit-count-label" aria-live="polite"></strong>
-      <div id="habit-track" aria-hidden="true"><div></div></div>
-      <p id="habit-summary"></p>
-    </section>
     <dialog id="habit-dialog" class="folder-dialog" aria-labelledby="habit-dialog-title">
-      <h2 id="habit-dialog-title">Practice goal</h2>
+      <h2 id="habit-dialog-title">Goals &amp; reminders</h2>
       <form hidden id="habit-form">
         <select aria-label="Practice frequency" id="habit-mode">
           <option value="daily">Every day</option><option value="fixed">Specific days of the week</option><option value="weekly">Days per week</option>
@@ -2135,6 +2136,16 @@
       </form>
       <div id="habit-error" role="alert"></div>
     </dialog>
+  <main class="reader memorize-page" id="progress-page" hidden>
+    <header class="collection-header"><button type="button" class="tab" id="progress-back" aria-label="Back to Memorize">‹</button><h1>Activity</h1></header>
+    <section class="habit-box">
+      <div class="habit-row"><h2>This week</h2><button id="habit-edit" aria-haspopup="dialog">Set goal</button></div>
+      <div id="habit-goal"></div>
+      <strong id="habit-count-label" aria-live="polite"></strong>
+      <div id="habit-track" aria-hidden="true"><div></div></div>
+      <p id="habit-summary"></p>
+    </section>
+
     <section id="habit-reviews" hidden><h2>Due for review</h2><div id="habit-queue"></div></section>
     <section>
       <div class="habit-row"><h2>Activity</h2><button id="habit-today">Today</button></div>
@@ -2158,13 +2169,13 @@
     </div>
     </div>
     <div id="memory-home">
-      <section aria-labelledby="week-heading">
+      <section id="week-overview" aria-labelledby="week-heading">
         <div class="memory-heading"><h2 id="week-heading">This week</h2>
+          <button type="button" class="memory-link" id="memory-goal" aria-haspopup="dialog">Goals &amp; reminders</button>
           <button type="button" id="progress-open">Activity <span aria-hidden="true">›</span></button>
         </div>
         <div id="memory-week"></div>
         <div id="memory-feedback"></div>
-        <button type="button" class="memory-link" id="memory-goal">Set a practice goal</button>
       </section>
       <section id="memory-practice" aria-labelledby="recommend-heading">
         <div class="memory-heading"><h2 id="recommend-heading">Practice</h2>
@@ -3867,7 +3878,7 @@
       habit('mode').onchange();
     }
     habit('edit').onclick=()=>habit('form').hidden?editGoal(true):habit('cancel').click();
-    habit('cancel').onclick=()=>{editGoal(false);renderProgress();};
+    habit('cancel').onclick=()=>{editGoal(false);if(!progressPage.hidden)renderProgress();};
     habit('form').onsubmit=e=>{
       e.preventDefault();
       const start=dateKey(new Date()),mode=habit('mode').value,days=checkedDays('days'),count=+habit('count').value;
@@ -3883,7 +3894,8 @@
           library.goals.sort((a,b)=>a.start.localeCompare(b.start));
         }
         localStorage.setItem('bible-memory.memorize.v1',JSON.stringify(library));
-        renderProgress(true);
+        if(progressPage.hidden){editGoal(false);refreshMemoryHome();}
+        else renderProgress(true);
       }catch{habit('error').textContent='Couldn’t save your goal on this device.';}
     };
     habit('export').onclick=()=>{
@@ -5160,10 +5172,7 @@
     };
     memoryUI('all-books').onclick=()=>openMainPage('collections');
     memoryUI('books-back').onclick=()=>location.hash==='#/collections'&&history.state?.fromHome?history.back():openMainPage('memorize');
-    memoryUI('memory-goal').onclick=()=>{
-      openMainPage('progress');
-      editGoal(true);
-    };
+    memoryUI('memory-goal').onclick=()=>editGoal(true);
 
     function weeklyOverview(library,today){
       const active=goalOn(library.goals,today);
@@ -5189,12 +5198,12 @@
       const remaining=week.target-week.done;
       const available=week.dates.filter(d=>dateKey(d)>=today&&!library.activity[dateKey(d)]?.length).length;
       label.classList.toggle('achieved',week.won);
-      label.textContent=!active?(week.days?times(week.days)+' practiced this week':''):
+      label.textContent=!active?(week.days?times(week.days)+' practiced this week':'Set a goal whenever you’re ready.'):
         week.won?'Weekly goal achieved!'+(extra?' '+times(extra)+' of extra practice.':''):
         !week.target?'Your schedule starts next week.':
         active.mode==='weekly' && remaining===1 && available>0?(practiced?'Practiced today · ':'')+'One more day to reach your goal.':
         (practiced?'Practiced today · ':'')+week.done+' of '+week.target+(active.mode==='fixed'?' scheduled':'')+' days practiced';
-      memoryUI('memory-goal').hidden=!!active;
+
     }
 
     // Keep identical saves in different collections from repeating in the rotation.
@@ -5337,7 +5346,11 @@
         shelf.append(item);
       }
       memorizeList.append(shelf);
-      shelfEdit.hidden = !fullShelf || !shelf.children.length;
+      const shortShelf=folders.length<4;
+      memoryUI('all-books').hidden=shortShelf;
+      const editHost=fullShelf||!shortShelf?memoryUI('all-books-header'):memoryUI('all-books').parentElement;
+      editHost.append(shelfEdit);
+      shelfEdit.hidden=!(fullShelf||shortShelf);
       if(!fullShelf){
         sortHomeShelf(shelf,library);
         shelfSearch.hidden=folders.length<=6;

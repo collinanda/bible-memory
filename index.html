@@ -1958,14 +1958,14 @@
     #memory-home button { font:inherit; color:inherit; border:none; background:none; padding:0; min-height:42px; cursor:pointer; }
     #memory-home :is(.memory-link,#progress-open) { font-size:.85em; color:var(--accent-text,#365543); text-decoration:underline; text-underline-offset:.2em; }
     #memory-home button span { display:inline-block; font-size:1.3em; text-decoration:none; }
-    #week-overview { max-width:18.5em; margin-inline:0 auto; }
+    #memorize-page #memory-header { margin-bottom:1.25rem; }
     #week-heading { font:600 .87em system-ui,sans-serif; color:var(--secondary-text); }
     #week-overview .memory-heading { gap:0 .5rem; }
     #week-overview #memory-goal { margin-left:auto; }
     #week-overview #progress-open { margin:0; gap:.2rem; }
     #week-overview :is(#progress-open,#memory-goal) { font-size:.8em; min-height:36px; }
-    #memory-week { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin:.1rem 0 .4rem; }
-    #week-overview #memory-feedback { font-size:.8em; text-align:center; }
+    #memory-week { display:grid; grid-template-columns:repeat(7,max-content); gap:min(.8rem,3.6vw); margin:.1rem 0 .4rem; }
+    #week-overview #memory-feedback { font-size:.8em; text-align:left; }
     #week-overview #memory-feedback:empty { display:none; }
     #memory-catalog .shelf-edit { flex:0 0 42px; color:var(--practice-muted); }
     #memory-catalog .shelf-edit[aria-pressed=true] { background:var(--surface-active); }
@@ -1980,7 +1980,7 @@
     #memory-week [aria-current] i { outline:2px solid var(--reward-icon); outline-offset:1px; }
     #memory-feedback,#suggested-reason { color:var(--practice-muted); font-size:.89em; line-height:1.4; }
     #memory-feedback.achieved { color:var(--reward-icon); font-weight:600; }
-    #memory-practice { margin:.7rem 0 .55rem; padding:.48rem 1rem 1rem; border-radius:1rem; background:var(--practice-panel); }
+    #memory-practice { margin:1.65rem 0 1.35rem; padding:.48rem 1rem 1rem; border-radius:1rem; background:var(--practice-panel); }
     #another-passage { width:42px; display:grid; place-items:center; margin-right:-.55rem; }
     #memory-home #another-passage:active { transform:rotate(40deg); }
     #recommendation { margin:.45rem 0 1rem; overflow-wrap:anywhere; }

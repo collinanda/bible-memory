@@ -3433,6 +3433,9 @@
     async function openMemorizeFolder(button, folder, entries, recitalKey) {
       if (openedBook) return;
       openedBook = button;
+      const route = button.dataset.collectionRoute;
+      const openingFromShelf = location.hash === '#/memorize';
+      if (location.hash !== route) history.pushState({ openingFromShelf }, '', route);
       memorizeCollectionTitle.textContent = folderDisplayName(folder);
       openedPassageRows = [];
       let recital;
@@ -3507,7 +3510,7 @@
         beginRecital(recital.entry, recital.button);
         return;
       }
-      await animateCollection(button.firstElementChild, true);
+      if (openingFromShelf) await animateCollection(button.firstElementChild, true);
       if (openedBook === button && !closingBook) memorizeCollectionBack.focus({ preventScroll: true });
     }
 
@@ -3523,6 +3526,15 @@
       memorizeCollection.hidden = true;
       memorizePage.inert = false;
       clearBookAnimation();
+    }
+
+    function navigateToMemorizeShelf() {
+      if (!openedBook || closingBook) return;
+      if (history.state?.openingFromShelf) history.back();
+      else {
+        history.replaceState(null, '', '#/memorize');
+        void returnToMemorizeShelf();
+      }
     }
 
     async function returnToMemorizeShelf() {
@@ -3925,6 +3937,7 @@
         const empty = document.createElement('p');
         empty.textContent = 'Select a verse in Read and tap the brain icon to save it here.';
         memorizeList.append(empty);
+        if (location.hash.startsWith('#/memorize/')) history.replaceState(null, '', '#/memorize');
         return;
       }
       const shelf = document.createElement('div');
@@ -3937,7 +3950,8 @@
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'shelf-book';
-        if (recitalKey && entries.some(entry => entry.key === recitalKey)) {
+        button.dataset.collectionRoute = '#/memorize/' + encodeURIComponent(folder);
+        if (location.hash === button.dataset.collectionRoute || (recitalKey && entries.some(entry => entry.key === recitalKey))) {
           destination = { button, folder, entries };
         }
         const cover = document.createElement('span');
@@ -3966,6 +3980,8 @@
       if (destination) {
         const { button, folder, entries } = destination;
         void openMemorizeFolder(button, folder, entries, recitalKey);
+      } else if (location.hash.startsWith('#/memorize/')) {
+        history.replaceState(null, '', '#/memorize');
       }
     }
 
@@ -5125,8 +5141,13 @@
       const show = page === 'memorize';
       const reading = page === 'read';
       if (show && !memorizePage.hidden) {
-        if (practice) closePractice();
-        else if (openedBook) void returnToMemorizeShelf();
+        if (location.hash === openedBook?.dataset.collectionRoute && !closingBook) return;
+        if (location.hash === '#/memorize' && openedBook && !recitalKey) {
+          void returnToMemorizeShelf();
+        } else if (location.hash.startsWith('#/memorize/') || recitalKey) {
+          dismissMemorizeFolder();
+          renderMemorizePage(recitalKey);
+        }
         return;
       }
       if ((reading && !reader.hidden) || (page === 'settings' && !settingsPage.hidden)) return;
@@ -5180,7 +5201,7 @@
 
     function restoreMainPage() {
       let page = window.location.hash.slice(2);
-      if (page.startsWith('study/') || page.startsWith('sermons/')) page = page.split('/')[0];
+      if (page.startsWith('study/') || page.startsWith('sermons/') || page.startsWith('memorize/')) page = page.split('/')[0];
       if (!['read', 'memorize', 'study', 'sermons', 'settings'].includes(page)) {
         page = 'read';
         window.history.replaceState(null, '', '#/read');
@@ -6159,14 +6180,18 @@
     });
     window.visualViewport?.addEventListener('resize', sizePracticePage);
     window.visualViewport?.addEventListener('scroll', sizePracticePage);
-    memorizeCollectionBack.addEventListener('click', returnToMemorizeShelf);
+    memorizeCollectionBack.addEventListener('click', navigateToMemorizeShelf);
     document.addEventListener('keydown', event => {
       if (event.key !== 'Escape' || practiceGuide.open) return;
       if (practice) closePractice();
-      else if (openedBook) void returnToMemorizeShelf();
+      else if (openedBook) navigateToMemorizeShelf();
     });
     shelfEdit.addEventListener('click', () => setShelfEditing(shelfEdit.getAttribute('aria-pressed') !== 'true'));
-    memorizeTab.addEventListener('click', () => openMainPage('memorize'));
+    memorizeTab.addEventListener('click', () => {
+      if (practice) closePractice();
+      else if (openedBook) navigateToMemorizeShelf();
+      else openMainPage('memorize');
+    });
     settingsTab.addEventListener('click', () => openMainPage('settings'));
     readTab.addEventListener('click', () => openMainPage('read'));
     window.addEventListener('popstate', restoreMainPage);

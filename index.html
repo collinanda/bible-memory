@@ -919,6 +919,7 @@
     .memorize-page .memorize-count:has(span:empty) { display: none; }
     .memorize-count svg { width: 1rem; height: 1rem; flex: 0 0 auto; color: #926a2e; }
     .saved-passage-label { display: flex; align-items: center; gap: 0.45rem; }
+    .saved-practice-age:not([hidden]) { display:block; margin-top:0.2rem; color:#606c62; }
     .mastery-summary { position: relative; width: fit-content; }
     .mastery-summary button { font-family: inherit; cursor: pointer; }
     #mastery-list {
@@ -1161,17 +1162,15 @@
     #sermon-list button { border-bottom:1px solid #ddd9ce; padding-block:0.85rem; }
     #sermon-list button span { overflow-wrap:anywhere; }
     #sermon-list small, #sermon-date { display:block; color:#606c62; }
-    #sermon-editor label { display:grid; gap:0.35rem; margin-bottom:0.8rem; }
-    #sermon-editor input {
-      width:100%; padding:0.65rem; border:1px solid #cfcbbe; border-radius:0.55rem;
-      background:#fffdf8; color:inherit; font:inherit;
-    }
+    #sermon-title-display { min-width:0; }
+    #sermon-edit-title { color:#606c62; }
+    #sermon-edit-title svg { width:18px; height:18px; }
     #sermon-notes { white-space:pre-wrap; }
     #sermon-passages { list-style:none; margin:0 0 0.5rem; padding:0; }
     #sermon-passages li { display:flex; align-items:center; justify-content:space-between; gap:0.5rem; }
     #sermon-passages .remove-reference { color:#aa514d; flex:0 0 44px; }
     #sermon-add-passage { width:auto; padding:0.45rem 0.65rem; }
-    body:has(#sermon-editor :is(input, .notes-content):focus) .tabs { visibility:hidden; }
+    body:has(#sermon-editor .notes-content:focus) .tabs { visibility:hidden; }
 
     .tabs {
       --tab-inset: 0.25rem;
@@ -1610,6 +1609,12 @@
   </dialog>
 
   <template id="notes-toolbar">
+    <button type="button" aria-label="Undo" data-command="undo">
+      <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6 4 12l6 6M4 12h10a5 5 0 0 1 5 5v1"/></svg>
+    </button>
+    <button type="button" aria-label="Redo" data-command="redo">
+      <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6 6 6-6 6m6-6H10a5 5 0 0 0-5 5v1"/></svg>
+    </button>
     <button type="button" aria-label="Bold" data-command="bold"><b>B</b></button>
     <button type="button" aria-label="Italic" data-command="italic"><i>I</i></button>
     <button type="button" aria-label="Underline" data-command="underline"><u>U</u></button>
@@ -1654,14 +1659,14 @@
     <section id="sermon-editor" hidden>
       <header class="collection-header">
         <button class="tab" id="sermon-back" type="button" aria-label="Back to sermon notes">‹</button>
-        <h1>Sermon note</h1>
+        <h1 id="sermon-title-display">Untitled sermon</h1>
+        <button class="tab" id="sermon-edit-title" type="button" aria-label="Edit sermon title">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m14 5 5 5M5 19l4.3-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L5 19Z"/></svg>
+        </button>
       </header>
       <p><time id="sermon-date"></time></p>
-      <label>Title
-        <input id="sermon-title" type="text" maxlength="100" autocomplete="off" placeholder="Optional">
-      </label>
       <section aria-labelledby="sermon-passages-heading">
-        <h2 id="sermon-passages-heading">Related passages</h2>
+        <div class="notes-heading"><h2 id="sermon-passages-heading">Related passages</h2></div>
         <ul id="sermon-passages"></ul>
         <button type="button" class="memorize-save" id="sermon-add-passage">+ Add passage</button>
       </section>
@@ -1675,6 +1680,20 @@
       </div>
     </section>
   </main>
+
+  <dialog class="folder-dialog" id="sermon-title-dialog" aria-labelledby="sermon-title-heading">
+    <h2 id="sermon-title-heading">Sermon title</h2>
+    <form>
+      <label>Title
+        <input id="sermon-title" type="text" maxlength="100" autocomplete="off" placeholder="Optional">
+      </label>
+      <p class="folder-dialog-status" role="alert"></p>
+      <div class="folder-dialog-actions">
+        <button type="button">Cancel</button>
+        <button type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog class="folder-dialog" id="sermon-passage-dialog" aria-labelledby="sermon-passage-heading">
     <h2 id="sermon-passage-heading">Add related passage</h2>
@@ -2543,13 +2562,26 @@
       const countLabel = count => count + (count === 1 ? ' verse memorized' : ' verses memorized');
       memorizeTotal.textContent = countLabel(known.size);
       const inCollection = new Set();
-      for (const { entry, crown } of openedPassageRows) {
+      const now = Date.now();
+      for (const { entry, crown, age } of openedPassageRows) {
         const keys = savedVerseKeys(entry);
         const memorized = keys.filter(key => known.has(key));
         crown.hidden = !keys.length || memorized.length !== keys.length;
+        age.hidden = crown.hidden || !Number.isFinite(entry.lastPracticedAt);
+        age.textContent = age.hidden ? '' : 'Practiced ' + formatRelativeAge(entry.lastPracticedAt, now).toLowerCase();
         for (const key of memorized) inCollection.add(key);
       }
       collectionTotal.textContent = countLabel(inCollection.size);
+    }
+
+    function recordPassagePractice(entry) {
+      const library = readMemorizeLibrary();
+      const saved = library.passages.find(passage => passage.key === entry.key);
+      if (!saved) return;
+      saved.lastPracticedAt = Date.now();
+      localStorage.setItem('bible-memory.memorize.v1', JSON.stringify(library));
+      entry.lastPracticedAt = saved.lastPracticedAt;
+      updateMasteryDisplays(new Set(library.memorizedVerses));
     }
 
     function markPracticePassageMemorized(entry) {
@@ -2765,7 +2797,14 @@
     function finishPracticeRound() {
       const percentage = Math.floor(100 * practice.correct / practice.targets.length);
       const encouragement = percentage >= 80 ? 'Great work!' : 'Keep going!';
-      const score = encouragement + ' ' + percentage + '% correct.';
+      let score = encouragement + ' ' + percentage + '% correct.';
+      if (practice.round === 1) {
+        try {
+          recordPassagePractice(practice.entry);
+        } catch {
+          score += ' The practice date couldn’t be saved.';
+        }
+      }
       practicePrompt.hidden = true;
       if (practice.round < finalRound) {
         practiceEncouragementMessage.textContent = score;
@@ -3101,8 +3140,13 @@
         crown.hidden = true;
         crown.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m3 7 4 4 5-6 5 6 4-4-2 11H5L3 7Z"/></svg>';
         label.append(document.createTextNode(entry.reference), crown);
-        button.append(label);
-        openedPassageRows.push({ entry, crown });
+        const age = document.createElement('small');
+        age.className = 'saved-practice-age';
+        age.hidden = true;
+        const details = document.createElement('span');
+        details.append(label, age);
+        button.append(details);
+        openedPassageRows.push({ entry, crown, age });
         button.insertAdjacentHTML('beforeend', '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>');
         if (recitalKey && entry.key === recitalKey) recital = { entry, button };
         button.addEventListener('click', () => beginRecital(entry, button));
@@ -4474,9 +4518,7 @@
         const link = document.createElement('a');
         link.href = url;
         link.textContent = url;
-        range.insertNode(link);
-        range.setStartAfter(link);
-        range.collapse(true);
+        document.execCommand('insertHTML', false, link.outerHTML);
       } else document.execCommand('createLink', false, url);
       save();
     });
@@ -4509,28 +4551,31 @@
     const sermonList = document.querySelector('#sermon-list');
     const sermonEditor = document.querySelector('#sermon-editor');
     const sermonTitle = document.querySelector('#sermon-title');
+    const sermonTitleDisplay = document.querySelector('#sermon-title-display');
+    const sermonTitleDialog = document.querySelector('#sermon-title-dialog');
+    const sermonTitleError = sermonTitleDialog.querySelector('[role=alert]');
     const sermonNotes = document.querySelector('#sermon-notes');
     const sermonPassages = document.querySelector('#sermon-passages');
     const sermonSaveStatus = document.querySelector('#sermon-save-status');
     const sermonDate = document.querySelector('#sermon-date');
     const sermonPrefix = 'bible-memory.sermon.v1.';
     const sermonDateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
-    const sermonAgeFormat = new Intl.RelativeTimeFormat('en', { numeric: 'always' });
+    const relativeAgeFormat = new Intl.RelativeTimeFormat('en', { numeric: 'always' });
     let currentSermon = null;
 
-    function formatSermonAge(created, now) {
+    function formatRelativeAge(created, now) {
       const start = new Date(created);
       const end = new Date(now);
       const days = Math.max(0, Math.floor((now - created) / 86_400_000));
       const weeks = Math.floor(days / 7);
       if (!days) return 'Today';
-      if (!weeks) return sermonAgeFormat.format(-days, 'day');
-      if (weeks < 8) return sermonAgeFormat.format(-weeks, 'week');
+      if (!weeks) return relativeAgeFormat.format(-days, 'day');
+      if (weeks < 8) return relativeAgeFormat.format(-weeks, 'week');
 
       const months = (end.getFullYear() - start.getFullYear()) * 12 +
         end.getMonth() - start.getMonth() - Number(end.getDate() < start.getDate());
-      if (months >= 12) return sermonAgeFormat.format(-Math.floor(months / 12), 'year');
-      return sermonAgeFormat.format(-Math.max(2, months), 'month');
+      if (months >= 12) return relativeAgeFormat.format(-Math.floor(months / 12), 'year');
+      return relativeAgeFormat.format(-Math.max(2, months), 'month');
     }
 
     function renderSermons() {
@@ -4545,7 +4590,7 @@
           currentSermon = item;
           sermonDate.dateTime = new Date(item.created).toISOString();
           sermonDate.textContent = sermonDateFormat.format(item.created);
-          sermonTitle.value = item.title;
+          sermonTitleDisplay.textContent = item.title || 'Untitled sermon';
           if (item.notesFormat === 'html') restoreNotes(sermonNotes, item.notes);
           else sermonNotes.textContent = item.notes ?? '';
           renderSermonPassages();
@@ -4566,7 +4611,7 @@
           const title = document.createElement('strong');
           const date = document.createElement('small');
           title.textContent = note.title || 'Untitled sermon';
-          date.textContent = sermonDateFormat.format(note.created) + ' • ' + formatSermonAge(note.created, now);
+          date.textContent = sermonDateFormat.format(note.created) + ' • ' + formatRelativeAge(note.created, now);
           label.append(title, date);
           button.append(label);
           button.addEventListener('click', () => openMainPage('sermons/' + note.id));
@@ -4578,9 +4623,8 @@
       }
     }
 
-    function saveSermon(passages = currentSermon?.passages ?? []) {
+    function saveSermon(passages = currentSermon?.passages ?? [], title = currentSermon?.title ?? '') {
       if (!currentSermon) return false;
-      const title = sermonTitle.value.trim();
       const hasNotes = Boolean(sermonNotes.textContent.trim());
       if (!currentSermon.id && !title && !hasNotes && !passages.length) return false;
       try {
@@ -4655,7 +4699,24 @@
     sermonsTab.addEventListener('click', () => openMainPage('sermons'));
     document.querySelector('#sermon-new').addEventListener('click', () => openMainPage('sermons/new'));
     document.querySelector('#sermon-back').addEventListener('click', () => openMainPage('sermons'));
-    sermonTitle.addEventListener('input', () => saveSermon());
+    document.querySelector('#sermon-edit-title').addEventListener('click', () => {
+      if (!currentSermon) return;
+      sermonTitle.value = currentSermon.title;
+      sermonTitleError.textContent = '';
+      sermonTitleDialog.showModal();
+    });
+    sermonTitleDialog.querySelector('[type=button]').addEventListener('click', () => sermonTitleDialog.close());
+    sermonTitleDialog.querySelector('form').addEventListener('submit', event => {
+      event.preventDefault();
+      if (!currentSermon) return;
+      const title = sermonTitle.value.trim();
+      if (title !== currentSermon.title && !saveSermon(undefined, title)) {
+        sermonTitleError.textContent = 'Couldn’t save the title. Try again.';
+        return;
+      }
+      sermonTitleDisplay.textContent = title || 'Untitled sermon';
+      sermonTitleDialog.close();
+    });
     bindNotesEditor(sermonNotes, sermonEditor.querySelector('.notes-tools'), () => saveSermon());
 
     function showMainPage(page, recitalKey) {
@@ -4688,6 +4749,7 @@
         currentStudy = null;
       }
       if (sermonPassageDialog.open) sermonPassageDialog.close();
+      if (sermonTitleDialog.open) sermonTitleDialog.close();
       if (studySave.open) studySave.close();
       if (deleteStudy.open) deleteStudy.close();
       if (studyChoices.open) studyChoices.close();

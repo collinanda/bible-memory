@@ -1252,7 +1252,24 @@
       flex-direction: column;
       align-items: center;
     }
-    .practice-celebration-copy { width: 100%; margin-block: auto; }
+    /* Balance the passage between equal flexible regions. Long passages grow the card. */
+    .celebration-heading, .celebration-footer {
+      display: flex;
+      flex-direction: column;
+      flex: 1 0 0px;
+      min-height: min-content;
+      width: 100%;
+    }
+    .celebration-heading { justify-content: center; }
+    .celebration-heading .practice-medallion {
+      flex: none;
+      /* Account for the transparent space around the crown artwork. */
+      margin-bottom: -1.45rem;
+    }
+    .celebration-heading #practice-celebration-score { margin-bottom: 0; }
+    .practice-celebration-copy { width: 100%; }
+    .celebration-passage { flex: none; padding-block: 1.5rem .5rem; }
+    .celebration-actions { margin-top: auto; }
     .practice-celebration blockquote { margin:1.1rem 0 .35rem; font:var(--app-font-unit)/1.45 Georgia,serif; overflow-wrap:anywhere; white-space:pre-line; }
     .practice-celebration cite { color:var(--celebration-ink); font-style:normal; }
     .practice-celebration .esv-notice { display:inline; margin-right:.4em; }
@@ -1275,7 +1292,7 @@
         animation: celebration-scatter 1.3s calc(var(--crown-duration) + var(--delay, 0ms)) cubic-bezier(.13,.62,.35,1) 4 both;
       }
       .practice-celebration:not([hidden])::before,
-      .practice-celebration:not([hidden]) > :is(.practice-celebration-copy,.practice-celebration-frame) {
+      .practice-celebration:not([hidden]) :is(.practice-celebration-copy,.practice-celebration-frame) {
         animation: crown-caption 390ms var(--crown-duration) ease-out both;
       }
       #mastery-share { animation: action-in 300ms var(--crown-duration) both; }
@@ -2256,40 +2273,50 @@
       <p class="practice-progress" id="practice-progress" hidden></p>
       <section class="practice-celebration" id="practice-celebration" aria-labelledby="practice-celebration-title" hidden>
         <div class="practice-celebration-frame" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-        <div class="practice-medallion" aria-hidden="true">
-          <img src="./assets/memorized-crown.svg?v=2" width="112" height="112" alt="">
-          <div class="practice-celebration-spray">
-            <span class="olive-leaf" style="--x:-6.25rem;--y:-1.25rem;--turn:-35deg;--drift:-.45rem"></span>
-            <span class="olive-leaf" style="--x:-5.3rem;--y:-3.5rem;--turn:18deg;--delay:75ms"></span>
-            <span class="olive-leaf" style="--x:-6.85rem;--y:.9rem;--turn:-67deg;--delay:115ms"></span>
-            <span class="olive-leaf" style="--x:5.4rem;--y:-3.35rem;--turn:68deg;--drift:.32rem;--delay:45ms"></span>
-            <span class="olive-leaf" style="--x:5.75rem;--y:-.65rem;--turn:28deg;--drift:.5rem"></span>
-            <span class="olive-leaf" style="--x:5.95rem;--y:1.55rem;--turn:85deg;--delay:125ms"></span>
-            <span style="--x:-4.65rem;--y:-2.25rem;--turn:45deg;--delay:50ms"></span>
-            <span style="--x:-6.55rem;--y:-2.65rem;--turn:-15deg;--delay:140ms"></span>
-            <span style="--x:-5.7rem;--y:.3rem;--turn:28deg;--delay:65ms"></span>
-            <span style="--x:-4.52rem;--y:2.12rem;--turn:34deg;--delay:110ms"></span>
-            <span style="--x:4.05rem;--y:-2.72rem;--turn:48deg;--delay:30ms"></span>
-            <span style="--x:6.62rem;--y:-1.9rem;--turn:30deg;--delay:100ms"></span>
-            <span style="--x:4.82rem;--y:.25rem;--turn:-15deg;--delay:160ms"></span>
-            <span style="--x:4.45rem;--y:2.25rem;--turn:24deg;--delay:60ms"></span>
+        <div class="celebration-heading">
+          <div class="practice-medallion" aria-hidden="true">
+            <img src="./assets/memorized-crown.svg?v=2" width="112" height="112" alt="">
+            <div class="practice-celebration-spray">
+              <span class="olive-leaf" style="--x:-6.25rem;--y:-1.25rem;--turn:-35deg;--drift:-.45rem"></span>
+              <span class="olive-leaf" style="--x:-5.3rem;--y:-3.5rem;--turn:18deg;--delay:75ms"></span>
+              <span class="olive-leaf" style="--x:-6.85rem;--y:.9rem;--turn:-67deg;--delay:115ms"></span>
+              <span class="olive-leaf" style="--x:5.4rem;--y:-3.35rem;--turn:68deg;--drift:.32rem;--delay:45ms"></span>
+              <span class="olive-leaf" style="--x:5.75rem;--y:-.65rem;--turn:28deg;--drift:.5rem"></span>
+              <span class="olive-leaf" style="--x:5.95rem;--y:1.55rem;--turn:85deg;--delay:125ms"></span>
+              <span style="--x:-4.65rem;--y:-2.25rem;--turn:45deg;--delay:50ms"></span>
+              <span style="--x:-6.55rem;--y:-2.65rem;--turn:-15deg;--delay:140ms"></span>
+              <span style="--x:-5.7rem;--y:.3rem;--turn:28deg;--delay:65ms"></span>
+              <span style="--x:-4.52rem;--y:2.12rem;--turn:34deg;--delay:110ms"></span>
+              <span style="--x:4.05rem;--y:-2.72rem;--turn:48deg;--delay:30ms"></span>
+              <span style="--x:6.62rem;--y:-1.9rem;--turn:30deg;--delay:100ms"></span>
+              <span style="--x:4.82rem;--y:.25rem;--turn:-15deg;--delay:160ms"></span>
+              <span style="--x:4.45rem;--y:2.25rem;--turn:24deg;--delay:60ms"></span>
+            </div>
+          </div>
+          <div class="practice-celebration-copy">
+            <h2 id="practice-celebration-title" aria-describedby="practice-celebration-score" tabindex="-1"></h2>
+            <p id="practice-celebration-score">100% on the final round</p>
           </div>
         </div>
-        <div class="practice-celebration-copy">
-          <h2 id="practice-celebration-title" aria-describedby="practice-celebration-score" tabindex="-1"></h2>
-          <p id="practice-celebration-score">100% on the final round</p>
+        <div class="practice-celebration-copy celebration-passage">
           <blockquote id="mastery-quote"></blockquote>
           <cite id="mastery-reference"></cite>
           <div id="mastery-source"></div>
-          <p class="mastery-total" id="practice-mastery-total">
-            <span class="mastery-total-number" id="practice-mastery-number" aria-hidden="true"></span>
-            <span class="mastery-total-accessible" id="practice-mastery-accessible"></span>
-            <span>Total verses memorized</span>
-          </p>
-          <p class="mastery-earned" id="practice-mastery-earned" hidden></p>
         </div>
-        <button id="mastery-share" type="button" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg><span>Share</span></button>
-        <button class="memorize-save" type="button" id="practice-done">Continue</button>
+        <div class="celebration-footer">
+          <div class="practice-celebration-copy">
+            <p class="mastery-total" id="practice-mastery-total">
+              <span class="mastery-total-number" id="practice-mastery-number" aria-hidden="true"></span>
+              <span class="mastery-total-accessible" id="practice-mastery-accessible"></span>
+              <span>Total verses memorized</span>
+            </p>
+            <p class="mastery-earned" id="practice-mastery-earned" hidden></p>
+          </div>
+          <div class="celebration-actions">
+            <button id="mastery-share" type="button" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg><span>Share</span></button>
+            <button class="memorize-save" type="button" id="practice-done">Continue</button>
+          </div>
+        </div>
       </section>
       <article class="practice-passage" id="practice-passage" aria-label="Practice passage"></article>
       <div id="practice-attribution" hidden></div>
@@ -4235,7 +4262,7 @@
             style.textContent = '#practice-celebration *, #practice-celebration::before { animation:none!important; }';
             style.textContent += '#practice-celebration {background:var(--celebration-paper);border:1px solid var(--celebration-edge);border-radius:1rem;} #practice-celebration::before {display:none} .practice-medallion {background:none}';
             doc.head.append(style);
-            card.querySelectorAll('button,.practice-celebration-spray,.mastery-total-accessible').forEach(el => el.remove());
+            card.querySelectorAll('.celebration-actions,.practice-celebration-spray,.mastery-total-accessible').forEach(el => el.remove());
             card.querySelector('#practice-mastery-number').textContent = session.totalLabel;
             if (!withQuote) card.querySelector('blockquote').remove();
           }
